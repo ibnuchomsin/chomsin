@@ -288,7 +288,7 @@
             </div>
 
             <nav id="sidebarNav" class="sidebar-scroll px-3 pb-3 space-y-1 flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
-                <a href="?tab=dashboard" onclick="navigateTab(event, 'dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-600 shadow-md shadow-brand-600/20 transition-all">
+                <a href="?tab=dashboard" onclick="navigateTab(event, 'dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-red-600 shadow-md shadow-red-600/20 transition-all">
                     <i class="fas fa-chart-pie text-sm w-5 text-center"></i>
                     <span>Dashboard Analytics</span>
                 </a>
@@ -448,7 +448,7 @@
     </aside>
 
     <div id="mobileBottomNav" class="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900 border-t border-slate-800 z-40 px-4 py-2 flex overflow-x-auto whitespace-nowrap justify-start sm:justify-around gap-6 items-center text-slate-400 transition-transform duration-300" style="scrollbar-width: none;">
-        <a href="?tab=dashboard" onclick="navigateTab(event, 'dashboard')" id="mobile-nav-dashboard" class="flex flex-col items-center gap-1 text-[10px] font-semibold text-brand-400">
+        <a href="?tab=dashboard" onclick="navigateTab(event, 'dashboard')" id="mobile-nav-dashboard" class="flex flex-col items-center gap-1 text-[10px] font-semibold text-red-400">
             <i class="fas fa-chart-pie text-base"></i><span>Dashboard</span>
         </a>
         <a href="?tab=tickets" onclick="navigateTab(event, 'tickets')" id="mobile-nav-tickets" class="flex flex-col items-center gap-1 text-[10px] font-semibold">
@@ -4646,12 +4646,12 @@
 
             const activeNav = document.getElementById(`nav-${tabId}`);
             if (activeNav) {
-                activeNav.className = "nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-600 shadow-md shadow-brand-600/20 transition-all";
+                activeNav.className = "nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-red-600 shadow-md shadow-red-600/20 transition-all";
             }
             
             const activeMobileNav = document.getElementById(`mobile-nav-${tabId}`);
             if (activeMobileNav) {
-                activeMobileNav.className = "flex flex-col items-center gap-1 text-[10px] font-semibold text-brand-400";
+                activeMobileNav.className = "flex flex-col items-center gap-1 text-[10px] font-semibold text-red-400";
             }
 
             const titles = { dashboard: 'Dashboard Analytics', tickets: 'Helpdesk & Tiket IT', assets: 'Pendataan Aset IT', gemba: 'Audit Gemba HSE (5R)', 'gemba-qc': 'Audit Gemba QC', 'qc-lab': 'QC Lab (Laboratory Analysis)', 'qc-patrol': 'QC Patrol (In-Process Inspection)', 'qc-outgoing': 'QC Outgoing (Pre-Delivery)', 'qc-receiving': 'QC Receiving (Incoming Material)', 'qc-rcv-board': 'Material Receipt', 'qc-gr-report': 'Report Material Receipt', 'qc-scan': 'Scan Barcode & QR', 'report-supplier': 'Report Supplier', 'emp-profile': 'Employee Profile', 'wh-transaksi': 'Warehouse — Transaksi', 'wh-ledger': 'Warehouse — Report Detail', 'wh-printdn': 'Warehouse — Print DN', 'wh-stockreport': 'Warehouse — Stock Report', reports: 'Pusat Laporan & Ekspor', documents: 'Arsip Dokumen', users: 'Manajemen User', 'master-produk': 'Master Data Produk', 'master-customer': 'Master Data Customer', 'master-supplier': 'Master Data Supplier', 'master-curah': 'Master Data Curah' };
