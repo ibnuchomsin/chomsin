@@ -84,16 +84,26 @@
         /* ==== Login: layar merah + panel hitam glossy ==== */
         #loginOverlay { background: radial-gradient(120% 100% at 50% -10%, #f23a3b 0%, #ec2829 55%, #d91f22 100%); }
         #loginOverlay::before { display: none; }
-        #loginPanel { background: linear-gradient(180deg, #1d1d20 0%, #121214 55%, #0b0b0d 100%); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 40px 90px -30px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.08); }
+        #loginPanel { position: relative; background: linear-gradient(180deg, #1d1d20 0%, #121214 55%, #0b0b0d 100%); border: 1px solid rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(255,255,255,.22), 0 0 24px rgba(255,255,255,.4), 0 0 70px rgba(255,255,255,.18), 0 40px 90px -30px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.2); }
         .login-gloss-tile { position: relative; background: linear-gradient(180deg, #ff5254 0%, #e11d22 50%, #9d0f14 100%); box-shadow: 0 16px 34px -14px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.45); }
         #loginOverlay .bg-brand-600 { background: linear-gradient(180deg, #ff5254 0%, #e11d22 48%, #a80f15 100%); box-shadow: 0 14px 28px -12px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.45); }
         #loginOverlay input:focus { border-color: rgba(255,255,255,.55); }
         #loginOverlay #mfaChannelBox button.bg-slate-50 { background: rgba(255,255,255,.07); color: #fff; border-color: rgba(255,255,255,.22); }
         #loginOverlay #mfaChannelBox button.bg-slate-50:hover { border-color: rgba(255,255,255,.55); }
         #loginOverlay #mfaChannelBox button.bg-brand-600 { border-color: rgba(255,255,255,.55); }
-        #loginBtn { position: relative; overflow: hidden; background: linear-gradient(180deg, #ff5a5c 0%, #e11d22 45%, #a80f15 100%); box-shadow: 0 14px 28px -12px rgba(0,0,0,.7), 0 10px 24px -14px rgba(255,60,60,.65), inset 0 1px 0 rgba(255,255,255,.5); }
-        #loginBtn::before { content:''; position:absolute; inset:1px 1px 52% 1px; border-radius:inherit; background:linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,.04)); pointer-events:none; }
-        #loginBtn:hover { background: linear-gradient(180deg, #ff6668 0%, #ea2328 45%, #b51219 100%); }
+        #loginBtn { position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,.65); background: linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.04) 46%, rgba(255,255,255,0) 47%), linear-gradient(180deg, #ff5a5c 0%, #e11d22 45%, #a80f15 100%); box-shadow: 0 0 12px rgba(255,90,90,.55), 0 0 30px rgba(255,50,50,.4), 0 14px 30px -12px rgba(0,0,0,.75), 0 10px 26px -12px rgba(255,60,60,.7), inset 0 1px 0 rgba(255,255,255,.65), inset 0 -10px 20px rgba(110,0,6,.38), inset 0 0 0 1px rgba(255,255,255,.12); -webkit-backdrop-filter: blur(6px) saturate(1.15); backdrop-filter: blur(6px) saturate(1.15); }
+        #loginBtn::before { content:''; position:absolute; inset:1px 1px 50% 1px; border-radius:inherit; background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.12) 70%, rgba(255,255,255,0)); pointer-events:none; }
+        #loginBtn::after { content:''; position:absolute; top:-30%; left:0; width:26%; height:160%; background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.9) 45%, #fff 50%, rgba(255,255,255,.9) 55%, rgba(255,255,255,0) 100%); filter:blur(1px) drop-shadow(0 0 8px rgba(255,255,255,.95)) drop-shadow(0 0 20px rgba(255,80,80,.85)); transform:translateX(-140%) skewX(-18deg); animation:neonSweep 2.6s ease-in-out .4s infinite; pointer-events:none; }
+        @keyframes neonSweep {
+            0% { transform:translateX(-140%) skewX(-18deg); opacity:0; }
+            10% { opacity:.95; }
+            55% { opacity:.95; }
+            92% { opacity:0; }
+            100% { transform:translateX(420%) skewX(-18deg); opacity:0; }
+        }
+        #loginBtn > span, #loginBtn > i { position: relative; z-index: 1; }
+        #loginBtn:hover { background: linear-gradient(180deg, rgba(255,255,255,.32) 0%, rgba(255,255,255,.06) 46%, rgba(255,255,255,0) 47%), linear-gradient(180deg, #ff6668 0%, #ea2328 45%, #b51219 100%); }
+        @media (prefers-reduced-motion: reduce) { #loginBtn::after { animation: none; opacity: 0; } }
         @keyframes modalFade {
             from { opacity: 0; transform: scale(0.96) translateY(10px); }
             to { opacity: 1; transform: scale(1) translateY(0); }
