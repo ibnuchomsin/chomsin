@@ -22,7 +22,7 @@
                 extend: {
                     colors: {
                         brand:  { 50: '#fdf5ec', 100: '#fbe8d6', 200: '#f6d0b0', 300: '#edb184', 400: '#df9155', 500: '#cc7138', 600: '#b25a25', 700: '#92461d', 800: '#75391b', 900: '#5f301a' },
-                        slate:  { 50: '#f8f5ef', 100: '#f1ece2', 200: '#e4ddd0', 300: '#c9bdaa', 400: '#897a63', 500: '#6b5c46', 600: '#55483a', 700: '#4a3f31', 800: '#3a3127', 900: '#262019', 950: '#171310' },
+                        slate:  { 50: '#f8fafc', 100: '#f1f5f9', 200: '#e2e8f0', 300: '#cbd5e1', 400: '#94a3b8', 500: '#64748b', 600: '#475569', 700: '#334155', 800: '#1e293b', 900: '#0f172a', 950: '#020617' },
                         emerald:{ 50: '#eff3e7', 100: '#e2e9d3', 200: '#cbd8ad', 300: '#aec284', 400: '#93ab63', 500: '#75944a', 600: '#5f7e3b', 700: '#4c6631', 800: '#3e522a', 900: '#334226', 950: '#1d2416' },
                         amber:  { 50: '#fdf6e8', 100: '#f9eaca', 200: '#f1d79f', 300: '#e5bd6c', 400: '#d9a648', 500: '#c68a2c', 600: '#a8711f', 700: '#86591c', 800: '#6d481c', 900: '#5a3b1c', 950: '#32200e' },
                         rose:   { 50: '#fdf2ef', 100: '#f9e2dc', 200: '#f2c7bd', 300: '#e5a496', 400: '#d97f6f', 500: '#c25a4b', 600: '#ad4436', 700: '#90372e', 800: '#772f29', 900: '#642b26', 950: '#37120e' },
@@ -48,16 +48,16 @@
     <script src="vendor/html5-qrcode.min.js"></script>
 
     <style>
-        :root { --paper: #f8f6f1; --card: #ffffff; --line: #e9e3d9; --ink: #211b14; --copper: #cc7138; }
-        body { font-family: 'Inter', sans-serif; color: #2c251d; }
+        :root { --paper: #f3f6fa; --card: #ffffff; --line: #e5ebf2; --ink: #1f2937; --copper: #cc7138; }
+        body { font-family: 'Inter', sans-serif; color: #1f2937; }
         html, body { background: var(--paper); }
         h1, h2, h3, h4, #headerTitle { font-family: 'Space Grotesk', 'Inter', sans-serif; letter-spacing: -0.01em; }
         .hide { display: none !important; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1ece2; }
-        ::-webkit-scrollbar-thumb { background: #c9bda9; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #b3a690; }
-        .glass-header { background: rgba(255, 254, 251, 0.88); backdrop-filter: blur(12px) saturate(1.1); border-color: #ebe5da; }
+        ::-webkit-scrollbar-track { background: #eef3f8; }
+        ::-webkit-scrollbar-thumb { background: #c2cfdd; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a9bacb; }
+        .glass-header { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px) saturate(1.1); border-color: #e5ebf2; }
         .modal-animate { animation: modalFade 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
 
         /* ==== Sidebar charcoal hangat ==== */
@@ -65,6 +65,10 @@
         #sidebar #sidebarHeader { border-color: #3d3329; }
         #sidebar #sidebarUserCard { background: rgba(255, 246, 236, 0.05); border-color: #453a2e; }
         #sidebar .border-slate-800, #sidebar .border-slate-800\/80 { border-color: #3d3329; }
+        #sidebar .bg-slate-800, #sidebar .hover\:bg-slate-800:hover { background-color: #3a3127; }
+        #sidebar .hover\:bg-slate-700\/50:hover { background-color: rgba(74, 63, 49, 0.5); }
+        #sidebar .bg-slate-900 { background-color: #262019; }
+        #sidebar .bg-slate-950\/40 { background-color: rgba(23, 19, 16, 0.4); }
         #sidebar #sysFooterBox { background: rgba(0, 0, 0, 0.22); border-color: #3a3127; }
         #sidebar .text-slate-300 { color: #dbd0bf; }
         #sidebar .text-slate-400 { color: #c9bba6; }
@@ -73,13 +77,9 @@
         #sidebar a.bg-brand-600::before { content:''; position:absolute; left:.35rem; top:50%; width:3px; height:18px; border-radius:2px; background:#ffd9b0; transform:translateY(-50%); }
 
         /* ==== Kartu dashboard putih cerah + bayangan lembut ==== */
-        #view-dashboard { background: #f3f6fa; flex: 1 0 auto; }
-        #view-dashboard .bg-white { background: #ffffff; border-color: #e5ebf2; box-shadow: 0 1px 0 #ffffff inset, 0 18px 34px -28px rgba(34,58,92,.35); }
-        #view-dashboard .bg-slate-50 { background: #f7fafc; }
-        #view-dashboard .bg-slate-100 { background: #eef3f8; }
+        #view-dashboard { flex: 1 0 auto; }
+        #view-dashboard .bg-white { background: var(--card); border-color: var(--line); box-shadow: 0 1px 0 #ffffff inset, 0 18px 34px -28px rgba(34,58,92,.35); }
         #view-dashboard .hover\:shadow-md:hover { box-shadow: 0 1px 0 #ffffff inset, 0 24px 40px -28px rgba(34,58,92,.4); }
-        #view-dashboard .from-slate-900 .text-slate-300 { color: #e2d8c7; }
-        #view-dashboard .from-slate-900 .text-slate-400 { color: #cbbda8; }
         #statTicketDone, #statTicketPending, #statAssetsActive, #statGembaOpen { font-family: 'Space Grotesk', 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
 
         /* ==== Login: layar belah merah/putih + panel hitam glossy ==== */
