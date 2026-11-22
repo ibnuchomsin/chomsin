@@ -72,11 +72,12 @@
         #sidebar a.bg-brand-600 { position: relative; background: linear-gradient(135deg, #cc7138, #a95322); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 8px 18px -10px rgba(0,0,0,.65); color: #fff; }
         #sidebar a.bg-brand-600::before { content:''; position:absolute; left:.35rem; top:50%; width:3px; height:18px; border-radius:2px; background:#ffd9b0; transform:translateY(-50%); }
 
-        /* ==== Kartu dashboard kertas + bayangan lembut ==== */
-        #view-dashboard .bg-white { background: var(--card); border-color: var(--line); box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 18px 34px -28px rgba(70,52,33,.45); }
-        #view-dashboard .bg-slate-50 { background: #f7f3ea; }
-        #view-dashboard .bg-slate-100 { background: #f2ece1; }
-        #view-dashboard .hover\:shadow-md:hover { box-shadow: 0 1px 0 rgba(255,255,255,.85) inset, 0 24px 40px -28px rgba(70,52,33,.5); }
+        /* ==== Kartu dashboard putih cerah + bayangan lembut ==== */
+        #view-dashboard { background: #f3f6fa; flex: 1 0 auto; }
+        #view-dashboard .bg-white { background: #ffffff; border-color: #e5ebf2; box-shadow: 0 1px 0 #ffffff inset, 0 18px 34px -28px rgba(34,58,92,.35); }
+        #view-dashboard .bg-slate-50 { background: #f7fafc; }
+        #view-dashboard .bg-slate-100 { background: #eef3f8; }
+        #view-dashboard .hover\:shadow-md:hover { box-shadow: 0 1px 0 #ffffff inset, 0 24px 40px -28px rgba(34,58,92,.4); }
         #view-dashboard .from-slate-900 .text-slate-300 { color: #e2d8c7; }
         #view-dashboard .from-slate-900 .text-slate-400 { color: #cbbda8; }
         #statTicketDone, #statTicketPending, #statAssetsActive, #statGembaOpen { font-family: 'Space Grotesk', 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
@@ -4954,7 +4955,7 @@
 
         function renderCharts() {
             Chart.defaults.font.family = "'Inter', sans-serif";
-            Chart.defaults.color = '#6b5c46';
+            Chart.defaults.color = '#5b6b7c';
             const ctxTicket = document.getElementById('chartTicketStatus')?.getContext('2d');
             if (ctxTicket) {
                 const c1 = TICKETS.filter(t => t.status === 'Menunggu').length;
@@ -4962,7 +4963,7 @@
                 const c3 = TICKETS.filter(t => t.status === 'Selesai').length;
 
                 if (APP_STATE.charts.tickets) APP_STATE.charts.tickets.destroy();
-                APP_STATE.charts.tickets = new Chart(ctxTicket, { type: 'doughnut', data: { labels: ['Menunggu', 'Diproses', 'Selesai'], datasets: [{ data: [c1, c2, c3], backgroundColor: ['#d9a648', '#64798a', '#75944a'], borderColor: '#ffffff', borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+                APP_STATE.charts.tickets = new Chart(ctxTicket, { type: 'doughnut', data: { labels: ['Menunggu', 'Diproses', 'Selesai'], datasets: [{ data: [c1, c2, c3], backgroundColor: ['#ef4444', '#f5b301', '#22a06b'], hoverBackgroundColor: ['#dc3c3c', '#e2a400', '#1d8f5c'], borderColor: '#ffffff', borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
             }
 
             const ctxAsset = document.getElementById('chartAssetCategory')?.getContext('2d');
@@ -4980,13 +4981,22 @@
                 const proc = combinedGemba.filter(g => g.status === 'Diproses').length;
                 const closed = combinedGemba.filter(g => g.status === 'Closed').length;
                 if (APP_STATE.charts.gemba) APP_STATE.charts.gemba.destroy();
-                APP_STATE.charts.gemba = new Chart(ctxGemba, { type: 'doughnut', data: { labels: ['Open', 'Diproses', 'Closed'], datasets: [{ data: [open, proc, closed], backgroundColor: ['#c25a4b', '#d9a648', '#75944a'], borderColor: '#ffffff', borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+                APP_STATE.charts.gemba = new Chart(ctxGemba, { type: 'doughnut', data: { labels: ['Open', 'Diproses', 'Closed'], datasets: [{ data: [open, proc, closed], backgroundColor: ['#ef4444', '#f5b301', '#22a06b'], hoverBackgroundColor: ['#dc3c3c', '#e2a400', '#1d8f5c'], borderColor: '#ffffff', borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
             }
 
             const ctxUser = document.getElementById('chartUserActivity')?.getContext('2d');
             if (ctxUser) {
                 let labels, values;
-                const warna = '#8d7268';
+                const barGloss = (el) => {
+                    const area = el.chart.chartArea;
+                    if (!area) return '#2b82ea';
+                    const g = el.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+                    g.addColorStop(0, '#eaf7ff');
+                    g.addColorStop(0.12, '#a9d9ff');
+                    g.addColorStop(0.5, '#2f8ff2');
+                    g.addColorStop(1, '#0a44a8');
+                    return g;
+                };
                 if (APP_STATE.dashPeriod.mode === 'all') {
                     // Semua waktu: top 5 pengguna berdasarkan total login kumulatif
                     const topUsers = [...USERS].sort((a, b) => (Number(b.loginCount) || 0) - (Number(a.loginCount) || 0)).slice(0, 5);
@@ -5005,7 +5015,7 @@
                 if (APP_STATE.charts.userActivity) APP_STATE.charts.userActivity.destroy();
                 resetLoginChartDetail();
                 renderTop5Users();
-                APP_STATE.charts.userActivity = new Chart(ctxUser, { type: 'bar', data: { labels, datasets: [{ label: APP_STATE.dashPeriod.mode === 'all' ? 'Total Kunjungan/Login' : 'Login Harian', data: values, backgroundColor: warna, borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }, onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; }, onClick: (e, els) => { if (els.length) showLoginDetail(els[0].index); else resetLoginChartDetail(); } } });
+                APP_STATE.charts.userActivity = new Chart(ctxUser, { type: 'bar', data: { labels, datasets: [{ label: APP_STATE.dashPeriod.mode === 'all' ? 'Total Kunjungan/Login' : 'Login Harian', data: values, backgroundColor: barGloss, hoverBackgroundColor: '#4aa3ff', borderRadius: 8, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#e6edf5' } }, x: { grid: { display: false } } }, onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; }, onClick: (e, els) => { if (els.length) showLoginDetail(els[0].index); else resetLoginChartDetail(); } } });
             }
         }
 
