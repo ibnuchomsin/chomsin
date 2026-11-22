@@ -1215,7 +1215,7 @@
 
         <section id="view-qc-gr-report" class="p-3 md:p-5 space-y-4 hide">
             <div id="rcvReportCard" class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col gap-3">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
                     <div class="flex items-center gap-3 min-w-0 flex-1">
                         <div class="bg-amber-50 p-2.5 rounded-xl text-amber-600 border border-amber-100 shrink-0"><i class="fas fa-file-invoice"></i></div>
                         <div class="min-w-0">
@@ -1223,9 +1223,11 @@
                             <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Matriks Penerimaan Material per Tanggal &ndash; Pilih Rentang Tanggal</p>
                         </div>
                     </div>
-                    <div class="flex flex-wrap items-center justify-end gap-2 w-full md:w-auto">
-                        <div class="flex w-full items-center gap-2 md:w-auto">
-                        <select id="rcvReportSupplier" onchange="renderRcvReport()" class="min-w-0 flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-amber-500 outline-none md:max-w-[190px] md:flex-none" title="Filter Supplier">
+                    <button type="button" id="rcvReportFsBtn" onclick="toggleCardFullscreen('rcvReportCard')" class="shrink-0 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition-all" title="Layar penuh" aria-label="Layar penuh"><i class="fas fa-expand" id="rcvReportFsIcon" aria-hidden="true"></i></button>
+                </div>
+                <div class="flex w-full flex-wrap items-center gap-2">
+                        <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-none">
+                        <select id="rcvReportSupplier" onchange="renderRcvReport()" class="min-w-0 flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-amber-500 outline-none sm:max-w-[190px] sm:flex-none" title="Filter Supplier">
                             <option value="">Semua Supplier</option>
                         </select>
                         <div id="rcvReportPeriodWrap" class="relative shrink-0">
@@ -1256,15 +1258,13 @@
                             </div>
                         </div>
                         </div>
-                        <div id="rcvReportExportWrap" class="relative">
+                        <div id="rcvReportExportWrap" class="relative ml-auto">
                             <button type="button" id="rcvReportExportBtn" onclick="rcvReportExportToggle(event)" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Export report material receipt"><i class="fas fa-file-export"></i> Export <i class="fas fa-chevron-down text-[9px]"></i></button>
                             <div id="rcvReportExportMenu" class="hide absolute right-0 mt-1 w-36 bg-white border border-slate-200 rounded-xl shadow-xl z-30 overflow-hidden">
                                 <button type="button" onclick="rcvReportExportPick('xlsx')" class="w-full text-left px-3 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 transition-colors"><i class="fas fa-file-excel"></i> XLSX (.xlsx)</button>
                                 <button type="button" onclick="rcvReportExportPick('csv')" class="w-full text-left px-3 py-2.5 text-xs font-bold text-blue-700 hover:bg-blue-50 flex items-center gap-2 transition-colors"><i class="fas fa-file-csv"></i> CSV (.csv)</button>
                             </div>
                         </div>
-                        <button type="button" id="rcvReportFsBtn" onclick="toggleCardFullscreen('rcvReportCard')" class="shrink-0 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition-all" title="Layar penuh"><i class="fas fa-expand" id="rcvReportFsIcon"></i></button>
-                    </div>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-[11px]">
