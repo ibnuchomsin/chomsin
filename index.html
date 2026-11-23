@@ -1237,12 +1237,12 @@
                                 <th class="w-10 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">No</th>
                                 <th class="min-w-[104px] lg:w-[18%] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-1.5">Supplier</th>
                                 <th class="border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Material</th>
+                                <th class="text-center w-28 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">No PO</th>
                                 <th class="text-center w-20 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Qty</th>
                                 <th class="text-center w-24 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-1">Driver</th>
                                 <th class="text-center w-20 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-1">Mobil</th>
                                 <th class="text-center w-24 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Status</th>
                                 <th class="text-center w-32 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Clock In</th>
-                                <th class="text-center w-28 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">No PO</th>
                                 <th class="text-center w-14 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Hapus</th>
                             </tr>
                         </thead>
@@ -7876,6 +7876,7 @@
                     <td class="text-center border border-slate-100 align-top py-1">${baris(`<span class="text-xs font-bold">${i + 1}</span>`)}</td>
                     <td class="min-w-[104px] font-bold text-[11px] text-slate-800 border border-slate-100 px-1.5 align-top py-1"><div class="flex items-start min-h-[28px] py-0.5 uppercase leading-tight break-words">${escapeHTML(first.r.ref || '-')}</div></td>
                     <td class="border border-slate-100 align-top py-1">${materialLines}</td>
+                    <td class="text-center border border-slate-100 px-1 align-top py-1">${poLines}</td>
                     <td class="border border-slate-100 align-top py-1">${qtyLines}</td>
                     <td class="text-center text-[11px] font-semibold text-slate-700 border border-slate-100 px-1 uppercase align-top py-1">${baris(meta.driver ? escapeHTML(meta.driver) : '<span class="text-slate-300">—</span>')}</td>
                     <td class="text-center text-[11px] font-semibold text-slate-700 border border-slate-100 px-1 uppercase align-top py-1">${baris(meta.car ? escapeHTML(meta.car) : '<span class="text-slate-300">—</span>')}</td>
@@ -7883,7 +7884,6 @@
                     <td class="text-center border border-slate-100 px-2 align-top py-1">${baris(meta.clockInAt
                         ? `<span class="font-mono text-xs font-black text-emerald-700" title="Jam masuk (Clock In)">${qcClockHM(meta.clockInAt)}</span>`
                         : `<button type="button" onclick="clockInQc('${first.r.id}')" class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold border bg-white border-dashed border-slate-300 text-slate-500 hover:border-cyan-400 hover:text-cyan-700 transition-colors inline-flex items-center gap-1" title="Clock In Kedatangan"><i class="fas fa-clock"></i> Clock In</button>`)}</td>
-                    <td class="text-center border border-slate-100 px-1 align-top py-1">${poLines}</td>
                     <td class="text-center border border-slate-100 px-1 align-top py-1">${baris(`<button type="button" onclick="rcvBoardDeleteGroup('${idList}')" class="text-red-500 hover:text-red-700 bg-red-50 p-1.5 rounded" title="Hapus kedatangan"><i class="fas fa-trash"></i></button>`)}</td>
                 </tr>`;
             }).join('');
@@ -7908,6 +7908,14 @@
                         </div>
                     </td>
                     <td class="border border-slate-100 px-1 align-top py-1">
+                        <div class="flex flex-col gap-0.5" data-rcv-po-wrap="${n}">
+                            <div class="flex items-center gap-0.5" data-rcv-line="1">
+                                <input type="text" data-rcv-field="po" data-rcv-row="${n}" placeholder="No PO..." class="w-full min-w-0 flex-1 px-1.5 py-1.5 bg-transparent text-[11px] font-bold text-slate-700 outline-none uppercase placeholder:text-slate-300 placeholder:font-semibold">
+                                <button type="button" onclick="rcvBoardAddPo(${n})" class="shrink-0 w-5 h-5 inline-flex items-center justify-center text-cyan-600 hover:text-white hover:bg-cyan-500 bg-cyan-50 border border-cyan-200 rounded transition-colors" title="Tambah No PO lain untuk kedatangan ini"><i class="fas fa-plus text-[9px]"></i></button>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="border border-slate-100 px-1 align-top py-1">
                         <div class="flex flex-col gap-0.5" data-rcv-qty-wrap="${n}">
                             <div class="flex items-center" data-rcv-line="1">
                                 <input type="text" data-rcv-field="qty" data-rcv-row="${n}" placeholder="Qty" class="w-full px-1.5 py-1.5 bg-transparent text-center text-xs font-bold text-slate-700 outline-none uppercase placeholder:text-slate-300">
@@ -7926,14 +7934,6 @@
                     </td>
                     <td class="text-center border border-slate-100 px-2 align-top py-1">
                         <button type="button" onclick="rcvBoardClockIn(${n})" class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold border bg-white border-dashed border-slate-300 text-slate-500 hover:border-cyan-400 hover:text-cyan-700 transition-colors inline-flex items-center gap-1" title="Simpan kedatangan & Clock In"><i class="fas fa-clock"></i> Clock In</button>
-                    </td>
-                    <td class="border border-slate-100 px-1 align-top py-1">
-                        <div class="flex flex-col gap-0.5" data-rcv-po-wrap="${n}">
-                            <div class="flex items-center gap-0.5" data-rcv-line="1">
-                                <input type="text" data-rcv-field="po" data-rcv-row="${n}" placeholder="No PO..." class="w-full min-w-0 flex-1 px-1.5 py-1.5 bg-transparent text-[11px] font-bold text-slate-700 outline-none uppercase placeholder:text-slate-300 placeholder:font-semibold">
-                                <button type="button" onclick="rcvBoardAddPo(${n})" class="shrink-0 w-5 h-5 inline-flex items-center justify-center text-cyan-600 hover:text-white hover:bg-cyan-500 bg-cyan-50 border border-cyan-200 rounded transition-colors" title="Tambah No PO lain untuk kedatangan ini"><i class="fas fa-plus text-[9px]"></i></button>
-                            </div>
-                        </div>
                     </td>
                     <td class="text-center border border-slate-100 px-1 align-top py-1">
                         <button type="button" onclick="rcvBoardRemoveRow()" class="text-slate-400 hover:text-red-600 bg-slate-100 hover:bg-red-50 p-1.5 rounded transition-colors" title="Hapus baris ini"><i class="fas fa-trash"></i></button>
@@ -7987,11 +7987,11 @@
                     { header: 'Tanggal', key: 'date', width: 12 },
                     { header: 'Supplier', key: 'supplier', width: 30 },
                     { header: 'Material', key: 'material', width: 34 },
+                    { header: 'No PO', key: 'po', width: 22 },
                     { header: 'Qty', key: 'qty', width: 10 },
                     { header: 'Driver', key: 'driver', width: 22 },
                     { header: 'Mobil', key: 'car', width: 18 },
                     { header: 'Clock In', key: 'clock', width: 14 },
-                    { header: 'No PO', key: 'po', width: 22 },
                     { header: 'Status', key: 'status', width: 12 }
                 ];
                 const hdr = sheet.getRow(1);
@@ -8025,17 +8025,17 @@
             const rows = rcvBoardRows();
             if (!rows.length) return showToast('Tidak ada kedatangan material pada tanggal ini.', 'error');
             const day = (document.getElementById('rcvBoardDate') || {}).value || qcToday();
-            const data = [['No', 'Tanggal', 'Supplier', 'Material', 'Qty', 'Driver', 'Mobil', 'Clock In', 'No PO', 'Status']];
+            const data = [['No', 'Tanggal', 'Supplier', 'Material', 'No PO', 'Qty', 'Driver', 'Mobil', 'Clock In', 'Status']];
             rows.forEach(({ r, meta }, i) => data.push([
                 String(i + 1),
                 escapeCSVField(day),
                 escapeCSVField(r.ref || '-'),
                 escapeCSVField(r.item || '-'),
+                escapeCSVField(rcvPoList(meta).join(', ') || '-'),
                 escapeCSVField(meta.qty || '-'),
                 escapeCSVField(meta.driver || '-'),
                 escapeCSVField(meta.car || '-'),
                 escapeCSVField(meta.clockInAt ? qcClockHM(meta.clockInAt) : '-'),
-                escapeCSVField(rcvPoList(meta).join(', ') || '-'),
                 escapeCSVField(rcvBoardStatusText(r.status))
             ]));
             exportToCSV(`Kedatangan_Material_${day}.csv`, data);
