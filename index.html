@@ -82,20 +82,13 @@
         #view-dashboard .hover\:shadow-md:hover { box-shadow: 0 1px 0 #ffffff inset, 0 24px 40px -28px rgba(34,58,92,.4); }
         #statTicketDone, #statTicketPending, #statAssetsActive, #statGembaOpen { font-family: 'Space Grotesk', 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
 
-        /* ==== Login: layar belah merah/putih + panel hitam glossy ==== */
-        #loginOverlay { background: radial-gradient(160% 110% at 50% -20%, #f23a3b 0%, #ec2829 55%, #d91f22 100%) top / 100% 50% no-repeat, #ffffff; }
+        /* ==== Login: latar merah + panel putih bersih ==== */
+        #loginOverlay { background: radial-gradient(130% 130% at 50% 0%, #f05252 0%, #dc2626 48%, #8f1d1d 100%); }
         #loginOverlay::before { display: none; }
-        #loginPanel { position: relative; background: linear-gradient(180deg, #1d1d20 0%, #121214 55%, #0b0b0d 100%); border: 1px solid rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(255,255,255,.22), 0 0 24px rgba(255,255,255,.4), 0 0 70px rgba(255,255,255,.18), 0 0 46px rgba(236,40,41,.28), inset 0 1px 0 rgba(255,255,255,.2); }
-        @property --rimAngle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-        #loginPanel::before { content:''; position:absolute; inset:-2px; z-index:2; border-radius:inherit; padding:2px; background: conic-gradient(from var(--rimAngle), rgba(255,255,255,.12) 0deg, rgba(255,255,255,.12) 205deg, rgba(255,255,255,.55) 262deg, #fff 300deg, rgba(255,130,120,.95) 326deg, rgba(255,255,255,.12) 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; filter: drop-shadow(0 0 8px rgba(255,255,255,.85)) drop-shadow(0 0 22px rgba(255,70,70,.7)); animation: rimNeon 4s linear infinite; pointer-events:none; }
-        @keyframes rimNeon { to { --rimAngle: 360deg; } }
-        @media (prefers-reduced-motion: reduce) { #loginPanel::before { animation: none; } }
-        .login-gloss-tile { position: relative; background: linear-gradient(180deg, #ff5254 0%, #e11d22 50%, #9d0f14 100%); box-shadow: 0 16px 34px -14px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.45); }
-        #loginOverlay .bg-brand-600 { background: linear-gradient(180deg, #ff5254 0%, #e11d22 48%, #a80f15 100%); box-shadow: 0 14px 28px -12px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.45); }
-        #loginOverlay input:focus { border-color: rgba(255,255,255,.55); }
-        #loginOverlay #mfaChannelBox button.bg-slate-50 { background: rgba(255,255,255,.07); color: #fff; border-color: rgba(255,255,255,.22); }
-        #loginOverlay #mfaChannelBox button.bg-slate-50:hover { border-color: rgba(255,255,255,.55); }
-        #loginOverlay #mfaChannelBox button.bg-brand-600 { border-color: rgba(255,255,255,.55); }
+        #loginPanel { position: relative; background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1px solid rgba(255,255,255,.7); box-shadow: 0 30px 80px -24px rgba(69,10,10,.55), 0 0 0 1px rgba(220,38,38,.18); }
+        .login-gloss-tile { position: relative; background: linear-gradient(180deg, #ff5254 0%, #e11d22 50%, #9d0f14 100%); box-shadow: 0 16px 34px -14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.45); }
+        #loginOverlay .bg-brand-600 { background: linear-gradient(180deg, #ff5254 0%, #e11d22 48%, #a80f15 100%); box-shadow: 0 14px 28px -12px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.45); }
+        #loginOverlay input:focus { border-color: #ef4444; }
         #loginBtn { position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,.65); background: linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.04) 46%, rgba(255,255,255,0) 47%), linear-gradient(180deg, #ff5a5c 0%, #e11d22 45%, #a80f15 100%); box-shadow: 0 0 12px rgba(255,90,90,.55), 0 0 30px rgba(255,50,50,.4), 0 14px 30px -12px rgba(0,0,0,.75), 0 10px 26px -12px rgba(255,60,60,.7), inset 0 1px 0 rgba(255,255,255,.65), inset 0 -10px 20px rgba(110,0,6,.38), inset 0 0 0 1px rgba(255,255,255,.12); -webkit-backdrop-filter: blur(6px) saturate(1.15); backdrop-filter: blur(6px) saturate(1.15); }
         #loginBtn::before { content:''; position:absolute; inset:1px 1px 50% 1px; border-radius:inherit; background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.12) 70%, rgba(255,255,255,0)); pointer-events:none; }
         #loginBtn::after { content:''; position:absolute; top:-30%; left:0; width:26%; height:160%; background:linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.9) 45%, #fff 50%, rgba(255,255,255,.9) 55%, rgba(255,255,255,0) 100%); filter:blur(1px) drop-shadow(0 0 8px rgba(255,255,255,.95)) drop-shadow(0 0 20px rgba(255,80,80,.85)); transform:translateX(-140%) skewX(-18deg); animation:neonSweep 2.6s ease-in-out .4s infinite; pointer-events:none; }
@@ -231,31 +224,31 @@
                 <div class="login-gloss-tile w-[72px] h-[72px] rounded-2xl flex items-center justify-center text-white text-3xl mx-auto mb-6 ring-1 ring-white/20">
                     <i class="fas fa-laptop"></i>
                 </div>
-                <h2 class="text-[19px] sm:text-[22px] font-black text-white tracking-tight mb-2 whitespace-nowrap">KAIZEN IT SYSTEM & HSE PORTAL</h2>
-                <p class="text-[13px] text-white/60 font-medium">Tiket IT, Aset, Quality & Gemba Safety 5S</p>
+                <h2 class="text-[19px] sm:text-[22px] font-black text-slate-900 tracking-tight mb-2 whitespace-nowrap">KAIZEN IT SYSTEM & HSE PORTAL</h2>
+                <p class="text-[13px] text-slate-500 font-medium">Tiket IT, Aset, Quality & Gemba Safety 5S</p>
             </div>
 
             <form id="loginForm" onsubmit="handleLogin(event)" autocomplete="off" class="space-y-6">
                 <div>
-                    <label class="block text-xs font-bold text-white/75 tracking-wider mb-2 uppercase">Username</label>
+                    <label class="block text-xs font-bold text-slate-600 tracking-wider mb-2 uppercase">Username</label>
                     <div class="relative group">
                         <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                        <input type="text" id="loginUsername" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Username" class="w-full pl-10 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-xl text-sm font-medium text-white placeholder-slate-400 focus:border-white/60 focus:ring-1 focus:ring-white/15 outline-none transition-all">
+                        <input type="text" id="loginUsername" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Username" class="w-full pl-10 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:border-red-500 focus:bg-white focus:ring-1 focus:ring-red-500/60 outline-none transition-all">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-white/75 tracking-wider mb-2 uppercase">Password</label>
+                    <label class="block text-xs font-bold text-slate-600 tracking-wider mb-2 uppercase">Password</label>
                     <div class="relative group">
                         <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                        <input type="password" id="loginPassword" required autocomplete="new-password" placeholder="Password" class="w-full pl-10 pr-10 py-3.5 bg-white/5 border border-white/10 rounded-xl text-sm font-medium text-white placeholder-slate-400 focus:border-white/60 focus:ring-1 focus:ring-white/15 outline-none transition-all">
-                        <button type="button" onclick="togglePasswordVisibility('loginPassword', 'eyeIconLogin')" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors focus:outline-none" title="Tampilkan/Sembunyikan Password">
+                        <input type="password" id="loginPassword" required autocomplete="new-password" placeholder="Password" class="w-full pl-10 pr-10 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:border-red-500 focus:bg-white focus:ring-1 focus:ring-red-500/60 outline-none transition-all">
+                        <button type="button" onclick="togglePasswordVisibility('loginPassword', 'eyeIconLogin')" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors focus:outline-none" title="Tampilkan/Sembunyikan Password">
                             <i id="eyeIconLogin" class="fas fa-eye"></i>
                         </button>
                     </div>
                 </div>
 
-                <div id="loginError" class="hide p-3 bg-rose-500/15 border border-rose-400/30 rounded-xl text-rose-200 text-xs font-semibold text-center">
+                <div id="loginError" class="hide p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-600 text-xs font-semibold text-center">
                     Username atau password salah!
                 </div>
 
@@ -269,7 +262,7 @@
                 <div class="text-center mt-4">
                     <a href="https://wa.me/6281290303407?text=Hallo%20Superadmin%20%F0%9F%91%8B%2C%20tolong%20bantuannya%20untuk%20reset%20password%20ya%20%F0%9F%94%91.%20Saya%20tidak%20bisa%20login%20karena%20lupa%20password%20nih%20%F0%9F%A5%B2.%0A%0AAkun%3A%20%5BIsi%20Username%2FEmail%5D%0A%0ATerima%20kasih%20%F0%9F%99%8F%21" 
                        target="_blank" rel="noopener noreferrer" 
-                       class="inline-block text-[11px] text-white/55 hover:text-white transition-colors font-medium">
+                       class="inline-block text-[11px] text-slate-500 hover:text-red-600 transition-colors font-medium">
                         Lupa Password? <span class="underline">Hubungi Superadmin via WhatsApp</span>
                     </a>
                 </div>
@@ -281,25 +274,25 @@
                     <div class="login-gloss-tile w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-white text-2xl ring-1 ring-white/20">
                         <i class="fas fa-shield-halved"></i>
                     </div>
-                    <h3 class="text-white font-bold text-base">Verifikasi Dua Langkah</h3>
-                    <p class="text-[12px] text-white/60 mt-1.5 leading-relaxed">Kode 6 digit dikirim via <b id="mfaChannelInfo" class="text-white">Email</b> ke <b id="mfaTargetInfo" class="text-white">-</b><br><span class="text-white/45">berlaku <span id="mfaTtlInfo">5</span> menit</span></p>
+                    <h3 class="text-slate-900 font-bold text-base">Verifikasi Dua Langkah</h3>
+                    <p class="text-[12px] text-slate-500 mt-1.5 leading-relaxed">Kode 6 digit dikirim via <b id="mfaChannelInfo" class="text-slate-700">Email</b> ke <b id="mfaTargetInfo" class="text-slate-700">-</b><br><span class="text-slate-400">berlaku <span id="mfaTtlInfo">5</span> menit</span></p>
                 </div>
                 <div id="mfaChannelBox" class="hide grid grid-cols-2 gap-2 mb-4">
                     <button type="button" id="mfaChEmail" onclick="mfaPickChannel('email')" class="py-2.5 rounded-xl text-xs font-bold border transition-all bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"><i class="fas fa-envelope mr-1.5"></i> Email</button>
                     <button type="button" id="mfaChWhatsapp" onclick="mfaPickChannel('whatsapp')" class="py-2.5 rounded-xl text-xs font-bold border transition-all bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"><i class="fab fa-whatsapp mr-1.5"></i> WhatsApp</button>
                 </div>
                 <form id="mfaForm" onsubmit="mfaSubmit(event)" autocomplete="off" class="space-y-4">
-                    <input type="text" id="mfaCode" inputmode="numeric" maxlength="6" placeholder="------" oninput="mfaCodeInput(this)" class="w-full text-center tracking-[0.55em] text-xl font-black py-3.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-slate-400 focus:border-white/60 focus:ring-1 focus:ring-white/15 outline-none transition-all">
-                    <label class="flex items-center gap-2 text-[11px] text-white/70 font-medium cursor-pointer justify-center">
-                        <input type="checkbox" id="mfaRemember" checked class="w-4 h-4 rounded accent-white"> Ingat perangkat ini 30 hari
+                    <input type="text" id="mfaCode" inputmode="numeric" maxlength="6" placeholder="------" oninput="mfaCodeInput(this)" class="w-full text-center tracking-[0.55em] text-xl font-black py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-300 focus:border-red-500 focus:bg-white focus:ring-1 focus:ring-red-500/60 outline-none transition-all">
+                    <label class="flex items-center gap-2 text-[11px] text-slate-500 font-medium cursor-pointer justify-center">
+                        <input type="checkbox" id="mfaRemember" checked class="w-4 h-4 rounded accent-red-500"> Ingat perangkat ini 30 hari
                     </label>
-                    <div id="mfaError" class="hide p-3 bg-rose-500/15 border border-rose-400/30 rounded-xl text-rose-200 text-xs font-semibold text-center"></div>
-                    <button type="submit" id="mfaBtn" class="w-full py-3.5 bg-brand-600 hover:bg-brand-500 text-white font-bold text-[15px] rounded-xl shadow-[0_18px_34px_-16px_rgba(60,0,0,.7)] ring-1 ring-white/25 transition-all flex items-center justify-center gap-2">
+                    <div id="mfaError" class="hide p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-600 text-xs font-semibold text-center"></div>
+                    <button type="submit" id="mfaBtn" class="w-full py-3.5 bg-[#e11d22] hover:bg-[#ea2328] text-white font-bold text-[15px] rounded-xl shadow-[0_18px_34px_-16px_rgba(60,0,0,.55)] ring-1 ring-white/25 transition-all flex items-center justify-center gap-2">
                         <i class="fas fa-shield-halved"></i><span>Verifikasi</span>
                     </button>
                     <div class="flex items-center justify-between text-[11px]">
-                        <button type="button" onclick="mfaBack()" class="text-white/60 hover:text-white font-medium transition-colors"><i class="fas fa-arrow-left mr-1"></i> Kembali</button>
-                        <button type="button" id="mfaResendBtn" onclick="mfaResend()" class="text-white hover:text-rose-100 font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"><i class="fas fa-rotate-right mr-1"></i> Kirim Ulang</button>
+                        <button type="button" onclick="mfaBack()" class="text-slate-500 hover:text-slate-700 font-medium transition-colors"><i class="fas fa-arrow-left mr-1"></i> Kembali</button>
+                        <button type="button" id="mfaResendBtn" onclick="mfaResend()" class="text-red-600 hover:text-red-700 font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"><i class="fas fa-rotate-right mr-1"></i> Kirim Ulang</button>
                     </div>
                 </form>
             </div>
