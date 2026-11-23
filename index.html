@@ -1316,6 +1316,9 @@
                             </div>
                         </div>
                         </div>
+                        <select id="rcvReportMaterial" onchange="renderRcvReport()" class="min-w-0 w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-amber-500 outline-none truncate sm:w-auto sm:max-w-[190px] sm:flex-none" title="Filter Material">
+                            <option value="">Semua Material</option>
+                        </select>
                         <div id="rcvReportExportWrap" class="relative ml-auto">
                             <button type="button" id="rcvReportExportBtn" onclick="rcvReportExportToggle(event)" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Export report material receipt"><i class="fas fa-file-export"></i> Export <i class="fas fa-chevron-down text-[9px]"></i></button>
                             <div id="rcvReportExportMenu" class="hide absolute right-0 mt-1 w-36 bg-white border border-slate-200 rounded-xl shadow-xl z-30 overflow-hidden">
@@ -8220,9 +8223,32 @@
             sel.value = daftar.indexOf(sekarang) > -1 ? sekarang : '';
         }
 
+        /* Daftar material mengikuti supplier + rentang tanggal yang sedang dipilih,
+           agar pilihan filter tidak pernah menghasilkan laporan kosong. */
+        function rcvReportFillMaterials() {
+            const sel = document.getElementById('rcvReportMaterial');
+            if (!sel) return;
+            const sup = (document.getElementById('rcvReportSupplier') || {}).value || '';
+            const posisi = new Set(rcvReportRangeDays());
+            const daftar = [...new Set(QC_DATA
+                .filter(r => r.category === 'receiving')
+                .filter(r => !sup || String(r.ref || '').trim().toUpperCase() === sup)
+                .filter(r => posisi.has(String(r.date || '').trim().substring(0, 10)))
+                .map(r => String(r.item || '').trim().toUpperCase())
+                .filter(Boolean))].sort((a, b) => a.localeCompare(b));
+            const sekarang = sel.value;
+            const tanda = sup + '|' + daftar.join('|');
+            if (sel.dataset.tanda === tanda) return;
+            sel.dataset.tanda = tanda;
+            sel.innerHTML = '<option value="">Semua Material</option>' +
+                daftar.map(m => `<option value="${escapeHTML(m)}">${escapeHTML(m)}</option>`).join('');
+            sel.value = daftar.indexOf(sekarang) > -1 ? sekarang : '';
+        }
+
         /* Matriks: baris = No/Supplier/Material, kolom = tanggal dalam rentang. */
         function rcvReportBuild() {
             const supFilter = (document.getElementById('rcvReportSupplier') || {}).value || '';
+            const matFilter = (document.getElementById('rcvReportMaterial') || {}).value || '';
             const kolom = rcvReportRangeDays();            // ['2026-11-01', ...]
             const posisi = new Map(kolom.map((iso, i) => [iso, i]));
             const satuBulan = new Set(kolom.map(iso => iso.substring(0, 7))).size <= 1;
@@ -8241,6 +8267,7 @@
                 if (supFilter && supplier !== supFilter) return;
                 const meta = qcReceivingMeta(r);
                 const material = String(r.item || '').trim().toUpperCase() || '(TANPA MATERIAL)';
+                if (matFilter && material !== matFilter) return;
                 const kunci = meta.clockInAt ? `${meta.clockInAt}|${supplier}|${r.inspector || ''}` : `id:${r.id}`;
                 kedatanganHari[idx].add(kunci);
 
@@ -8319,6 +8346,7 @@
             if (!head || !body) return;
             rcvReportPeriodInit();
             rcvReportFillSuppliers();
+            rcvReportFillMaterials();
             const data = rcvReportBuild();
 
             // Kolom No/Supplier/Material di kiri dibuat menempel (sticky) saat
