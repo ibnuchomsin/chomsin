@@ -70,6 +70,15 @@
         #sidebar .bg-slate-900 { background-color: #262019; }
         #sidebar .bg-slate-950\/40 { background-color: rgba(23, 19, 16, 0.4); }
         #sidebar #sysFooterBox { background: rgba(0, 0, 0, 0.22); border-color: #3a3127; }
+        /* Status sistem di kaki sidebar: hijau Tokopedia (#03AC0E) */
+        #sysFooterBox #sysOnlineText { color: #03ac0e; }
+        #sysFooterBox #sysOnlineDot { background-color: #03ac0e; box-shadow: 0 0 0 0 rgba(3, 172, 14, 0.7); animation: pulse-tokped 2s infinite; }
+        #sysFooterBox #sysFooterBar > div { background-color: #03ac0e; }
+        @keyframes pulse-tokped {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(3, 172, 14, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(3, 172, 14, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(3, 172, 14, 0); }
+        }
         #sidebar .text-slate-300 { color: #dbd0bf; }
         #sidebar .text-slate-400 { color: #c9bba6; }
         #sidebar .text-slate-500 { color: #ac9d87; }
@@ -492,11 +501,11 @@
             </nav>
         </div>
 
-        <div class="p-4 m-3 bg-slate-950/40 rounded-2xl border border-slate-800 text-[11px] space-y-2 shrink-0" id="sysFooterBox">
+        <div class="px-4 pt-4 pb-3 mx-3 mb-1 mt-3 bg-slate-950/40 rounded-2xl border border-slate-800 text-[11px] space-y-2 shrink-0" id="sysFooterBox">
             <div class="flex items-center justify-between text-slate-400" id="sysFooterRow">
                 <span id="sysFooterLabel">Status Sistem</span>
                 <span class="flex items-center gap-1.5 text-emerald-400 font-bold">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span> Online
+                    <span id="sysOnlineDot" class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span> <span id="sysOnlineText">Online</span>
                 </span>
             </div>
             <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden" id="sysFooterBar">
