@@ -1143,7 +1143,7 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
-                        <input type="month" id="filter-qc-receiving" onchange="renderQcTables()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-cyan-500 outline-none" title="Filter Bulan">
+                        <input type="month" id="filter-qc-receiving" onchange="qcRcvFilterChanged()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-cyan-500 outline-none" title="Filter Bulan">
                         <a href="#/qc-receiving/tambah" onclick="openQcModal('create','receiving'); return false;" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl text-xs font-bold shadow-md shadow-cyan-600/20 transition-all flex items-center gap-2 cursor-pointer">
                             <i class="fas fa-plus"></i> QC Receiving
                         </a>
@@ -1152,6 +1152,18 @@
                         </button>
                         <button type="button" id="qcReceivingFsBtn" onclick="toggleCardFullscreen('qcReceivingCard')" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition-all" title="Layar penuh"><i class="fas fa-expand" id="qcReceivingFsIcon"></i></button>
                     </div>
+                </div>
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
+                        <span>Show</span>
+                        <select id="qcReceivingPerPage" onchange="qcRcvPerPageChange(this.value)" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold focus:bg-white focus:border-cyan-500 outline-none" title="Jumlah data per halaman">
+                            <option value="10">10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                        <span>entries</span>
+                    </div>
+                    <div id="qcReceivingPageInfo" class="text-[11px] font-semibold text-slate-400"></div>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
@@ -1173,6 +1185,10 @@
                         </thead>
                         <tbody id="qcReceivingTableBody" class="divide-y divide-slate-100"></tbody>
                     </table>
+                </div>
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-2">
+                    <div id="qcReceivingPageSummary" class="text-[11px] font-semibold text-slate-500"></div>
+                    <div id="qcReceivingPager" class="flex flex-wrap items-center justify-end gap-1"></div>
                 </div>
             </div>
 
@@ -8189,6 +8205,53 @@
         }
 
         /* ---------- Tabel 4 modul pemeriksaan (kolom dijiplak QMS) ---------- */
+        /* ---------- Paging tabel QC Receiving (Show 10 / 20 / 50 per halaman) ---------- */
+        const QC_RCV_PAGING = { page: 1, perPage: 10 };
+
+        function qcRcvFilterChanged() {
+            QC_RCV_PAGING.page = 1;
+            renderQcTables();
+        }
+
+        function qcRcvPerPageChange(v) {
+            const n = parseInt(v, 10);
+            QC_RCV_PAGING.perPage = [10, 20, 50].includes(n) ? n : 10;
+            QC_RCV_PAGING.page = 1;
+            renderQcTables();
+        }
+
+        function qcRcvGoto(page) {
+            QC_RCV_PAGING.page = Math.max(1, parseInt(page, 10) || 1);
+            renderQcTables();
+            const card = document.getElementById('qcReceivingCard');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function qcRcvRenderPager(total, totalPages, startIdx, shown) {
+            const sum = document.getElementById('qcReceivingPageSummary');
+            if (sum) sum.textContent = total ? `Menampilkan ${startIdx + 1}–${startIdx + shown} dari ${total} data` : 'Tidak ada data';
+            const info = document.getElementById('qcReceivingPageInfo');
+            if (info) info.textContent = total ? `${total} data` : '';
+            const box = document.getElementById('qcReceivingPager');
+            if (!box) return;
+            if (totalPages <= 1) { box.innerHTML = ''; return; }
+            const cur = QC_RCV_PAGING.page;
+            const btn = (label, page, opts = {}) => `<button type="button" ${opts.disabled ? 'disabled' : `onclick="qcRcvGoto(${page})"`} class="min-w-[30px] h-8 px-2.5 rounded-lg border text-[11px] font-bold transition-colors ${opts.active ? 'bg-cyan-600 border-cyan-600 text-white shadow-sm' : opts.disabled ? 'bg-slate-50 border-slate-200 text-slate-300 cursor-not-allowed' : 'bg-white border-slate-200 text-slate-600 hover:bg-cyan-50 hover:border-cyan-300 hover:text-cyan-700'}">${label}</button>`;
+            const parts = [btn('Previous', cur - 1, { disabled: cur <= 1 })];
+            const pages = [];
+            for (let p = 1; p <= totalPages; p++) {
+                if (p === 1 || p === totalPages || Math.abs(p - cur) <= 1) pages.push(p);
+            }
+            let prev = 0;
+            pages.forEach(p => {
+                if (prev && p - prev > 1) parts.push('<span class="px-1 text-[11px] font-bold text-slate-400">…</span>');
+                parts.push(btn(String(p), p, { active: p === cur }));
+                prev = p;
+            });
+            parts.push(btn('Next', cur + 1, { disabled: cur >= totalPages }));
+            box.innerHTML = parts.join('');
+        }
+
         function renderQcTables() {
             const map = { lab: 'qcLabTableBody', patrol: 'qcPatrolTableBody', outgoing: 'qcOutgoingTableBody', receiving: 'qcReceivingTableBody' };
             Object.keys(map).forEach(cat => {
@@ -8203,6 +8266,17 @@
                 rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
                 const bolehHapus = bolehHapusData();
                 const isRcv = cat === 'receiving';
+                // QC Receiving: tampilkan per halaman (Show 10/20/50)
+                let startIdx = 0;
+                if (isRcv) {
+                    const perPage = QC_RCV_PAGING.perPage;
+                    const totalPages = Math.max(1, Math.ceil(rows.length / perPage));
+                    QC_RCV_PAGING.page = Math.min(Math.max(1, QC_RCV_PAGING.page), totalPages);
+                    startIdx = (QC_RCV_PAGING.page - 1) * perPage;
+                    const totalRows = rows.length;
+                    rows = rows.slice(startIdx, startIdx + perPage);
+                    qcRcvRenderPager(totalRows, totalPages, startIdx, rows.length);
+                }
                 tbody.innerHTML = rows.length === 0
                     ? `<tr><td colspan="${isRcv ? 12 : 9}" class="text-center text-xs text-slate-400 font-semibold py-8">${cat === 'lab' ? `Belum ada data ${labView === 'ha' ? 'Hasil Analisa' : 'Release Note'}. Gunakan tombol di kanan atas.` : 'Belum ada data. Klik tombol tambah di kanan atas.'}</td></tr>`
                     : rows.map((r, i) => {
@@ -8218,7 +8292,7 @@
                             : '';
                         return `
                         <tr class="hover:bg-slate-50">
-                            <td class="text-center text-xs border border-slate-100">${i + 1}</td>
+                            <td class="text-center text-xs border border-slate-100">${startIdx + i + 1}</td>
                             <td class="font-mono text-xs border border-slate-100 whitespace-nowrap px-2">${escapeHTML(qcDispDate(r, cat))}</td>
                             <td class="font-bold text-xs text-slate-800 border border-slate-100 px-2">${escapeHTML(refPair ? (refPair.supplier || '-') : (r.ref || '-'))}</td>
                             ${isRcv ? `<td class="font-mono text-xs text-slate-700 border border-slate-100 px-2 whitespace-nowrap">${escapeHTML(refPair.sj || '-')}</td>` : ''}
