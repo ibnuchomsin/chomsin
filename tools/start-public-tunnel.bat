@@ -21,7 +21,7 @@ echo ============================================================
 echo  KAIZEN IT SYSTEM ^& HSE PORTAL - akses dari luar jaringan
 echo ============================================================
 echo  Tunnel diarahkan ke https://localhost:443/kaizen/
-echo  Basic Auth aktif untuk pengunjung luar (LAN tetap bebas).
+echo  Pengunjung langsung masuk ke halaman login aplikasi Kaizen.
 echo.
 echo  URL publik akan muncul di bawah (baris "trycloudflare.com").
 echo  URL berubah setiap kali skrip ini dijalankan ulang.

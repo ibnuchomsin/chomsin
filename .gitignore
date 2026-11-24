@@ -1,6 +1,5 @@
 # ==== Kredensial & konfigurasi lokal ====
 config.php
-.htpasswd
 
 # ==== Data user / unggahan (foto, dokumen) ====
 uploads/

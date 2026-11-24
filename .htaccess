@@ -42,26 +42,3 @@
 # Tanpa directory listing (termasuk vendor/, tools/)
 Options -Indexes
 
-# ============================================================
-# Basic Auth untuk akses publik (Cloudflare Tunnel / internet)
-# Akses dari jaringan lokal (192.168.1.x) tetap bebas tanpa password.
-# Pengunjung dari luar wajib memasukkan username & password.
-# ============================================================
-<IfModule mod_auth_basic.c>
-    AuthType Basic
-    AuthName "KAIZEN IT SYSTEM & HSE PORTAL"
-    AuthUserFile "C:/xampp/htdocs/kaizen/.htpasswd"
-
-    <RequireAny>
-        Require ip 192.168.1.0/24
-        Require ip 10.10.0.0/24
-        # Port 80 hanya untuk redirect ke HTTPS (lihat blok RewriteEngine di atas),
-        # jadi tidak perlu password di sini.
-        Require expr "%{SERVER_PORT} == 80"
-        # Permintaan langsung dari PC ini (tanpa lewat Cloudflare) tetap bebas.
-        # Cloudflare selalu mengisi header ini, sehingga pengunjung internet
-        # tidak bisa memakainya untuk melewati password.
-        Require expr "%{HTTP:Cf-Connecting-Ip} == ''"
-        Require valid-user
-    </RequireAny>
-</IfModule>
