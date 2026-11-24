@@ -1404,7 +1404,6 @@
                         <i class="fas fa-user absolute left-2.5 bottom-2 text-slate-400 text-xs"></i>
                         <input type="text" id="scanPicSearch" placeholder="Cari PIC..." oninput="scanPicSearchDebounce()" maxlength="60" autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg pl-7 pr-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-blue-500">
                     </div>
-                    <button type="button" onclick="resetScanFilterToday()" title="Tampilkan hasil scan hari ini saja" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 h-[34px] rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0"><i class="fas fa-calendar-day"></i> Hari Ini</button>
                     <button type="button" onclick="renderScanHistory()" title="Terapkan Filter" class="bg-blue-500 hover:bg-blue-600 text-white w-9 h-[34px] rounded-lg text-sm transition-colors flex items-center justify-center shrink-0"><i class="fas fa-magnifying-glass"></i></button>
                     <div class="relative shrink-0">
                         <button type="button" onclick="toggleScanExportMenu(event)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 h-[34px]" title="Export riwayat scan sesuai filter">
@@ -10908,15 +10907,6 @@
         }
 
         function delScan(id) { triggerDelete('qc', id); }
-
-        // Kembali ke tampilan default: hasil scan hari ini saja.
-        function resetScanFilterToday() {
-            ['scanStartDate', 'scanEndDate', 'scanPicSearch'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.value = '';
-            });
-            renderScanHistory();
-        }
 
         // Sumber data riwayat scan: dipakai tabel di layar dan menu Export agar isinya sama.
         // Default hanya hari ini; tanggal lama muncul bila Start/End date diisi.
