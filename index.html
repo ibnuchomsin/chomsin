@@ -11013,7 +11013,6 @@
             const end = (document.getElementById('scanEndDate') || {}).value || '';
             const picQ = ((document.getElementById('scanPicSearch') || {}).value || '').trim();
             const filtered = scanFilteredRows();
-            const bolehHapus = bolehHapusData();
             const modeHarian = !start && !end;
 
             // Keterangan filter yang sedang aktif
@@ -11044,7 +11043,7 @@
                             <span>Time: ${escapeHTML(item.time || '-')}</span>
                             <span>PIC: ${escapeHTML(item.pic || '-')}</span>
                         </div>
-                        ${bolehHapus ? `<button onclick="delScan('${item.id}')" class="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 transition-colors p-2" title="Hapus"><i class="fas fa-trash-can text-sm"></i></button>` : ''}
+                        <button onclick="delScan('${item.id}')" class="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 transition-colors p-2" title="Hapus"><i class="fas fa-trash-can text-sm"></i></button>
                     </div>`).join('');
         }
 
