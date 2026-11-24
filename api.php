@@ -49,6 +49,9 @@ const LOGIN_MAX_PER_IP       = 20;    // gagal per IP (semua username)
 const LOGIN_ATTEMPT_FILE     = __DIR__ . '/tools/data/login_attempts.json';
 const LOGIN_ATTEMPT_MAX_AGE  = 604800; // simpan 7 hari
 const LOGIN_ATTEMPT_MAX_ROWS = 5000;   // batas ukuran file saat diserang
+// Master Material: daftar referensi kecil, disimpan sebagai JSON di tools/data/
+// (folder tools sudah diblokir dari web). Tidak perlu tabel/izin CREATE MySQL.
+const MASTER_MATERIAL_FILE   = __DIR__ . '/tools/data/master_materials.json';
 $IMG_EXTS  = ['jpeg','jpg','png','gif','webp'];
 $DOC_EXTS  = ['pdf','doc','docx','xls','xlsx','csv','txt'];
 
@@ -67,6 +70,12 @@ function requireAuth(): void {
         http_response_code(401);
         echo json_encode(['ok' => false, 'error' => 'Sesi berakhir. Silakan login ulang.', 'code' => 'SESSION_EXPIRED'], JSON_UNESCAPED_UNICODE);
         exit;
+    }
+}
+/** Master Data (Produk/Customer/Supplier/Curah/Material) hanya Admin & Superadmin. */
+function requireMasterAdmin(): void {
+    if (!in_array($_SESSION['kaizen_role'] ?? '', ['superadmin', 'admin'], true)) {
+        fail('Tidak diizinkan: Master Data hanya untuk Admin.', 403);
     }
 }
 
@@ -534,6 +543,64 @@ function rowsToApp(mysqli_result $res, array $cfg): array {
     $list = [];
     while ($row = $res->fetch_assoc()) $list[] = rowToApp($row, $cfg);
     return $list;
+}
+
+/* ------------------------------------------------------------
+ * Master Material (JSON store)
+ *  - Dipakai menu Master Data > Master Material beserta impor CSV/XLSX.
+ *  - Ditulis atomik lewat file sementara agar tidak terbaca setengah jadi.
+ * ------------------------------------------------------------ */
+function materialsRead(): array
+{
+    if (!is_file(MASTER_MATERIAL_FILE)) return [];
+    $raw = @file_get_contents(MASTER_MATERIAL_FILE);
+    $rows = json_decode($raw ?: '[]', true);
+    if (!is_array($rows)) return [];
+    $out = [];
+    foreach ($rows as $row) {
+        if (is_array($row)) $out[] = $row;
+    }
+    return $out;
+}
+
+function materialsWrite(array $rows): bool
+{
+    $dir = dirname(MASTER_MATERIAL_FILE);
+    if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) return false;
+    $json = json_encode(array_values($rows), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+    if ($json === false) return false;
+    $tmp = MASTER_MATERIAL_FILE . '.tmp';
+    if (@file_put_contents($tmp, $json, LOCK_EX) === false) return false;
+    if (@rename($tmp, MASTER_MATERIAL_FILE)) return true;
+    @unlink($tmp);
+    return @file_put_contents(MASTER_MATERIAL_FILE, $json, LOCK_EX) !== false;
+}
+
+function materialsText($value, int $max): string
+{
+    $text = trim((string)($value ?? ''));
+    $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
+    if (function_exists('mb_substr')) return mb_substr($text, 0, $max, 'UTF-8');
+    return substr($text, 0, $max);
+}
+
+function materialsRecord(array $rec, bool $withNewId = true): array
+{
+    $id = trim((string)($rec['id'] ?? ''));
+    if ($id === '' || !preg_match('/^[A-Za-z0-9._:-]{1,64}$/', $id)) {
+        $id = $withNewId ? ('MMT-' . date('YmdHis') . '-' . substr(hash('sha256', uniqid('', true)), 0, 6)) : '';
+    }
+    $createdAt = trim((string)($rec['createdAt'] ?? ''));
+    if ($createdAt === '') $createdAt = date('c');
+    return [
+        'id'          => $id,
+        'materialId'  => strtoupper(materialsText($rec['materialId'] ?? '', 64)),
+        'name'        => strtoupper(materialsText($rec['name'] ?? '', 255)),
+        'unit'        => strtoupper(materialsText($rec['unit'] ?? '', 32)),
+        'category'    => strtoupper(materialsText($rec['category'] ?? '', 128)),
+        'description' => materialsText($rec['description'] ?? '', 2000),
+        'createdAt'   => $createdAt,
+    ];
 }
 
 /* ------------------------------------------------------------
@@ -1016,6 +1083,8 @@ case 'getInitialData': {
         if ($res === false) fail('Query gagal pada ' . $cfg['table'] . ': ' . $DB->error, 500);
         $payload[$sheet] = rowsToApp($res, $cfg);
     }
+    // Master Material memakai penyimpanan JSON (tanpa tabel MySQL)
+    $payload['Materials'] = materialsRead();
     respond(['ok' => true] + $payload);
 }
 
@@ -1132,6 +1201,111 @@ case 'saveRecord': {
 }
 
 /* ------------------------------------------------------------
+ * 5b. Master Material (JSON) — list / simpan / hapus / impor
+ *     Baca boleh semua user login; tulis hanya Admin & Superadmin.
+ * ------------------------------------------------------------ */
+case 'getMaterials': {
+    requireAuth();
+    respond(['ok' => true, 'items' => materialsRead()]);
+}
+
+case 'saveMaterial': {
+    requireAuth();
+    requireMasterAdmin();
+    $input = $body['record'] ?? null;
+    if (!is_array($input)) fail('record wajib diisi');
+    $rec = materialsRecord($input);
+    if ($rec['name'] === '') fail('Nama material wajib diisi');
+    if ($rec['materialId'] === '') fail('Kode material wajib diisi');
+
+    $list = materialsRead();
+    $found = false;
+    foreach ($list as $i => $row) {
+        if ((string)($row['id'] ?? '') === $rec['id']) {
+            $rec['createdAt'] = (string)($row['createdAt'] ?? $rec['createdAt']);
+            $list[$i] = $rec;
+            $found = true;
+            break;
+        }
+    }
+    if (!$found) $list[] = $rec;
+    if (!materialsWrite($list)) fail('Gagal menyimpan master material di server.', 500);
+    respond(['ok' => true, 'record' => $rec, 'items' => array_values($list)]);
+}
+
+case 'deleteMaterial': {
+    requireAuth();
+    requireMasterAdmin();
+    $id = trim((string)($body['recordId'] ?? ''));
+    if ($id === '' || !preg_match('/^[A-Za-z0-9._:-]{1,64}$/', $id)) fail('recordId tidak valid');
+    $list = materialsRead();
+    $sisa = array_values(array_filter($list, static fn(array $row): bool => (string)($row['id'] ?? '') !== $id));
+    if (count($sisa) === count($list)) fail('Data material tidak ditemukan', 404);
+    if (!materialsWrite($sisa)) fail('Gagal menghapus master material di server.', 500);
+    respond(['ok' => true, 'id' => $id, 'items' => $sisa]);
+}
+
+case 'importMaterials': {
+    requireAuth();
+    requireMasterAdmin();
+    $records = $body['records'] ?? null;
+    if (!is_array($records)) fail('records wajib berupa array');
+    if (count($records) > 5000) fail('Maksimal 5.000 baris per sekali impor.', 413);
+
+    $list = materialsRead();
+    $added = 0; $updated = 0; $skipped = 0;
+    foreach ($records as $raw) {
+        if (!is_array($raw)) { $skipped++; continue; }
+        $rec = materialsRecord($raw);
+        if ($rec['name'] === '') { $skipped++; continue; }
+
+        // Cocokkan: id -> kode material -> nama material (tanpa peduli huruf besar/kecil)
+        $match = null;
+        foreach ($list as $i => $row) {
+            if ((string)($row['id'] ?? '') === $rec['id']) { $match = $i; break; }
+        }
+        if ($match === null && $rec['materialId'] !== '') {
+            foreach ($list as $i => $row) {
+                if (strcasecmp((string)($row['materialId'] ?? ''), $rec['materialId']) === 0) { $match = $i; break; }
+            }
+        }
+        if ($match === null) {
+            foreach ($list as $i => $row) {
+                if (strcasecmp(trim((string)($row['name'] ?? '')), $rec['name']) === 0) { $match = $i; break; }
+            }
+        }
+
+        if ($match !== null) {
+            $old = $list[$match];
+            // Jangan kosongkan kolom lama bila baris impor tidak mengisinya
+            foreach (['materialId', 'unit', 'category', 'description'] as $k) {
+                if ($rec[$k] === '') $rec[$k] = (string)($old[$k] ?? '');
+            }
+            $rec['id'] = (string)($old['id'] ?? $rec['id']);
+            $rec['createdAt'] = (string)($old['createdAt'] ?? $rec['createdAt']);
+            $list[$match] = $rec;
+            $updated++;
+        } else {
+            // Baris baru tanpa kode -> buat kode otomatis agar tetap tersimpan rapi
+            if ($rec['materialId'] === '') {
+                $rec['materialId'] = 'MAT-' . date('ymd') . '-' . strtoupper(substr(hash('sha256', $rec['name'] . microtime(true)), 0, 5));
+            }
+            $list[] = $rec;
+            $added++;
+        }
+    }
+    if (!materialsWrite($list)) fail('Gagal menyimpan hasil impor master material.', 500);
+    respond([
+        'ok' => true,
+        'added' => $added,
+        'updated' => $updated,
+        'skipped' => $skipped,
+        'total' => count($list),
+        'items' => array_values($list),
+    ]);
+}
+
+/* ------------------------------------------------------------
  * 6. deleteRecord (butuh sesi)
  * ------------------------------------------------------------ */
 case 'deleteRecord': {
@@ -1180,5 +1354,5 @@ case 'list': {
 }
 
 default:
-    fail('Operasi tidak dikenal. Gunakan: login | logout | getInitialData | saveRecord | deleteRecord | list | reminders');
+    fail('Operasi tidak dikenal. Gunakan: login | logout | getInitialData | saveRecord | deleteRecord | list | reminders | getMaterials | saveMaterial | deleteMaterial | importMaterials');
 }

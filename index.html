@@ -483,6 +483,10 @@
                             <i class="fas fa-cubes text-xs w-4 text-center"></i>
                             <span>Master Curah</span>
                         </a>
+                        <a href="?tab=master-material" onclick="navigateTab(event, 'master-material')" id="nav-master-material" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
+                            <i class="fas fa-boxes-stacked text-xs w-4 text-center"></i>
+                            <span>Master Material</span>
+                        </a>
                     </div>
                 </div>
             </nav>
@@ -1268,6 +1272,27 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- MODAL PILIH MATERIAL (dari Master Material)
+                     Sama seperti modal supplier: harus di dalam #rcvBoardCard agar
+                     tetap terender saat papan fullscreen. -->
+                <div id="modalRcvMaterial" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="closeModal('modalRcvMaterial')">
+                    <div class="bg-white w-full max-w-md rounded-2xl overflow-hidden shadow-2xl modal-animate flex flex-col max-h-[80vh]" onclick="event.stopPropagation()">
+                        <div class="px-4 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                            <h3 class="font-bold text-slate-800 text-sm"><i class="fas fa-boxes-stacked text-indigo-500 mr-1"></i> Pilih Material</h3>
+                            <button type="button" onclick="closeModal('modalRcvMaterial')" class="text-slate-400 hover:text-slate-600" title="Tutup"><i class="fas fa-times"></i></button>
+                        </div>
+                        <div class="p-3 border-b border-slate-100">
+                            <input type="text" id="rcvMaterialSearch" oninput="rcvRenderMaterialPicker()" placeholder="Cari nama material / kode / kategori..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-indigo-500 outline-none">
+                        </div>
+                        <div id="rcvMaterialPickList" class="flex-1 overflow-y-auto"></div>
+                        <div class="px-3 py-2 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-semibold text-slate-400">Bisa juga ketik manual di kolom Material.</span>
+                            <button type="button" onclick="rcvMaterialManual()" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 transition-colors"><i class="fas fa-pen mr-1"></i> Isi manual</button>
+                        </div>
+                    </div>
+                </div>
+                <datalist id="rcvMaterialList"></datalist>
             </div>
         </section>
 
@@ -2088,6 +2113,61 @@
             </div>
         </section>
 
+        <!-- ===== VIEW: MASTER DATA MATERIAL ===== -->
+        <section id="view-master-material" class="p-4 md:p-8 space-y-6 hide">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
+                <div class="relative flex-1 min-w-[200px] w-full">
+                    <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="mmSearch" oninput="renderMasterMaterials()" placeholder="Cari kode material, nama material, satuan, kategori..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-indigo-500 outline-none transition-all">
+                </div>
+                <div class="flex w-full flex-col gap-2 sm:flex-row md:w-auto md:flex-none">
+                    <button type="button" onclick="downloadMasterMaterialTemplate()" class="w-full md:w-auto px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2" title="Unduh contoh format impor CSV">
+                        <i class="fas fa-download"></i> Template
+                    </button>
+                    <button type="button" onclick="document.getElementById('mmImportFile').click()" class="w-full md:w-auto px-4 py-2 bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-600 rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2" title="Impor dari CSV atau XLSX (kolom: Kode Material, Nama Material, Satuan, Kategori, Keterangan)">
+                        <i class="fas fa-file-import"></i> Import Material
+                    </button>
+                    <input type="file" id="mmImportFile" accept=".csv,.xlsx" class="hidden" onchange="importMasterMaterials(event)">
+                    <button onclick="openMasterMaterialModal('create')" class="w-full md:w-auto px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-2">
+                        <i class="fas fa-plus"></i> Tambah Material
+                    </button>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 flex justify-between items-center gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-indigo-50 p-2 rounded-lg text-indigo-600"><i class="fas fa-boxes-stacked"></i></div>
+                        <div>
+                            <h2 class="text-sm font-extrabold text-slate-800">Master Data Material</h2>
+                            <p class="text-[10px] text-slate-400 mt-0.5">Format impor CSV/XLSX: Kode Material, Nama Material, Satuan, Kategori, Keterangan.</p>
+                        </div>
+                    </div>
+                    <span id="mmCount" class="shrink-0 text-[10px] font-bold text-slate-400 uppercase tracking-wider">0 Material</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse master-table">
+                        <thead>
+                            <tr>
+                                <th class="w-10 text-center">No</th>
+                                <th>Kode Material</th>
+                                <th>Nama Material</th>
+                                <th class="text-center">Satuan</th>
+                                <th class="text-center">Kategori</th>
+                                <th>Keterangan</th>
+                                <th class="text-center w-24">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mmTableBody"></tbody>
+                    </table>
+                </div>
+                <div id="mmEmptyState" class="p-10 text-center hide">
+                    <div class="w-16 h-16 bg-indigo-50 text-indigo-500 rounded-full flex items-center justify-center text-2xl mx-auto mb-3"><i class="fas fa-boxes-stacked"></i></div>
+                    <h4 class="font-bold text-slate-700 text-sm">Belum ada data material</h4>
+                    <p class="text-xs text-slate-500 mt-1">Klik "Tambah Material" atau gunakan "Import Material" (CSV/XLSX).</p>
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <!-- MODAL TIKET -->
@@ -2592,6 +2672,7 @@
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Qty</label>
                         <input type="text" id="qcQty" placeholder="Jumlah" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase">
                     </div>
+                    <datalist id="qcMaterialList"></datalist>
                 </div>
                 <div>
                     <label id="qcParamLabel" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Parameter / Hasil</label>
@@ -3581,6 +3662,66 @@
         </div>
     </div>
 
+    <!-- MODAL MASTER MATERIAL -->
+    <div id="modalMasterMaterial" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="closeModal('modalMasterMaterial')">
+        <div class="bg-white max-w-md w-full rounded-3xl overflow-hidden shadow-2xl modal-animate" onclick="event.stopPropagation()">
+            <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 id="modalMasterMaterialTitle" class="font-bold text-slate-800 text-sm">Tambah Material</h3>
+                <button onclick="closeModal('modalMasterMaterial')" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="formMasterMaterial" onsubmit="saveMasterMaterial(event)" class="p-5 space-y-4">
+                <input type="hidden" id="mmRecordId">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Kode Material</label>
+                        <input type="text" id="mmMaterialId" class="w-full text-xs font-mono border border-slate-200 rounded-lg px-3 py-2 uppercase focus:border-indigo-500 outline-none" placeholder="MAT-001" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Satuan</label>
+                        <input type="text" id="mmUnit" list="mmUnitList" class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 uppercase focus:border-indigo-500 outline-none" placeholder="PCS / LITER">
+                        <datalist id="mmUnitList">
+                            <option value="PCS"></option>
+                            <option value="UNIT"></option>
+                            <option value="SET"></option>
+                            <option value="KG"></option>
+                            <option value="LITER"></option>
+                            <option value="METER"></option>
+                            <option value="ROLL"></option>
+                            <option value="BOX"></option>
+                            <option value="DRUM"></option>
+                            <option value="SAK"></option>
+                        </datalist>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nama Material</label>
+                    <input type="text" id="mmName" class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 uppercase focus:border-indigo-500 outline-none" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Kategori</label>
+                    <input type="text" id="mmCategory" list="mmCategoryList" class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 uppercase focus:border-indigo-500 outline-none" placeholder="SPAREPART / OLI / BAHAN KIMIA">
+                    <datalist id="mmCategoryList">
+                        <option value="SPAREPART"></option>
+                        <option value="OLI"></option>
+                        <option value="FILTER"></option>
+                        <option value="BAHAN KIMIA"></option>
+                        <option value="PACKAGING"></option>
+                        <option value="CONSUMABLE"></option>
+                        <option value="LAIN-LAIN"></option>
+                    </datalist>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Keterangan</label>
+                    <textarea id="mmDescription" class="w-full text-xs border border-slate-200 rounded-lg px-3 py-2 h-20 focus:border-indigo-500 outline-none" placeholder="Opsional"></textarea>
+                </div>
+                <div class="pt-3 mt-2 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modalMasterMaterial')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm">Simpan Material</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL GANTI PASSWORD (ubah password akun sendiri) -->
     <div id="passwordModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="closeModal('passwordModal')">
         <div class="bg-white max-w-sm w-full rounded-3xl overflow-hidden shadow-2xl modal-animate" onclick="event.stopPropagation()">
@@ -3789,6 +3930,7 @@
                 localStorage.setItem('kaizen_master_customers', JSON.stringify(MC_DATA));
                 localStorage.setItem('kaizen_master_suppliers', JSON.stringify(MSP_DATA));
                 localStorage.setItem('kaizen_master_curahs', JSON.stringify(MCU_DATA));
+                localStorage.setItem('kaizen_master_materials', JSON.stringify(MMT_DATA));
                 localStorage.setItem('kaizen_wh', JSON.stringify(WH_DATA));
                 updateSidebarBadges();
             } catch (e) {
@@ -3892,6 +4034,7 @@
         let MC_DATA = JSON.parse(localStorage.getItem('kaizen_master_customers')) || [];
         let MSP_DATA = JSON.parse(localStorage.getItem('kaizen_master_suppliers')) || [];
         let MCU_DATA = JSON.parse(localStorage.getItem('kaizen_master_curahs')) || [];
+        let MMT_DATA = JSON.parse(localStorage.getItem('kaizen_master_materials')) || [];
         let WH_DATA = JSON.parse(localStorage.getItem('kaizen_wh')) || [];   // transaksi gudang (inbound/outbound)
         function debounce(func, wait) {
             let timeout;
@@ -4131,6 +4274,7 @@
             'master-customer': { tab: 'master-customer', adminOnly: true,  tambah: () => openMasterCustomerModal('create'),    cek: id => MC_DATA.some(o => o.id === id), edit: id => openMasterCustomerModal('edit', id) },
             'master-supplier': { tab: 'master-supplier', adminOnly: true,  tambah: () => openMasterSupplierModal('create'),    cek: id => MSP_DATA.some(o => o.id === id), edit: id => openMasterSupplierModal('edit', id) },
             'master-curah':    { tab: 'master-curah',    adminOnly: true,  tambah: () => openMasterCurahModal('create'),       cek: id => MCU_DATA.some(o => o.id === id), edit: id => openMasterCurahModal('edit', id) },
+            'master-material': { tab: 'master-material', adminOnly: true,  tambah: () => openMasterMaterialModal('create'),    cek: id => MMT_DATA.some(o => o.id === id), edit: id => openMasterMaterialModal('edit', id) },
             'dokumen':  { tab: 'documents', perm: 'documents',tambah: () => openDocumentModal('create'), cek: id => DOCUMENTS.some(o => o.id === id),         edit: id => openDocumentModal('edit', id) }
         };
         window.addEventListener('hashchange', routeHashAction);
@@ -4158,7 +4302,10 @@
                     if (serverData.Customers) MC_DATA = serverData.Customers;
                     if (serverData.Suppliers) MSP_DATA = serverData.Suppliers;
                     if (serverData.Curahs) MCU_DATA = serverData.Curahs;
+                    if (Array.isArray(serverData.Materials)) MMT_DATA = serverData.Materials;
                     if (serverData.WhTx) WH_DATA = serverData.WhTx;
+
+                    rcvRefreshMaterialLists();
 
                     persistData();
 
@@ -4247,7 +4394,7 @@
                 if (WH_TABS.includes(initialTab) && !whChildAllowed(perms, initialTab)) initialTab = 'dashboard';
                 if (initialTab === 'documents' && !perms.includes('documents')) initialTab = 'dashboard';
                 if (initialTab === 'reports' || initialTab === 'users') initialTab = 'dashboard';
-                if (['master-produk', 'master-customer', 'master-supplier', 'master-curah'].includes(initialTab) && user.role !== 'admin') initialTab = 'dashboard';
+                if (['master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].includes(initialTab) && user.role !== 'admin') initialTab = 'dashboard';
             }
             switchTab(initialTab);
             
@@ -4539,7 +4686,7 @@
         /* Kunci link "?tab=<modul>" (menu sidebar): hanya nama tab yang sah */
         function tabDariURL() {
             const t = (new URLSearchParams(location.search).get('tab') || '').trim();
-            const TAB_SAHSIH = ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'documents', 'reports', 'users', 'master-produk', 'master-customer', 'master-supplier', 'master-curah'];
+            const TAB_SAHSIH = ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'documents', 'reports', 'users', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'];
             if (!TAB_SAHSIH.includes(t) || t === 'dashboard') return null;   // null = pakai default
             return t;
         }
@@ -4579,7 +4726,7 @@
                     if ((initialTab === 'gemba-qc' || QC_TABS.includes(initialTab)) && !perms.includes('gemba-qc')) initialTab = 'dashboard';
                 if (initialTab !== 'gemba-qc' && QC_TABS.includes(initialTab) && !qcChildAllowed(perms, initialTab)) initialTab = 'dashboard';
                 if (WH_TABS.includes(initialTab) && !whChildAllowed(perms, initialTab)) initialTab = 'dashboard';
-                if (['master-produk', 'master-customer', 'master-supplier', 'master-curah'].includes(initialTab) && user.role !== 'admin') initialTab = 'dashboard';
+                if (['master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].includes(initialTab) && user.role !== 'admin') initialTab = 'dashboard';
                 }
                 switchTab(initialTab);
                 fetchDataFromServer();   // .then -> routeHashAction: modal target dari hash (#/...) terbuka otomatis
@@ -4686,11 +4833,11 @@
                 if (tabId === 'documents' && !perms.includes('documents')) { showToast('Anda tidak memiliki akses ke menu Arsip Dokumen!', 'error'); return; }
                 if (tabId === 'reports') { showToast('Akses Ditolak! Hanya Superadmin.', 'error'); return; }
                 if (tabId === 'users' && user.role !== 'admin') { showToast('Akses Ditolak! Kelola akun hanya untuk Admin & Superadmin.', 'error'); return; }
-                if (['master-produk', 'master-customer', 'master-supplier', 'master-curah'].includes(tabId) && user.role !== 'admin') { showToast('Akses Ditolak! Master Data hanya untuk Admin & Superadmin.', 'error'); return; }
+                if (['master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].includes(tabId) && user.role !== 'admin') { showToast('Akses Ditolak! Master Data hanya untuk Admin & Superadmin.', 'error'); return; }
             }
 
             APP_STATE.activeTab = tabId;
-            ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'reports', 'documents', 'users', 'master', 'master-produk', 'master-customer', 'master-supplier', 'master-curah'].forEach(t => {
+            ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'reports', 'documents', 'users', 'master', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].forEach(t => {
                 const el = document.getElementById(`view-${t}`);
                 if (el) el.classList.add('hide');
 
@@ -4717,7 +4864,7 @@
                 activeMobileNav.className = "flex flex-col items-center gap-1 text-[10px] font-semibold text-brand-400";
             }
 
-            const titles = { dashboard: 'Dashboard Analytics', tickets: 'Helpdesk & Tiket IT', assets: 'Pendataan Aset IT', gemba: 'Audit Gemba HSE (5R)', 'gemba-qc': 'Audit Gemba QC', 'qc-lab': 'QC Lab (Laboratory Analysis)', 'qc-patrol': 'QC Patrol (In-Process Inspection)', 'qc-outgoing': 'QC Outgoing (Pre-Delivery)', 'qc-receiving': 'QC Receiving (Incoming Material)', 'qc-rcv-board': 'Material Receipt', 'qc-gr-report': 'Report Material Receipt', 'qc-scan': 'Scan Barcode & QR', 'report-supplier': 'Report Supplier', 'emp-profile': 'Employee Profile', 'wh-transaksi': 'Warehouse — Transaksi', 'wh-ledger': 'Warehouse — Report Detail', 'wh-printdn': 'Warehouse — Print DN', 'wh-stockreport': 'Warehouse — Stock Report', reports: 'Pusat Laporan & Ekspor', documents: 'Arsip Dokumen', users: 'Manajemen User', 'master-produk': 'Master Data Produk', 'master-customer': 'Master Data Customer', 'master-supplier': 'Master Data Supplier', 'master-curah': 'Master Data Curah' };
+            const titles = { dashboard: 'Dashboard Analytics', tickets: 'Helpdesk & Tiket IT', assets: 'Pendataan Aset IT', gemba: 'Audit Gemba HSE (5R)', 'gemba-qc': 'Audit Gemba QC', 'qc-lab': 'QC Lab (Laboratory Analysis)', 'qc-patrol': 'QC Patrol (In-Process Inspection)', 'qc-outgoing': 'QC Outgoing (Pre-Delivery)', 'qc-receiving': 'QC Receiving (Incoming Material)', 'qc-rcv-board': 'Material Receipt', 'qc-gr-report': 'Report Material Receipt', 'qc-scan': 'Scan Barcode & QR', 'report-supplier': 'Report Supplier', 'emp-profile': 'Employee Profile', 'wh-transaksi': 'Warehouse — Transaksi', 'wh-ledger': 'Warehouse — Report Detail', 'wh-printdn': 'Warehouse — Print DN', 'wh-stockreport': 'Warehouse — Stock Report', reports: 'Pusat Laporan & Ekspor', documents: 'Arsip Dokumen', users: 'Manajemen User', 'master-produk': 'Master Data Produk', 'master-customer': 'Master Data Customer', 'master-supplier': 'Master Data Supplier', 'master-curah': 'Master Data Curah', 'master-material': 'Master Data Material' };
             document.getElementById('headerTitle').textContent = titles[tabId] || 'Portal';
 
             // Sub-menu QC: auto-buka + sorot parent saat salah satu tab QC aktif
@@ -4730,7 +4877,7 @@
             }
 
             // Sub-menu Master Data: auto-buka + sorot parent saat tab master aktif
-            if (['master-produk', 'master-customer', 'master-supplier', 'master-curah'].includes(tabId)) {
+            if (['master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].includes(tabId)) {
                 toggleMasterSubmenu(true);
                 const parent = document.getElementById('nav-master');
                 if (parent) parent.classList.add('bg-slate-800', 'text-white');
@@ -4764,6 +4911,7 @@
             if (tabId === 'master-customer') renderMasterCustomers();
             if (tabId === 'master-supplier') renderMasterSuppliers();
             if (tabId === 'master-curah') renderMasterCurahs();
+            if (tabId === 'master-material') renderMasterMaterials();
             if (tabId === 'wh-transaksi') renderWhTransaksi();
             if (tabId === 'wh-ledger') renderWhLedger();
             if (tabId === 'wh-printdn') renderWhPrintDn();
@@ -6720,6 +6868,284 @@
                 if (ok === true) showToast(idEdit ? 'Data curah berhasil diperbarui!' : 'Data curah baru berhasil ditambahkan!', 'success');
             });
         }
+
+        /* ---------- MASTER MATERIAL (JSON di server, CRUD + impor CSV/XLSX) ---------- */
+        const MM_HEADER_ALIAS = {
+            materialId: ['kode material', 'kode', 'material id', 'material id ', 'id material', 'id', 'kode mat', 'part no'],
+            name: ['nama material', 'nama', 'material', 'nama barang', 'name'],
+            unit: ['satuan', 'unit', 'uom', 'sat'],
+            category: ['kategori', 'category', 'kelompok', 'group'],
+            description: ['keterangan', 'description', 'deskripsi', 'desc', 'note', 'catatan']
+        };
+
+        function mmHeaderKey(cell) {
+            const k = String(cell || '').toLowerCase().replace(/[._-]+/g, ' ').replace(/\s+/g, ' ').trim();
+            for (const [key, aliases] of Object.entries(MM_HEADER_ALIAS)) {
+                if (aliases.includes(k)) return key;
+            }
+            return null;
+        }
+
+        function mmParseDelimited(text, delim) {
+            const rows = [];
+            let row = [], cell = '', inQuotes = false;
+            const s = String(text || '');
+            for (let i = 0; i < s.length; i++) {
+                const ch = s[i];
+                if (inQuotes) {
+                    if (ch === '"') {
+                        if (s[i + 1] === '"') { cell += '"'; i++; }
+                        else inQuotes = false;
+                    } else cell += ch;
+                } else if (ch === '"') {
+                    inQuotes = true;
+                } else if (ch === delim) {
+                    row.push(cell); cell = '';
+                } else if (ch === '\n') {
+                    row.push(cell); rows.push(row); row = []; cell = '';
+                } else if (ch !== '\r') {
+                    cell += ch;
+                }
+            }
+            if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+            return rows.map(r => r.map(c => String(c).trim()));
+        }
+
+        function mmParseCSV(text) {
+            const bersih = String(text || '').replace(/^\uFEFF/, '');
+            const first = bersih.split(/\r?\n/)[0] || '';
+            const counts = { ',': 0, ';': 0, '\t': 0 };
+            let inQ = false;
+            for (const ch of first) {
+                if (ch === '"') inQ = !inQ;
+                else if (!inQ && counts[ch] !== undefined) counts[ch]++;
+            }
+            const delim = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || ',';
+            return mmParseDelimited(bersih, delim);
+        }
+
+        function mmCellText(v) {
+            if (v == null) return '';
+            if (typeof v === 'object') {
+                if (Array.isArray(v.richText)) return v.richText.map(t => t.text || '').join('');
+                if (v.text != null) return String(v.text);
+                if (v.result != null) return String(v.result);
+                return '';
+            }
+            return String(v);
+        }
+
+        function mmRowsToImport(rows) {
+            const clean = (rows || []).filter(r => Array.isArray(r) && r.some(c => String(c == null ? '' : c).trim() !== ''));
+            if (!clean.length) return [];
+            const header = clean[0].map(mmHeaderKey);
+            const hasHeader = header.some(Boolean);
+            const map = hasHeader ? header : ['materialId', 'name', 'unit', 'category', 'description'];
+            const mulai = hasHeader ? 1 : 0;
+            const out = [];
+            for (let i = mulai; i < clean.length; i++) {
+                const row = clean[i];
+                const rec = {};
+                map.forEach((key, idx) => { if (key) rec[key] = String(row[idx] == null ? '' : row[idx]).trim(); });
+                if (!rec.name && !rec.materialId) continue;
+                out.push(rec);
+            }
+            return out;
+        }
+
+        function renderMasterMaterials() {
+            const tbody = document.getElementById('mmTableBody');
+            if (!tbody) return;
+            const empty = document.getElementById('mmEmptyState');
+            const cnt = document.getElementById('mmCount');
+            const q = ((document.getElementById('mmSearch') || {}).value || '').toLowerCase().trim();
+            const rows = MMT_DATA.filter(m => !q || [m.materialId, m.name, m.unit, m.category, m.description].some(v => String(v || '').toLowerCase().includes(q)));
+            tbody.innerHTML = rows.map((m, i) => `
+                <tr class="hover:bg-indigo-50/40 transition-colors">
+                    <td class="text-center text-slate-400">${i + 1}</td>
+                    <td class="font-mono text-[11px]">${escapeHTML(m.materialId || '')}</td>
+                    <td>${escapeHTML(m.name || '')}</td>
+                    <td class="text-center">${m.unit ? escapeHTML(m.unit) : '<span class="text-slate-400">—</span>'}</td>
+                    <td class="text-center">${m.category ? `<span class="inline-block px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-[10px] font-bold">${escapeHTML(m.category)}</span>` : '<span class="text-slate-400">—</span>'}</td>
+                    <td class="whitespace-normal">${m.description ? escapeHTML(m.description) : '<span class="text-slate-400">—</span>'}</td>
+                    <td class="text-center">
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="openMasterMaterialModal('edit', '${m.id}')" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-500 transition-colors" title="Edit Material"><i class="fas fa-pen text-[10px]"></i></button>
+                            <button onclick="triggerDelete('material', '${m.id}')" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-red-600 hover:text-white text-slate-500 transition-colors" title="Hapus Material"><i class="fas fa-trash text-[10px]"></i></button>
+                        </div>
+                    </td>
+                </tr>`).join('');
+            if (empty) empty.classList.toggle('hide', rows.length > 0);
+            if (cnt) cnt.textContent = MMT_DATA.length + ' Material';
+            rcvRefreshMaterialLists();
+        }
+
+        function openMasterMaterialModal(action, id = null) {
+            document.getElementById('formMasterMaterial').reset();
+            document.getElementById('mmRecordId').value = '';
+            if (action === 'edit' && id) {
+                document.getElementById('modalMasterMaterialTitle').textContent = 'Edit Material';
+                const m = MMT_DATA.find(x => x.id === id);
+                if (m) {
+                    document.getElementById('mmRecordId').value = m.id;
+                    document.getElementById('mmMaterialId').value = m.materialId || '';
+                    document.getElementById('mmName').value = m.name || '';
+                    document.getElementById('mmUnit').value = m.unit || '';
+                    document.getElementById('mmCategory').value = m.category || '';
+                    document.getElementById('mmDescription').value = m.description || '';
+                }
+            } else {
+                document.getElementById('modalMasterMaterialTitle').textContent = 'Tambah Material';
+            }
+            openModal('modalMasterMaterial');
+        }
+
+        function syncMaterialToServer(rec) {
+            // Promise<boolean>: true = server menerima; toast merah ditampilkan di sini bila gagal.
+            return fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ op: 'saveMaterial', record: rec })
+            })
+            .then(res => {
+                if (res.status === 401) { sessionExpired(); throw new Error('SESSION_EXPIRED'); }
+                return res.text().then(txt => {
+                    let d = null;
+                    try { d = JSON.parse(txt); } catch (e) { /* respons bukan JSON */ }
+                    if (!d) throw new Error('Server membalas tidak normal (HTTP ' + res.status + ').');
+                    if (!d.ok) throw new Error(d.error || 'Server menolak menyimpan data.');
+                    if (d.record && d.record.id) {
+                        MMT_DATA = MMT_DATA.map(x => x.id === d.record.id ? d.record : x);
+                        persistData();
+                        renderMasterMaterials();
+                    }
+                    return true;
+                });
+            })
+            .catch(err => {
+                if (String(err) === 'Error: SESSION_EXPIRED') return false;
+                console.log('Sync Material Error:', err);
+                const alasan = (err instanceof TypeError) ? 'Jaringan/server tidak merespons.' : err.message;
+                showToast('Gagal simpan master material: ' + alasan, 'error');
+                return false;
+            });
+        }
+
+        function deleteMaterialFromServer(id) {
+            return fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ op: 'deleteMaterial', recordId: id })
+            })
+            .then(res => {
+                if (res.status === 401) { sessionExpired(); throw new Error('SESSION_EXPIRED'); }
+                return res.json();
+            })
+            .then(d => { if (!d.ok) throw new Error(d.error || 'Gagal hapus'); return true; });
+        }
+
+        function saveMasterMaterial(e) {
+            e.preventDefault();
+            const peran = (APP_STATE.currentUser || {}).role || '';
+            if (!['superadmin', 'admin'].includes(peran)) { showToast('Master Data hanya untuk Admin!', 'error'); return; }
+            const idEdit = document.getElementById('mmRecordId').value;
+            const materialId = document.getElementById('mmMaterialId').value.trim().toUpperCase();
+            const name = document.getElementById('mmName').value.trim().toUpperCase();
+            const unit = document.getElementById('mmUnit').value.trim().toUpperCase();
+            const category = document.getElementById('mmCategory').value.trim().toUpperCase();
+            const description = document.getElementById('mmDescription').value.trim();
+
+            if (!materialId || !name) { showToast('Kode Material dan Nama Material wajib diisi!', 'error'); return; }
+            if (MMT_DATA.some(m => String(m.materialId || '').toUpperCase() === materialId && m.id !== idEdit)) {
+                showToast('Kode Material "' + materialId + '" sudah terdaftar!', 'error'); return;
+            }
+            if (MMT_DATA.some(m => String(m.name || '').toUpperCase() === name && m.id !== idEdit)) {
+                showToast('Nama Material "' + name + '" sudah terdaftar!', 'error'); return;
+            }
+
+            const lama = idEdit ? MMT_DATA.find(m => m.id === idEdit) : null;
+            const rec = {
+                id: idEdit || ('MMT-' + Date.now()),
+                materialId, name, unit, category, description,
+                createdAt: (lama && lama.createdAt) || new Date().toISOString()
+            };
+            if (idEdit) MMT_DATA = MMT_DATA.map(m => m.id === idEdit ? rec : m);
+            else MMT_DATA.push(rec);
+            persistData();
+            renderMasterMaterials();
+            closeModal('modalMasterMaterial');
+            syncMaterialToServer(rec).then(ok => {
+                if (ok === true) showToast(idEdit ? 'Material berhasil diperbarui!' : 'Material baru berhasil ditambahkan!', 'success');
+            });
+        }
+
+        async function importMasterMaterials(e) {
+            const input = e.target;
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (!file) return;
+            const peran = (APP_STATE.currentUser || {}).role || '';
+            if (!['superadmin', 'admin'].includes(peran)) { showToast('Master Data hanya untuk Admin!', 'error'); return; }
+            try {
+                let rows;
+                if (/\.xlsx$/i.test(file.name)) {
+                    if (typeof ExcelJS === 'undefined') throw new Error('Modul Excel belum dimuat. Muat ulang halaman.');
+                    const wb = new ExcelJS.Workbook();
+                    await wb.xlsx.load(await file.arrayBuffer());
+                    const ws = wb.worksheets[0];
+                    if (!ws) throw new Error('File XLSX tidak memiliki sheet.');
+                    rows = [];
+                    ws.eachRow({ includeEmpty: false }, row => {
+                        const vals = [];
+                        const jumlah = Math.max(row.cellCount || 0, 5);
+                        for (let c = 1; c <= jumlah; c++) vals.push(mmCellText(row.getCell(c).value));
+                        rows.push(vals);
+                    });
+                } else {
+                    rows = mmParseCSV(await file.text());
+                }
+                const records = mmRowsToImport(rows);
+                if (!records.length) {
+                    showToast('Tidak ada baris material valid. Format: Kode Material, Nama Material, Satuan, Kategori, Keterangan.', 'error');
+                    return;
+                }
+                showToast('Mengimpor ' + records.length + ' baris material...', 'info');
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ op: 'importMaterials', records })
+                });
+                if (res.status === 401) { sessionExpired(); return; }
+                const txt = await res.text();
+                let d = null;
+                try { d = JSON.parse(txt); } catch (err) { /* bukan JSON */ }
+                if (!d) throw new Error('Server membalas tidak normal (HTTP ' + res.status + ').');
+                if (!d.ok) throw new Error(d.error || 'Impor ditolak server.');
+                MMT_DATA = Array.isArray(d.items) ? d.items : MMT_DATA;
+                persistData();
+                renderMasterMaterials();
+                showToast(`Impor selesai: ${d.added} baru, ${d.updated} diperbarui` + (d.skipped ? `, ${d.skipped} dilewati` : '') + '.', 'success');
+            } catch (err) {
+                console.log('Import Material Error:', err);
+                showToast('Gagal impor material: ' + (err.message || 'coba lagi.'), 'error');
+            }
+        }
+
+        function downloadMasterMaterialTemplate() {
+            const rows = [
+                ['Kode Material', 'Nama Material', 'Satuan', 'Kategori', 'Keterangan'],
+                ['MAT-001', 'CONTOH MATERIAL', 'PCS', 'SPAREPART', 'Hapus baris contoh sebelum impor']
+            ];
+            const csv = rows.map(r => r.map(v => escapeCSVField(v)).join(',')).join('\r\n');
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'template-master-material.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }
         /* =================== /MASTER DATA =================== */
 
         /* Sheet menu Quality untuk mobile (bottom nav QC) — urutan sama dengan sidebar desktop */
@@ -7474,6 +7900,19 @@
             document.getElementById('qcItemLabel').textContent = cfg.item;
             document.getElementById('qcParamLabel').textContent = cfg.param;
 
+            // Receiving: nama material bisa dipilih dari Master Material (tetap bisa ketik manual)
+            const qcItemEl = document.getElementById('qcItemName');
+            if (qcItemEl) {
+                if (category === 'receiving') {
+                    rcvRefreshMaterialLists();
+                    qcItemEl.setAttribute('list', 'qcMaterialList');
+                    qcItemEl.setAttribute('title', 'Ketik manual atau pilih dari Master Material');
+                } else {
+                    qcItemEl.removeAttribute('list');
+                    qcItemEl.setAttribute('title', '');
+                }
+            }
+
             if (action === 'edit' && id) {
                 const rec = QC_DATA.find(x => x.id === id);
                 if (!rec) return;
@@ -7806,6 +8245,84 @@
             else buka();
         }
 
+        /* Pilih material dari Master Material untuk baris Material Receipt */
+        let rcvMaterialTarget = null;   // input material yang sedang diisi
+
+        function rcvMaterialOptions() {
+            return (Array.isArray(MMT_DATA) ? MMT_DATA : [])
+                .filter(m => m && m.name)
+                .slice()
+                .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+        }
+
+        /* Isi datalist (dropdown native) untuk papan Material Receipt & modal QC Receiving */
+        function rcvRefreshMaterialLists() {
+            const opts = rcvMaterialOptions()
+                .map(m => `<option value="${escapeHTML(String(m.name || '').toUpperCase())}"></option>`)
+                .join('');
+            ['rcvMaterialList', 'qcMaterialList'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = opts;
+            });
+        }
+
+        function rcvMaterialPickerHtml(q) {
+            const list = rcvMaterialOptions();
+            const term = String(q || '').trim().toLowerCase();
+            const rows = list.filter(m => !term || [m.name, m.materialId, m.category, m.unit]
+                .some(v => String(v || '').toLowerCase().includes(term)));
+            if (!rows.length) {
+                const kosong = list.length
+                    ? 'Tidak ada material yang cocok.'
+                    : 'Belum ada data Master Material. Tambahkan lewat Master Data &rarr; Master Material.';
+                return `<div class="px-4 py-6 text-center text-xs font-semibold text-slate-400">${kosong}</div>`;
+            }
+            return rows.map(m => `<button type="button" onclick="rcvPickMaterial('${jsStr(m.id)}')" class="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left hover:bg-indigo-50 border-b border-slate-100">
+                <span class="min-w-0">
+                    <span class="block text-xs font-bold text-slate-800 uppercase break-words">${escapeHTML(m.name || '-')}</span>
+                    <span class="block text-[10px] font-semibold text-slate-400">${escapeHTML(m.category || 'Tanpa kategori')}${m.unit ? ' &bull; ' + escapeHTML(m.unit) : ''}</span>
+                </span>
+                <span class="shrink-0 text-[10px] font-mono font-semibold text-slate-400">${escapeHTML(m.materialId || '-')}</span>
+            </button>`).join('');
+        }
+
+        function rcvRenderMaterialPicker() {
+            const box = document.getElementById('rcvMaterialPickList');
+            if (!box) return;
+            const q = (document.getElementById('rcvMaterialSearch') || {}).value || '';
+            box.innerHTML = rcvMaterialPickerHtml(q);
+        }
+
+        function rcvOpenMaterialPicker(rowNo, lineEl) {
+            const line = lineEl && lineEl.closest ? lineEl.closest('[data-rcv-line]') : null;
+            const idx = line ? Math.max(0, Number(line.getAttribute('data-rcv-line') || 1) - 1) : 0;
+            const inputs = [...document.querySelectorAll(`[data-rcv-field="material"][data-rcv-row="${rowNo}"]`)];
+            rcvMaterialTarget = inputs[idx] || inputs[0] || null;
+            const search = document.getElementById('rcvMaterialSearch');
+            if (search) search.value = '';
+            rcvRefreshMaterialLists();
+            rcvRenderMaterialPicker();
+            openModal('modalRcvMaterial');
+            setTimeout(() => { if (search) search.focus(); }, 60);
+        }
+
+        function rcvPickMaterial(id) {
+            const m = MMT_DATA.find(x => x.id === id);
+            const input = rcvMaterialTarget;
+            closeModal('modalRcvMaterial');
+            rcvMaterialTarget = null;
+            if (!m || !input) return;
+            input.value = String(m.name || '').toUpperCase();
+            input.focus();
+        }
+
+        function rcvMaterialManual() {
+            const input = rcvMaterialTarget;
+            closeModal('modalRcvMaterial');
+            rcvMaterialTarget = null;
+            if (input) input.focus();
+        }
+
         function rcvBoardRows() {
             const dateEl = document.getElementById('rcvBoardDate');
             const day = dateEl ? dateEl.value : '';
@@ -7849,6 +8366,7 @@
         function renderRcvBoard() {
             const body = document.getElementById('rcvBoardBody');
             if (!body) return;
+            rcvRefreshMaterialLists();
             const dateEl = document.getElementById('rcvBoardDate');
             if (dateEl && !dateEl.value) dateEl.value = qcToday();
             const groups = rcvBoardGroups();
@@ -7905,7 +8423,8 @@
                     <td class="border border-slate-100 px-1 align-top py-1">
                         <div class="flex flex-col gap-0.5" data-rcv-mat-wrap="${n}">
                             <div class="flex items-center gap-0.5" data-rcv-line="1">
-                                <input type="text" data-rcv-field="material" data-rcv-row="${n}" placeholder="Material..." class="w-full min-w-0 flex-1 px-1.5 py-1.5 bg-transparent text-xs font-semibold text-slate-700 outline-none uppercase placeholder:text-slate-300 placeholder:font-semibold">
+                                <input type="text" data-rcv-field="material" data-rcv-row="${n}" list="rcvMaterialList" placeholder="Material..." title="Ketik manual atau klik ikon daftar untuk pilih dari Master Material" class="w-full min-w-0 flex-1 px-1.5 py-1.5 bg-transparent text-xs font-semibold text-slate-700 outline-none uppercase placeholder:text-slate-300 placeholder:font-semibold">
+                                <button type="button" onclick="rcvOpenMaterialPicker(${n}, this)" class="shrink-0 w-5 h-5 inline-flex items-center justify-center text-indigo-600 hover:text-white hover:bg-indigo-500 bg-indigo-50 border border-indigo-200 rounded transition-colors" title="Pilih material dari Master Material"><i class="fas fa-list-ul text-[9px]"></i></button>
                                 <button type="button" onclick="rcvBoardAddMaterial(${n})" class="shrink-0 w-5 h-5 inline-flex items-center justify-center text-cyan-600 hover:text-white hover:bg-cyan-500 bg-cyan-50 border border-cyan-200 rounded transition-colors" title="Tambah material lain (supplier bawa lebih dari 1 jenis material)"><i class="fas fa-plus text-[9px]"></i></button>
                             </div>
                         </div>
@@ -8644,7 +9163,7 @@
             const matLine = document.createElement('div');
             matLine.className = 'flex items-center gap-0.5';
             matLine.setAttribute('data-rcv-line', String(n));
-            matLine.innerHTML = `<input type="text" data-rcv-field="material" data-rcv-row="${rowNo}" placeholder="Material ${n}..." class="w-full min-w-0 flex-1 px-1.5 py-1.5 bg-transparent text-xs font-semibold text-slate-700 outline-none uppercase placeholder:text-slate-300 placeholder:font-semibold"><button type="button" onclick="rcvBoardRemoveMaterial(${rowNo}, this)" class="shrink-0 w-5 h-5 inline-flex items-center justify-center text-red-500 hover:text-white hover:bg-red-500 bg-red-50 border border-red-200 rounded transition-colors" title="Hapus material ini"><i class="fas fa-times text-[9px]"></i></button>`;
+            matLine.innerHTML = `<input type="text" data-rcv-field="material" data-rcv-row="${rowNo}" list="rcvMaterialList" placeholder="Material ${n}..." title="Ketik manual atau klik ikon daftar untuk pilih dari Master Material" class="w-full min-w-0 flex-1 px-1.5 py-1.5 bg-transparent text-xs font-semibold text-slate-700 outline-none uppercase placeholder:text-slate-300 placeholder:font-semibold"><button type="button" onclick="rcvOpenMaterialPicker(${rowNo}, this)" class="shrink-0 w-5 h-5 inline-flex items-center justify-center text-indigo-600 hover:text-white hover:bg-indigo-500 bg-indigo-50 border border-indigo-200 rounded transition-colors" title="Pilih material dari Master Material"><i class="fas fa-list-ul text-[9px]"></i></button><button type="button" onclick="rcvBoardRemoveMaterial(${rowNo}, this)" class="shrink-0 w-5 h-5 inline-flex items-center justify-center text-red-500 hover:text-white hover:bg-red-500 bg-red-50 border border-red-200 rounded transition-colors" title="Hapus material ini"><i class="fas fa-times text-[9px]"></i></button>`;
             matWrap.appendChild(matLine);
 
             const qtyLine = document.createElement('div');
@@ -11573,7 +12092,7 @@
 
             const peran = (APP_STATE.currentUser || {}).role || '';
             const diizinkan = type === 'user' ? peran === 'superadmin'
-                : (type === 'produk' || type === 'customer' || type === 'supplier' || type === 'curah') ? ['superadmin', 'admin'].includes(peran)
+                : (type === 'produk' || type === 'customer' || type === 'supplier' || type === 'curah' || type === 'material') ? ['superadmin', 'admin'].includes(peran)
                 : type === 'qc' ? true   // Papan Material Receipt: semua peran boleh hapus kedatangan
                 : bolehHapusData();
             if (!diizinkan) {
@@ -11588,6 +12107,8 @@
                     const orphanDocs = DOCUMENTS.filter(x => x.folderId === id);
                     for (const doc of orphanDocs) await deleteFromSheet('Documents', doc.id);
                     await deleteFromSheet('Folders', id);
+                } else if (type === 'material') {
+                    for (const tid of ids) await deleteMaterialFromServer(tid);
                 } else {
                     const peta = { ticket: 'Tickets', asset: 'Assets', gemba: 'Gemba', 'gemba-qc': 'GembaQc', document: 'Documents', user: 'Users', qc: 'Qc', produk: 'Products', customer: 'Customers', supplier: 'Suppliers', curah: 'Curahs', 'wh-tx': 'WhTx' };
                     for (const tid of ids) await deleteFromSheet(peta[type], tid);
@@ -11617,6 +12138,7 @@
             if (type === 'produk') MP_DATA = MP_DATA.filter(x => x.id !== id);
             if (type === 'supplier') MSP_DATA = MSP_DATA.filter(x => x.id !== id);
             if (type === 'curah') MCU_DATA = MCU_DATA.filter(x => x.id !== id);
+            if (type === 'material') MMT_DATA = MMT_DATA.filter(x => x.id !== id);
             if (type === 'wh-tx') WH_DATA = WH_DATA.filter(x => x.id !== id);
             if (type === 'customer') {
                 // Kaskade (mirror QMS): produk yang memakai customer ini -> customerName dikosongkan
@@ -11650,6 +12172,7 @@
             if (type === 'customer') { renderMasterCustomers(); renderMasterProducts(); }
             if (type === 'supplier') renderMasterSuppliers();
             if (type === 'curah') renderMasterCurahs();
+            if (type === 'material') renderMasterMaterials();
             if (type === 'wh-tx') { renderWhLedger(); renderWhTransaksi(); renderWhStockReport(); }
             renderDashboard();
         }
