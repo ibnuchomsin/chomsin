@@ -2653,7 +2653,11 @@
                 </div>
                 <div>
                     <label id="qcRefLabel" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Referensi</label>
-                    <input type="text" id="qcRef" required placeholder="No. Batch / Area / Customer" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase">
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" id="qcRef" required placeholder="No. Batch / Area / Customer" list="qcSupplierList" class="w-full min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase">
+                        <button type="button" id="qcRefPickBtn" onclick="qcOpenSupplierPicker()" class="hide shrink-0 h-[38px] px-3 rounded-xl border border-cyan-200 bg-cyan-50 text-cyan-700 hover:bg-cyan-100 text-[11px] font-bold transition-colors inline-flex items-center gap-1.5" title="Pilih supplier dari Master Supplier"><i class="fas fa-truck-fast"></i> Supplier</button>
+                    </div>
+                    <datalist id="qcSupplierList"></datalist>
                 </div>
                 <div id="qcSjWrap" class="hide">
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">No. SJ Masuk</label>
@@ -2701,6 +2705,24 @@
                     <button type="submit" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-md shadow-teal-600/20 transition-all">Simpan</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL PILIH SUPPLIER (QC Receiving) — z-index di atas modal QC -->
+    <div id="modalQcSupplier" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" style="z-index:60" onclick="closeModal('modalQcSupplier')">
+        <div class="bg-white w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl modal-animate flex flex-col max-h-[80vh]" onclick="event.stopPropagation()">
+            <div class="px-4 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 class="font-bold text-slate-800 text-sm"><i class="fas fa-truck-fast text-cyan-600 mr-1"></i> Pilih Supplier</h3>
+                <button type="button" onclick="closeModal('modalQcSupplier')" class="text-slate-400 hover:text-slate-600" title="Tutup"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-3 border-b border-slate-100">
+                <input type="text" id="qcSupplierSearch" oninput="qcRenderSupplierPicker()" placeholder="Cari nama supplier / ID..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-cyan-500 outline-none">
+            </div>
+            <div id="qcSupplierPickList" class="flex-1 overflow-y-auto"></div>
+            <div class="px-3 py-2 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+                <span class="text-[10px] font-semibold text-slate-400">Bisa juga ketik manual di kolom Supplier.</span>
+                <button type="button" onclick="qcSupplierManual()" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 transition-colors"><i class="fas fa-pen mr-1"></i> Isi manual</button>
+            </div>
         </div>
     </div>
 
@@ -7885,6 +7907,72 @@
         }
 
         /* ---------- Form pemeriksaan generik (Lab/Patrol/Outgoing/Receiving) ---------- */
+        /* Pilih supplier dari Master Supplier (khusus QC Receiving) */
+        function qcSupplierOptions() {
+            return (Array.isArray(MSP_DATA) ? MSP_DATA : [])
+                .filter(s => s && s.name)
+                .slice()
+                .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+        }
+
+        function qcRefreshSupplierList() {
+            const dl = document.getElementById('qcSupplierList');
+            if (!dl) return;
+            dl.innerHTML = qcSupplierOptions()
+                .map(s => `<option value="${escapeHTML(String(s.name || '').toUpperCase())}"></option>`)
+                .join('');
+        }
+
+        function qcSupplierPickerHtml(q) {
+            const list = qcSupplierOptions();
+            const term = String(q || '').trim().toLowerCase();
+            const rows = list.filter(s => !term
+                || String(s.name || '').toLowerCase().includes(term)
+                || String(s.supId || '').toLowerCase().includes(term));
+            if (!rows.length) {
+                const kosong = list.length
+                    ? 'Tidak ada supplier yang cocok.'
+                    : 'Belum ada data Master Supplier. Tambahkan lewat Master Data &rarr; Master Supplier.';
+                return `<div class="px-4 py-6 text-center text-xs font-semibold text-slate-400">${kosong}</div>`;
+            }
+            return rows.map(s => `<button type="button" onclick="qcPickSupplier('${jsStr(s.id)}')" class="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left hover:bg-cyan-50 border-b border-slate-100">
+                <span class="min-w-0 text-xs font-bold text-slate-800 uppercase break-words">${escapeHTML(s.name || '-')}</span>
+                <span class="shrink-0 text-[10px] font-mono font-semibold text-slate-400">${escapeHTML(s.supId || '-')}</span>
+            </button>`).join('');
+        }
+
+        function qcRenderSupplierPicker() {
+            const box = document.getElementById('qcSupplierPickList');
+            if (!box) return;
+            const q = (document.getElementById('qcSupplierSearch') || {}).value || '';
+            box.innerHTML = qcSupplierPickerHtml(q);
+        }
+
+        function qcOpenSupplierPicker() {
+            const search = document.getElementById('qcSupplierSearch');
+            if (search) search.value = '';
+            qcRefreshSupplierList();
+            qcRenderSupplierPicker();
+            openModal('modalQcSupplier');
+            setTimeout(() => { if (search) search.focus(); }, 60);
+        }
+
+        function qcPickSupplier(id) {
+            const s = MSP_DATA.find(x => x.id === id);
+            closeModal('modalQcSupplier');
+            if (!s) return;
+            const input = document.getElementById('qcRef');
+            if (!input) return;
+            input.value = String(s.name || '').toUpperCase();
+            input.focus();
+        }
+
+        function qcSupplierManual() {
+            closeModal('modalQcSupplier');
+            const input = document.getElementById('qcRef');
+            if (input) input.focus();
+        }
+
         function openQcModal(action, category, id = null) {
             const cfg = QC_CFG[category];
             if (!cfg) return;
@@ -7910,6 +7998,26 @@
                 } else {
                     qcItemEl.removeAttribute('list');
                     qcItemEl.setAttribute('title', '');
+                }
+            }
+
+            // Receiving: supplier bisa dipilih dari Master Supplier (tetap bisa ketik manual)
+            const qcRefEl = document.getElementById('qcRef');
+            const qcRefBtn = document.getElementById('qcRefPickBtn');
+            if (category === 'receiving') {
+                qcRefreshSupplierList();
+                if (qcRefBtn) qcRefBtn.classList.remove('hide');
+                if (qcRefEl) {
+                    qcRefEl.setAttribute('list', 'qcSupplierList');
+                    qcRefEl.setAttribute('placeholder', 'Nama supplier');
+                    qcRefEl.setAttribute('title', 'Ketik manual atau klik tombol Supplier untuk pilih dari Master Supplier');
+                }
+            } else {
+                if (qcRefBtn) qcRefBtn.classList.add('hide');
+                if (qcRefEl) {
+                    qcRefEl.removeAttribute('list');
+                    qcRefEl.setAttribute('placeholder', 'No. Batch / Area / Customer');
+                    qcRefEl.setAttribute('title', '');
                 }
             }
 
