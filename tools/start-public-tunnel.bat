@@ -3,6 +3,25 @@ setlocal
 title KAIZEN - Tunnel Publik (Cloudflare)
 
 set "CF=%LOCALAPPDATA%\cloudflared\cloudflared.exe"
+set "PS1=C:\cloudflared\start-tunnel.ps1"
+
+rem Pakai skrip tunnel yang sudah terpasang di PC ini bila ada,
+rem supaya tidak ada dua tunnel yang berjalan bersamaan.
+if exist "%PS1%" (
+    echo Menjalankan skrip tunnel yang sudah ada...
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%"
+    echo.
+    echo ============================================================
+    type "C:\cloudflared\alamat-portal.txt"
+    echo ============================================================
+    echo.
+    echo Tunnel berjalan di latar belakang.
+    echo Untuk menghentikan: tutup proses cloudflared di Task Manager,
+    echo atau jalankan ulang skrip ini (otomatis mengganti tunnel lama).
+    echo.
+    pause
+    exit /b 0
+)
 
 if not exist "%CF%" (
     echo.
