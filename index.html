@@ -1404,6 +1404,7 @@
                         <i class="fas fa-user absolute left-2.5 bottom-2 text-slate-400 text-xs"></i>
                         <input type="text" id="scanPicSearch" placeholder="Cari PIC..." oninput="scanPicSearchDebounce()" maxlength="60" autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg pl-7 pr-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-blue-500">
                     </div>
+                    <button type="button" onclick="resetScanFilterToday()" title="Tampilkan hasil scan hari ini saja" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 h-[34px] rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0"><i class="fas fa-calendar-day"></i> Hari Ini</button>
                     <button type="button" onclick="renderScanHistory()" title="Terapkan Filter" class="bg-blue-500 hover:bg-blue-600 text-white w-9 h-[34px] rounded-lg text-sm transition-colors flex items-center justify-center shrink-0"><i class="fas fa-magnifying-glass"></i></button>
                     <div class="relative shrink-0">
                         <button type="button" onclick="toggleScanExportMenu(event)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 h-[34px]" title="Export riwayat scan sesuai filter">
@@ -1420,6 +1421,7 @@
                     <button type="submit" class="hidden sm:block bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition-colors">SUBMIT</button>
                     <button type="submit" class="sm:hidden bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-bold shadow-sm transition-colors" title="Submit Scan"><i class="fas fa-paper-plane"></i></button>
                 </form>
+                <div id="scanHistoryInfo" class="px-1 text-[10px] font-bold text-slate-500"></div>
                 <div id="qcScanHistory" class="space-y-2 pb-24"></div>
                 <div id="qcScanFabWrap" class="fixed bottom-20 md:bottom-6 z-10 flex justify-center pointer-events-none" style="left:0;right:0">
                     <button type="button" onclick="toggleQcScanCamera()" class="pointer-events-auto w-14 h-14 bg-blue-500/90 hover:bg-blue-600 text-white rounded-full shadow-lg flex items-center justify-center text-2xl border-2 border-white" title="Buka Kamera Scan">
@@ -10907,14 +10909,31 @@
 
         function delScan(id) { triggerDelete('qc', id); }
 
+        // Kembali ke tampilan default: hasil scan hari ini saja.
+        function resetScanFilterToday() {
+            ['scanStartDate', 'scanEndDate', 'scanPicSearch'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            renderScanHistory();
+        }
+
         // Sumber data riwayat scan: dipakai tabel di layar dan menu Export agar isinya sama.
+        // Default hanya hari ini; tanggal lama muncul bila Start/End date diisi.
         function scanFilteredRows() {
             const start = (document.getElementById('scanStartDate') || {}).value || '';
             const end = (document.getElementById('scanEndDate') || {}).value || '';
             const pic = ((document.getElementById('scanPicSearch') || {}).value || '').trim().toLowerCase();
             let filtered = QC_DATA.filter(x => x.category === 'scan');
-            if (start) filtered = filtered.filter(item => String(item.date || '') >= start);
-            if (end) filtered = filtered.filter(item => String(item.date || '') <= end);
+            if (start || end) {
+                // Mode pencarian tanggal (termasuk tanggal lama).
+                if (start) filtered = filtered.filter(item => String(item.date || '') >= start);
+                if (end) filtered = filtered.filter(item => String(item.date || '') <= end);
+            } else {
+                // Tampilan harian: sembunyikan tanggal lama dari daftar.
+                const hariIni = qcToday();
+                filtered = filtered.filter(item => String(item.date || '') === hariIni);
+            }
             if (pic) filtered = filtered.filter(item => String(item.pic || '').toLowerCase().includes(pic));
             filtered.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
             return filtered;
@@ -11000,11 +11019,33 @@
         function renderScanHistory() {
             const container = document.getElementById('qcScanHistory');
             if (!container) return;
-            const filtered = scanFilteredRows();
+            const start = (document.getElementById('scanStartDate') || {}).value || '';
+            const end = (document.getElementById('scanEndDate') || {}).value || '';
             const picQ = ((document.getElementById('scanPicSearch') || {}).value || '').trim();
+            const filtered = scanFilteredRows();
             const bolehHapus = bolehHapusData();
+            const modeHarian = !start && !end;
+
+            // Keterangan filter yang sedang aktif
+            let info;
+            if (modeHarian) info = 'Hasil scan hari ini (' + formatDateShort(qcToday()) + ')';
+            else if (start && end) info = 'Hasil scan ' + formatDateShort(start) + ' s/d ' + formatDateShort(end);
+            else if (start) info = 'Hasil scan sejak ' + formatDateShort(start);
+            else info = 'Hasil scan sampai ' + formatDateShort(end);
+            if (picQ) info += ' • PIC: ' + picQ;
+            info += ' • ' + filtered.length + ' data';
+            const infoEl = document.getElementById('scanHistoryInfo');
+            if (infoEl) infoEl.textContent = info;
+
+            let pesanKosong;
+            if (picQ) {
+                pesanKosong = 'Tidak ada hasil scan untuk PIC "' + escapeHTML(picQ) + '" ' + (modeHarian ? 'hari ini.' : 'pada rentang tanggal ini.');
+            } else {
+                pesanKosong = modeHarian ? 'Belum ada hasil scan hari ini.' : 'Tidak ada riwayat scan pada rentang tanggal ini.';
+            }
+
             container.innerHTML = filtered.length === 0
-                ? `<p class="text-center text-slate-400 text-xs font-bold py-10">${picQ ? 'Tidak ada riwayat scan untuk PIC "' + escapeHTML(picQ) + '" pada filter ini.' : 'Belum ada riwayat scan.'}</p>`
+                ? `<p class="text-center text-slate-400 text-xs font-bold py-10">${pesanKosong}</p>`
                 : filtered.map(item => `
                     <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex flex-col relative pr-10">
                         <p class="text-sm font-extrabold text-slate-700 leading-tight mb-2 break-all">${escapeHTML(item.ref || '')}</p>
