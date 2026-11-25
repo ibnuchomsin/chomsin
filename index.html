@@ -1055,6 +1055,9 @@
                                 <th class="text-center w-28 border border-slate-200 text-xs py-2 px-2">Status</th>
                                 <th class="border border-slate-200 text-xs py-2 px-2">Keterangan</th>
                                 <th class="text-center w-20 border border-slate-200 text-xs py-2 px-2">Aksi</th>
+                                <th class="border border-slate-200 text-xs py-2 px-2">PIC</th>
+                                <th class="border border-slate-200 text-xs py-2 px-2">Tanggal Dibuat</th>
+                                <th class="border border-slate-200 text-xs py-2 px-2">Jam Dibuat</th>
                             </tr>
                         </thead>
                         <tbody id="qcLabTableBody" class="divide-y divide-slate-100"></tbody>
@@ -8288,13 +8291,22 @@
                     qcRcvRenderPager(totalRows, totalPages, startIdx, rows.length);
                 }
                 tbody.innerHTML = rows.length === 0
-                    ? `<tr><td colspan="${isRcv ? 12 : 9}" class="text-center text-xs text-slate-400 font-semibold py-8">${cat === 'lab' ? `Belum ada data ${labView === 'ha' ? 'Hasil Analisa' : 'Release Note'}. Gunakan tombol di kanan atas.` : 'Belum ada data. Klik tombol tambah di kanan atas.'}</td></tr>`
+                    ? `<tr><td colspan="${isRcv || cat === 'lab' ? 12 : 9}" class="text-center text-xs text-slate-400 font-semibold py-8">${cat === 'lab' ? `Belum ada data ${labView === 'ha' ? 'Hasil Analisa' : 'Release Note'}. Gunakan tombol di kanan atas.` : 'Belum ada data. Klik tombol tambah di kanan atas.'}</td></tr>`
                     : rows.map((r, i) => {
                         const meta = isRcv ? qcReceivingMeta(r) : null;
                         const refPair = isRcv ? qcReceivingRefPair(r) : null;
                         const extraCols = isRcv
                             ? `<td class="font-mono text-[11px] text-cyan-700 border border-slate-100 whitespace-nowrap px-2" title="Clock in kedatangan">${meta.clockInAt ? qcStampText(meta.clockInAt) : '<span class="text-slate-300">—</span>'}</td>
                                <td class="font-mono text-[11px] text-emerald-700 border border-slate-100 whitespace-nowrap px-2" title="Finish cek pengecekan">${meta.checkedAt ? qcStampText(meta.checkedAt) : '<span class="text-slate-300">—</span>'}</td>`
+                            : '';
+                        const labCols = cat === 'lab'
+                            ? (() => {
+                                const buat = qcLabCreatedParts(r);
+                                const pic = safeJson(r.note).labPicDibuat || r.pic || r.inspector || '-';
+                                return `<td class="text-xs font-semibold text-slate-700 border border-slate-100 px-2 whitespace-nowrap" title="PIC pembuat dokumen">${escapeHTML(pic)}</td>
+                                        <td class="font-mono text-xs text-slate-600 border border-slate-100 px-2 whitespace-nowrap" title="Tanggal pembuatan">${buat.date}</td>
+                                        <td class="font-mono text-xs text-slate-600 border border-slate-100 px-2 whitespace-nowrap" title="Jam pembuatan">${buat.time}</td>`;
+                            })()
                             : '';
                         const extraActions = isRcv
                             ? `<button onclick="clockInQc('${r.id}')" class="text-cyan-600 hover:text-cyan-800 bg-cyan-50 p-1.5 rounded" title="${meta.clockInAt ? 'Perbarui Clock In Kedatangan' : 'Clock In Kedatangan'}"><i class="fas fa-clock"></i></button>
@@ -8318,6 +8330,7 @@
                                 ${extraActions}
                             </td>
                             ${extraCols}
+                            ${labCols}
                         </tr>`;
                     }).join('');
             });
@@ -10114,6 +10127,7 @@
                 item: prodName,
                 param: paramSummary,
                 inspector: sanitizeInput(document.getElementById('labPicDibuat').value.trim()),
+                pic: sanitizeInput(document.getElementById('labPicDibuat').value.trim()),
                 status: status,
                 note: JSON.stringify(note),
                 // dataURL tanda tangan -> server memindah ke uploads/ (kolom sign_*)
@@ -10160,6 +10174,27 @@
             return '';
         };
         const labDocName = r => (safeJson(r.note).docType || 'rn') === 'ha' ? 'Hasil Analisa' : 'Release Note';
+
+        /* Waktu pembuatan dokumen QC Lab (createdAt tersimpan UTC tanpa penanda zona). */
+        function qcLabCreatedParts(r) {
+            const raw = String(r.createdAt || '').trim();
+            let date = '', time = '';
+            if (raw) {
+                const tanpaZona = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(raw) && !/[zZ]$|[+-]\d{2}:?\d{2}$/.test(raw);
+                const dt = new Date(tanpaZona ? raw.replace(' ', 'T') + 'Z' : raw);
+                if (!isNaN(dt.getTime())) {
+                    const p = n => String(n).padStart(2, '0');
+                    date = `${p(dt.getDate())}-${p(dt.getMonth() + 1)}-${dt.getFullYear()}`;
+                    time = `${p(dt.getHours())}:${p(dt.getMinutes())}`;
+                }
+            }
+            if (!date) {
+                const m = String(r.date || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (m) date = `${m[3]}-${m[2]}-${m[1]}`;
+            }
+            if (!time && r.time) time = String(r.time).slice(0, 5);
+            return { date: date || '-', time: time || '-' };
+        }
 
         function labPrintWindow(title, bodyHtml) { // pola print kaizen: window baru -> auto print -> close
             const w = window.open('', '_blank');
