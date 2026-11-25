@@ -813,17 +813,29 @@
                     </div>
                 </div>
 
+                <div class="flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-2 text-[11px] font-bold text-slate-500">
+                        Show
+                        <select id="ticketPerPage" onchange="ticketPerPageChange(this.value)" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 focus:border-brand-500 outline-none" title="Jumlah tiket per halaman">
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                        entries
+                    </label>
+                </div>
+
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="relative flex-1 min-w-[200px]">
                         <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                         <input type="text" id="ticketSearch" oninput="debouncedRenderTickets()" placeholder="Cari ID tiket, judul, pelapor..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-brand-500 outline-none transition-all">
                     </div>
                     <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
-                        <input type="date" id="ticketStartDate" onchange="renderTickets()" class="bg-transparent text-xs py-1 outline-none text-slate-600 font-semibold cursor-pointer" title="Dari Tanggal">
+                        <input type="date" id="ticketStartDate" onchange="ticketFilterChanged()" class="bg-transparent text-xs py-1 outline-none text-slate-600 font-semibold cursor-pointer" title="Dari Tanggal">
                         <span class="text-slate-400 text-xs font-bold">-</span>
-                        <input type="date" id="ticketEndDate" onchange="renderTickets()" class="bg-transparent text-xs py-1 outline-none text-slate-600 font-semibold cursor-pointer" title="Sampai Tanggal">
+                        <input type="date" id="ticketEndDate" onchange="ticketFilterChanged()" class="bg-transparent text-xs py-1 outline-none text-slate-600 font-semibold cursor-pointer" title="Sampai Tanggal">
                     </div>
-                    <select id="ticketPriorityFilter" onchange="renderTickets()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-brand-500 outline-none">
+                    <select id="ticketPriorityFilter" onchange="ticketFilterChanged()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-brand-500 outline-none">
                         <option value="all">Semua Prioritas</option>
                         <option value="Tinggi">Tinggi</option>
                         <option value="Sedang">Sedang</option>
@@ -840,6 +852,11 @@
                 </div>
                 <h4 class="font-bold text-slate-700 text-sm">Tidak ada tiket helpdesk ditemukan</h4>
                 <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1">Gunakan rentang tanggal atau kata kunci pencarian lain.</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div id="ticketPageSummary" class="text-[11px] font-semibold text-slate-500"></div>
+                <div id="ticketPager" class="flex flex-wrap items-center justify-end gap-1"></div>
             </div>
         </section>
 
@@ -4113,7 +4130,7 @@
             };
         }
 
-        const debouncedRenderTickets = debounce(renderTickets, 300);
+        const debouncedRenderTickets = debounce(ticketFilterChanged, 300);
         const debouncedRenderAssets = debounce(renderAssets, 300);
         const debouncedRenderGemba = debounce(renderGemba, 300);
         const debouncedRenderGembaQc = debounce(renderGembaQc, 300);
@@ -5414,6 +5431,7 @@
 
         function switchTicketView(view) {
             APP_STATE.ticketView = view;
+            TICKET_PAGING.page = 1;
             const btnActive = document.getElementById('btnTicketActive');
             const btnHistory = document.getElementById('btnTicketHistory');
             
@@ -5425,6 +5443,51 @@
                 btnActive.className = "flex-1 md:w-36 py-2 text-slate-500 hover:text-slate-700 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2";
             }
             renderTickets();
+        }
+
+        /* ---------- Paging daftar Helpdesk / Tiket IT ---------- */
+        const TICKET_PAGING = { page: 1, perPage: 10 };
+
+        function ticketFilterChanged() {
+            TICKET_PAGING.page = 1;
+            renderTickets();
+        }
+
+        function ticketPerPageChange(v) {
+            const n = parseInt(v, 10);
+            TICKET_PAGING.perPage = [10, 20, 50].includes(n) ? n : 10;
+            TICKET_PAGING.page = 1;
+            renderTickets();
+        }
+
+        function ticketGoto(page) {
+            TICKET_PAGING.page = Math.max(1, parseInt(page, 10) || 1);
+            renderTickets();
+            const sec = document.getElementById('view-tickets');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function ticketRenderPager(total, totalPages, startIdx, shown) {
+            const sum = document.getElementById('ticketPageSummary');
+            if (sum) sum.textContent = total ? `Menampilkan ${startIdx + 1}–${startIdx + shown} dari ${total} tiket` : 'Tidak ada tiket';
+            const box = document.getElementById('ticketPager');
+            if (!box) return;
+            if (totalPages <= 1) { box.innerHTML = ''; return; }
+            const cur = TICKET_PAGING.page;
+            const btn = (label, page, opts = {}) => `<button type="button" ${opts.disabled ? 'disabled' : `onclick="ticketGoto(${page})"`} class="min-w-[30px] h-8 px-2.5 rounded-lg border text-[11px] font-bold transition-colors ${opts.active ? 'bg-brand-600 border-brand-600 text-white shadow-sm' : opts.disabled ? 'bg-slate-50 border-slate-200 text-slate-300 cursor-not-allowed' : 'bg-white border-slate-200 text-slate-600 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700'}">${label}</button>`;
+            const parts = [btn('Previous', cur - 1, { disabled: cur <= 1 })];
+            const pages = [];
+            for (let p = 1; p <= totalPages; p++) {
+                if (p === 1 || p === totalPages || Math.abs(p - cur) <= 1) pages.push(p);
+            }
+            let prev = 0;
+            pages.forEach(p => {
+                if (prev && p - prev > 1) parts.push('<span class="px-1 text-[11px] font-bold text-slate-400">…</span>');
+                parts.push(btn(String(p), p, { active: p === cur }));
+                prev = p;
+            });
+            parts.push(btn('Next', cur + 1, { disabled: cur >= totalPages }));
+            box.innerHTML = parts.join('');
         }
 
         function renderTickets() {
@@ -5445,7 +5508,16 @@
                 return s && pr && dt && isCorrectView;
             });
 
-            if (filtered.length === 0) {
+            /* ---------- Paging 10/20/50 tiket ---------- */
+            const perPage = TICKET_PAGING.perPage;
+            const totalRows = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalRows / perPage));
+            TICKET_PAGING.page = Math.min(Math.max(1, TICKET_PAGING.page), totalPages);
+            const startIdx = (TICKET_PAGING.page - 1) * perPage;
+            filtered = filtered.slice(startIdx, startIdx + perPage);
+            ticketRenderPager(totalRows, totalPages, startIdx, filtered.length);
+
+            if (totalRows === 0) {
                 empty.classList.remove('hide');
                 list.innerHTML = '';
             } else {
@@ -5630,6 +5702,7 @@
             syncToSheet('Tickets', updatedRecord);
             persistData();
             closeModal('ticketModal');
+            TICKET_PAGING.page = 1;
             renderTickets();
             renderDashboard();
         }
