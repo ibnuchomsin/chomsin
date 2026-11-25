@@ -1055,9 +1055,7 @@
                                 <th class="text-center w-28 border border-slate-200 text-xs py-2 px-2">Status</th>
                                 <th class="border border-slate-200 text-xs py-2 px-2">Keterangan</th>
                                 <th class="text-center w-20 border border-slate-200 text-xs py-2 px-2">Aksi</th>
-                                <th class="border border-slate-200 text-xs py-2 px-2">PIC</th>
                                 <th class="border border-slate-200 text-xs py-2 px-2">Tanggal Dibuat</th>
-                                <th class="border border-slate-200 text-xs py-2 px-2">Jam Dibuat</th>
                             </tr>
                         </thead>
                         <tbody id="qcLabTableBody" class="divide-y divide-slate-100"></tbody>
@@ -3010,7 +3008,7 @@
                             <div class="flex gap-2 mb-2">
                                 <label class="text-xs font-bold text-slate-600 w-32 pt-1.5">Dibuat Oleh</label>
                                 <div class="flex-1 flex gap-1.5">
-                                    <input type="text" id="labPicDibuat" required class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                                    <input type="text" id="labPicDibuat" required oninput="labAuditRefresh()" class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
                                     <button type="button" id="btnSignDibuat" onclick="document.getElementById('fileSignDibuat').click()" class="bg-white border border-slate-200 hover:bg-blue-50 text-blue-600 px-2.5 rounded-lg shadow-sm transition-colors" title="Upload Tanda Tangan"><i class="fas fa-file-signature"></i></button>
                                     <input type="file" id="fileSignDibuat" accept="image/*" class="hidden" onchange="labSignUpload(this,'Dibuat')">
                                     <input type="hidden" id="labSignDibuat">
@@ -3037,10 +3035,13 @@
                         </div>
                     </div>
                 </div>
-                <div class="p-4 border-t border-slate-100 flex justify-end gap-2 bg-slate-50 shrink-0">
-                    <button type="button" onclick="previewQcLab()" class="px-5 py-2.5 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors shadow-sm"><i class="fas fa-print mr-1"></i> Preview Print</button>
-                    <button type="button" onclick="closeModal('qcLabModal')" class="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 transition-colors">Batal</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 transition-colors shadow-md shadow-purple-600/20"><i class="fas fa-save mr-1"></i> <span id="labSaveLabel">Simpan Data Release Note</span></button>
+                <div class="p-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50 shrink-0">
+                    <div id="labAuditInfo" class="text-[11px] font-semibold text-slate-500 leading-tight"></div>
+                    <div class="flex flex-wrap justify-end gap-2 ml-auto">
+                        <button type="button" onclick="previewQcLab()" class="px-5 py-2.5 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors shadow-sm"><i class="fas fa-print mr-1"></i> Preview Print</button>
+                        <button type="button" onclick="closeModal('qcLabModal')" class="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 transition-colors">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 transition-colors shadow-md shadow-purple-600/20"><i class="fas fa-save mr-1"></i> <span id="labSaveLabel">Simpan Data Release Note</span></button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -8291,7 +8292,7 @@
                     qcRcvRenderPager(totalRows, totalPages, startIdx, rows.length);
                 }
                 tbody.innerHTML = rows.length === 0
-                    ? `<tr><td colspan="${isRcv || cat === 'lab' ? 12 : 9}" class="text-center text-xs text-slate-400 font-semibold py-8">${cat === 'lab' ? `Belum ada data ${labView === 'ha' ? 'Hasil Analisa' : 'Release Note'}. Gunakan tombol di kanan atas.` : 'Belum ada data. Klik tombol tambah di kanan atas.'}</td></tr>`
+                    ? `<tr><td colspan="${isRcv ? 12 : (cat === 'lab' ? 10 : 9)}" class="text-center text-xs text-slate-400 font-semibold py-8">${cat === 'lab' ? `Belum ada data ${labView === 'ha' ? 'Hasil Analisa' : 'Release Note'}. Gunakan tombol di kanan atas.` : 'Belum ada data. Klik tombol tambah di kanan atas.'}</td></tr>`
                     : rows.map((r, i) => {
                         const meta = isRcv ? qcReceivingMeta(r) : null;
                         const refPair = isRcv ? qcReceivingRefPair(r) : null;
@@ -8302,10 +8303,7 @@
                         const labCols = cat === 'lab'
                             ? (() => {
                                 const buat = qcLabCreatedParts(r);
-                                const pic = safeJson(r.note).labPicDibuat || r.pic || r.inspector || '-';
-                                return `<td class="text-xs font-semibold text-slate-700 border border-slate-100 px-2 whitespace-nowrap" title="PIC pembuat dokumen">${escapeHTML(pic)}</td>
-                                        <td class="font-mono text-xs text-slate-600 border border-slate-100 px-2 whitespace-nowrap" title="Tanggal pembuatan">${buat.date}</td>
-                                        <td class="font-mono text-xs text-slate-600 border border-slate-100 px-2 whitespace-nowrap" title="Jam pembuatan">${buat.time}</td>`;
+                                return `<td class="font-mono text-xs text-slate-600 border border-slate-100 px-2 whitespace-nowrap" title="Tanggal pembuatan">${buat.date}</td>`;
                             })()
                             : '';
                         const extraActions = isRcv
@@ -10013,6 +10011,7 @@
             document.getElementById('labOverallStatus').value = 'PASS';
             ['haNo', 'haS1', 'haS2', 'haS3', 'haV1', 'haV2', 'haV3'].forEach(id => document.getElementById(id).value = '');
             labSyncHaUi();
+            labAuditRefresh();
             openModal('qcLabModal');
         }
 
@@ -10079,6 +10078,7 @@
                 document.getElementById('labSign' + k).value = val;
                 document.getElementById('btnSign' + k).className = val ? LAB_SIGN_FILLED : LAB_SIGN_EMPTY;
             });
+            labAuditRefresh();
         }
 
         function saveQcLab(e) {
@@ -10176,24 +10176,43 @@
         const labDocName = r => (safeJson(r.note).docType || 'rn') === 'ha' ? 'Hasil Analisa' : 'Release Note';
 
         /* Waktu pembuatan dokumen QC Lab (createdAt tersimpan UTC tanpa penanda zona). */
+        function qcLabStampLocal(raw) {
+            const s = String(raw || '').trim();
+            if (!s) return '';
+            const tanpaZona = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(s) && !/[zZ]$|[+-]\d{2}:?\d{2}$/.test(s);
+            const dt = new Date(tanpaZona ? s.replace(' ', 'T') + 'Z' : s);
+            if (isNaN(dt.getTime())) return '';
+            const p = n => String(n).padStart(2, '0');
+            return `${p(dt.getDate())}-${p(dt.getMonth() + 1)}-${dt.getFullYear()} ${p(dt.getHours())}:${p(dt.getMinutes())}:${p(dt.getSeconds())}`;
+        }
+
         function qcLabCreatedParts(r) {
-            const raw = String(r.createdAt || '').trim();
-            let date = '', time = '';
-            if (raw) {
-                const tanpaZona = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(raw) && !/[zZ]$|[+-]\d{2}:?\d{2}$/.test(raw);
-                const dt = new Date(tanpaZona ? raw.replace(' ', 'T') + 'Z' : raw);
-                if (!isNaN(dt.getTime())) {
-                    const p = n => String(n).padStart(2, '0');
-                    date = `${p(dt.getDate())}-${p(dt.getMonth() + 1)}-${dt.getFullYear()}`;
-                    time = `${p(dt.getHours())}:${p(dt.getMinutes())}`;
-                }
-            }
-            if (!date) {
-                const m = String(r.date || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-                if (m) date = `${m[3]}-${m[2]}-${m[1]}`;
-            }
-            if (!time && r.time) time = String(r.time).slice(0, 5);
+            const stamp = qcLabStampLocal(r.createdAt);
+            if (stamp) return { date: stamp.slice(0, 10), time: stamp.slice(11, 16) };
+            let date = '';
+            const m = String(r.date || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) date = `${m[3]}-${m[2]}-${m[1]}`;
+            const time = r.time ? String(r.time).slice(0, 5) : '';
             return { date: date || '-', time: time || '-' };
+        }
+
+        /* Info audit di pojok kiri bawah form: PIC + tanggal & jam pembuatan. */
+        function labAuditRefresh() {
+            const el = document.getElementById('labAuditInfo');
+            if (!el) return;
+            const id = (document.getElementById('labId') || {}).value || '';
+            const rec = id ? QC_DATA.find(x => x.id === id) : null;
+            const picInput = document.getElementById('labPicDibuat');
+            const pic = (picInput && picInput.value.trim())
+                || (rec ? (safeJson(rec.note).labPicDibuat || rec.pic || rec.inspector) : '')
+                || ((APP_STATE.currentUser || {}).name || '');
+            let waktu = rec && rec.createdAt ? qcLabStampLocal(rec.createdAt) : '';
+            if (!waktu) {
+                const d = new Date();
+                const p = n => String(n).padStart(2, '0');
+                waktu = `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+            }
+            el.textContent = `by : ${pic || '-'} (${waktu})`;
         }
 
         function labPrintWindow(title, bodyHtml) { // pola print kaizen: window baru -> auto print -> close
