@@ -861,7 +861,19 @@
         </section>
 
         <section id="view-assets" class="p-4 md:p-8 space-y-6 hide">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row flex-wrap gap-4 items-center justify-between">
+                <div class="w-full flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-2 text-[11px] font-bold text-slate-500">
+                        Show
+                        <select id="assetPerPage" onchange="assetPerPageChange(this.value)" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 focus:border-brand-500 outline-none" title="Jumlah aset per halaman">
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                        entries
+                    </label>
+                </div>
+
                 <div class="flex flex-wrap items-center gap-2 w-full md:w-auto flex-1">
                     <div class="relative flex-1 min-w-[180px]">
                         <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -895,18 +907,6 @@
                         <i class="fas fa-plus"></i> Tambah Aset
                     </a>
                 </div>
-            </div>
-
-            <div class="flex items-center justify-between gap-2">
-                <label class="flex items-center gap-2 text-[11px] font-bold text-slate-500">
-                    Show
-                    <select id="assetPerPage" onchange="assetPerPageChange(this.value)" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 focus:border-brand-500 outline-none" title="Jumlah aset per halaman">
-                        <option value="10" selected>10</option>
-                        <option value="20">20</option>
-                        <option value="50">50</option>
-                    </select>
-                    entries
-                </label>
             </div>
 
             <div id="assetList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
