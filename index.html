@@ -3012,16 +3012,16 @@
                     <input type="hidden" id="labId">
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div><label class="block text-xs font-bold text-slate-600 mb-1">Number Sample</label><input type="text" id="labNumberSample" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase" required></div>
-                        <div><label class="block text-xs font-bold text-slate-600 mb-1">Analysis Date</label><input type="date" id="labAnalysisDate" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none" required></div>
+                        <div><label class="block text-xs font-bold text-slate-600 mb-1">Analysis Date</label><input type="date" id="labAnalysisDate" onchange="haSampleSuffixRefresh()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none" required></div>
                         <div><label class="block text-xs font-bold text-slate-600 mb-1">Receive Date</label><input type="date" id="labReceiveDate" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none" required></div>
                     </div>
                     <div id="haExtraFields" class="hide border border-amber-200 bg-amber-50 rounded-xl p-3 space-y-2">
                         <div class="font-extrabold text-amber-700 uppercase text-[10px]">Khusus Hasil Analisa</div>
                         <input type="text" id="haNo" placeholder="No. HA (otomatis bila kosong, mis. 788-790/HA/11/2026)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs">
                         <div class="grid grid-cols-3 gap-2">
-                            <input type="text" id="haS1" placeholder="No. Sample Atas" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs">
-                            <input type="text" id="haS2" placeholder="No. Sample Tengah" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs">
-                            <input type="text" id="haS3" placeholder="No. Sample Bawah" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs">
+                            <input type="text" id="haS1" placeholder="No. Sample Atas" onblur="haSampleFill(this)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs">
+                            <input type="text" id="haS2" placeholder="No. Sample Tengah" onblur="haSampleFill(this)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs">
+                            <input type="text" id="haS3" placeholder="No. Sample Bawah" onblur="haSampleFill(this)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs">
                         </div>
                         <div class="grid grid-cols-3 gap-2">
                             <input type="number" step="any" id="haV1" placeholder="Viscosity Atas" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs">
@@ -10326,6 +10326,31 @@
             const last = n(f[f.length - 1]);
             return `${n(f[0])}${f.length > 1 && last ? '-' + last : ''}/HA/${m}/${y}`;
         }
+        function haSampleFull(v, dateStr) { // "877" + Analysis Date -> "877/QCLAB/TM/31/10/2025"
+            const s = String(v || '').trim();
+            if (!s) return '';
+            if (s.includes('/')) return s.toUpperCase();
+            const d = String(dateStr || ''), y = d.substring(0, 4), m = d.substring(5, 7), day = d.substring(8, 10);
+            if (!y || !m || !day) return s.toUpperCase();
+            return `${s}/QCLAB/TM/${day}/${m}/${y}`.toUpperCase();
+        }
+        const HA_SAMPLE_AUTO_RE = /^\d+\/QCLAB\/TM\/\d{2}\/\d{2}\/\d{4}$/i;
+        function haSampleFill(el) { // saat kolom No. Sample ditinggalkan: angka saja -> lengkapi otomatis
+            if (!el) return;
+            const v = String(el.value || '').trim();
+            if (/^\d+$/.test(v) || HA_SAMPLE_AUTO_RE.test(v)) el.value = haSampleFull(v, document.getElementById('labAnalysisDate').value);
+        }
+        function haSampleSuffixRefresh() { // Analysis Date berubah -> perbarui suffix tanggal nomor yang sudah otomatis
+            const d = document.getElementById('labAnalysisDate').value;
+            [1, 2, 3].forEach(i => {
+                const el = document.getElementById('haS' + i);
+                if (!el) return;
+                const v = String(el.value || '').trim();
+                const auto = v.match(/^(\d+)\/QCLAB\/TM\/\d{2}\/\d{2}\/\d{4}$/i);
+                if (auto) el.value = haSampleFull(auto[1], d);
+                else if (/^\d+$/.test(v)) el.value = haSampleFull(v, d);
+            });
+        }
         function haCollect() { // bila kolom HA kosong: turunkan dari Number Sample (logika QMS)
             const smp = [1, 2, 3].map(i => document.getElementById('haS' + i).value.trim());
             if (!smp.some(Boolean)) String(document.getElementById('labNumberSample').value).split(/[\n,;]+/).forEach((x, i) => { if (i < 3) smp[i] = x.trim(); });
@@ -10520,6 +10545,7 @@
             const smp = Array.isArray(d.haSamples) ? d.haSamples : [], vis = Array.isArray(d.haVisc) ? d.haVisc : [];
             [1, 2, 3].forEach(i => { document.getElementById('haS' + i).value = smp[i - 1] || ''; document.getElementById('haV' + i).value = vis[i - 1] ?? ''; });
             document.getElementById('haNo').value = d.haNo || '';
+            haSampleSuffixRefresh(); // nomor sample angka saja -> lengkapi otomatis saat edit
             ['Dibuat', 'Diperiksa', 'Diketahui'].forEach(k => {
                 const val = rec['sign' + k] || '';
                 document.getElementById('labSign' + k).value = val;
@@ -10731,7 +10757,7 @@
             const smpRaw = Array.isArray(r.haSamples) ? r.haSamples : [];
             const hasSmp = smpRaw.some(x => String(x || '').trim());
             const smp = hasSmp
-                ? [0, 1, 2].map(k => String(smpRaw[k] || '').trim())
+                ? [0, 1, 2].map(k => haSampleFull(String(smpRaw[k] || '').trim(), r.labAnalysisDate || r.date || ''))
                 : (r.labNumberSample ? [String(r.labNumberSample).trim()] : []);
             const vis = Array.isArray(r.haVisc) ? r.haVisc : [];
             const nums = vis.map(Number).filter((x, k) => vis[k] !== '' && isFinite(x));
