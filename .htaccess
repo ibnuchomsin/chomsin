@@ -15,6 +15,10 @@
 #  jadi bekerja di IP rumah maupun IP kantor tanpa perlu diubah)
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    # Jangan pernah sajikan file/folder tersembunyi (.git, .env, .htaccess, dll.)
+    # Penting: folder .git berisi seluruh riwayat source code dan bisa diunduh
+    # lewat web/tunnel publik bila tidak diblokir.
+    RewriteRule "(^|/)\.(?!well-known/)" - [F,L]
     RewriteCond %{HTTPS} off
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 </IfModule>
