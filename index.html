@@ -10356,6 +10356,11 @@
                 ? '<i class="fas fa-file-lines text-amber-500"></i> Form Hasil Analisa (QC Lab)'
                 : '<i class="fas fa-flask-vial text-purple-600"></i> Form Release Note (QC Lab)';
             document.getElementById('labSaveLabel').textContent = ha ? 'Simpan Data Hasil Analisa' : 'Simpan Data Release Note';
+            // Hasil Analisa memakai istilah Di Terima / Di Tolak; Release Note tetap Produksi / Tidak Produksi
+            const optPass = document.querySelector('#labOverallStatus option[value="PASS"]');
+            const optNg = document.querySelector('#labOverallStatus option[value="NG"]');
+            if (optPass) optPass.textContent = ha ? 'DI TERIMA (On Spec)' : 'PRODUKSI (On Spec)';
+            if (optNg) optNg.textContent = ha ? 'DI TOLAK (Off Spec)' : 'TIDAK PRODUKSI (Off Spec)';
         }
 
         const LAB_SIGN_EMPTY = 'bg-white border border-slate-200 hover:bg-blue-50 text-blue-600 px-2.5 rounded-lg shadow-sm transition-colors';
