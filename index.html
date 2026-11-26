@@ -3036,9 +3036,9 @@
                             <select id="labProductNameSel" required onchange="labToggleManual('Product')" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none"></select>
                             <input type="text" id="labProductName" placeholder="Ketik nama produk manual (mis. AVTUR / PERTAMAX)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:bg-white outline-none uppercase mt-2 hide">
                         </div>
-                        <div class="grid grid-cols-2 gap-4">
+                        <div id="labBatchGrid" class="grid grid-cols-2 gap-4">
                             <div><label class="block text-xs font-bold text-slate-600 mb-1">No. Batch Product</label><input type="text" id="labBatchProduct" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase"></div>
-                            <div><label class="block text-xs font-bold text-slate-600 mb-1">No. Batch Produksi</label><input type="text" id="labBatchProduksi" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase"></div>
+                            <div id="labBatchProduksiWrap"><label class="block text-xs font-bold text-slate-600 mb-1">No. Batch Produksi</label><input type="text" id="labBatchProduksi" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase"></div>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -10352,6 +10352,13 @@
         function labSyncHaUi() {
             const ha = labDocType === 'ha';
             document.getElementById('haExtraFields').classList.toggle('hide', !ha);
+            // No. Batch Produksi hanya dipakai Release Note -> disembunyikan di Hasil Analisa
+            const wrapBatchProd = document.getElementById('labBatchProduksiWrap');
+            const inpBatchProd = document.getElementById('labBatchProduksi');
+            if (wrapBatchProd) wrapBatchProd.classList.toggle('hide', ha);
+            if (inpBatchProd) { inpBatchProd.required = !ha; inpBatchProd.disabled = ha; }
+            const gridBatch = document.getElementById('labBatchGrid');
+            if (gridBatch) gridBatch.style.gridTemplateColumns = ha ? '1fr' : '';
             document.getElementById('qcLabModalTitle').innerHTML = ha
                 ? '<i class="fas fa-file-lines text-amber-500"></i> Form Hasil Analisa (QC Lab)'
                 : '<i class="fas fa-flask-vial text-purple-600"></i> Form Release Note (QC Lab)';
@@ -10537,7 +10544,7 @@
                 labReceiveDate: document.getElementById('labReceiveDate').value,
                 labProductName: prodName,
                 labBatchProduct: batchProd,
-                labBatchProduksi: sanitizeInput(document.getElementById('labBatchProduksi').value.trim().toUpperCase()),
+                labBatchProduksi: labDocType === 'ha' ? '' : sanitizeInput(document.getElementById('labBatchProduksi').value.trim().toUpperCase()),
                 labHoldingTanki: labFinalValue('Tanki'),
                 labLineProduction: labFinalValue('Line'),
                 labTestingTime: sanitizeInput(document.getElementById('labTestingTime').value.trim()),
@@ -10721,7 +10728,11 @@
 
         function labPrintHaHtml(r) { // dokumen HASIL ANALISA (haPrint QMS, rata-rata viscosity otomatis)
             const e = escapeHTML;
-            const smp = (Array.isArray(r.haSamples) ? r.haSamples : []).filter(Boolean);
+            const smpRaw = Array.isArray(r.haSamples) ? r.haSamples : [];
+            const hasSmp = smpRaw.some(x => String(x || '').trim());
+            const smp = hasSmp
+                ? [0, 1, 2].map(k => String(smpRaw[k] || '').trim())
+                : (r.labNumberSample ? [String(r.labNumberSample).trim()] : []);
             const vis = Array.isArray(r.haVisc) ? r.haVisc : [];
             const nums = vis.map(Number).filter((x, k) => vis[k] !== '' && isFinite(x));
             const avg = nums.length === 3 ? (nums.reduce((a, b) => a + b, 0) / 3).toFixed(2) : (r.labViscSad || '-');
@@ -10730,7 +10741,7 @@
             const tdNum = (v, extra = '') => `<td style="text-align:center;padding:3px 6px;${extra}">${e(v === undefined || v === null || v === '' ? '-' : v)}</td>`;
             const res = v => `<td style="text-align:center;padding:3px 6px;vertical-align:middle;background:${v === 'Off Spec' ? '#ffc7ce;font-weight:700;color:#9c0006' : '#c6efce;font-weight:700;color:#000'}">${e(v || 'On Spec')}</td>`;
             const sgImg = img => safeImgSrc(img) ? `<img src="${safeImgSrc(img)}" style="max-height:16mm;max-width:90%;margin:0 auto">` : '';
-            const sampRows = (smp.length ? smp : [r.labNumberSample || '-']).map((x, k) => `<tr><td style="height:7.5mm">${k === 0 ? 'Sample Number' : ''}</td><td style="font-weight:700">: ${e(x)}</td></tr>`).join('');
+            const sampRows = (smp.length ? smp : ['-']).map((x, k) => `<tr><td style="height:7.5mm;vertical-align:middle">${k === 0 ? 'Sample Number' : ''}</td><td style="font-weight:700;vertical-align:middle">: ${e(x || '-')}</td></tr>`).join('');
             return labPrintHeaderHtml() + `
               <div style="text-align:center;font-weight:700;font-size:16pt;line-height:1.35;margin-bottom:7mm"><u>HASIL ANALISA</u><br>${e(r.haNo || '-')}</div>
               <table class="nb" style="margin-bottom:6mm;font-size:11.5pt">
@@ -10765,7 +10776,7 @@
             return {
                 docType: labDocType,
                 labNumberSample: get('labNumberSample'), labAnalysisDate: get('labAnalysisDate'), labReceiveDate: get('labReceiveDate'),
-                labProductName: labFinalValue('Product'), labBatchProduct: get('labBatchProduct'), labBatchProduksi: get('labBatchProduksi'),
+                labProductName: labFinalValue('Product'), labBatchProduct: get('labBatchProduct'), labBatchProduksi: labDocType === 'ha' ? '' : get('labBatchProduksi'),
                 labHoldingTanki: labFinalValue('Tanki'), labLineProduction: labFinalValue('Line'), labTestingTime: get('labTestingTime'),
                 labViscPert: get('labViscPert'), labViscSad: get('labViscSad'), labViscRes: document.getElementById('labViscRes').value,
                 labDensPert: get('labDensPert'), labDensSad: get('labDensSad'), labDensRes: document.getElementById('labDensRes').value,
