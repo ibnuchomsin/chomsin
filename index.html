@@ -3030,19 +3030,18 @@
                         </div>
                         <div class="text-[10px] text-slate-400">Rata-rata viscosity dihitung otomatis saat cetak.</div>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-600 mb-1">Product Name</label>
                             <select id="labProductNameSel" required onchange="labToggleManual('Product')" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none"></select>
                             <input type="text" id="labProductName" placeholder="Ketik nama produk manual (mis. AVTUR / PERTAMAX)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:bg-white outline-none uppercase mt-2 hide">
                         </div>
-                        <div id="labBatchGrid" class="grid grid-cols-2 gap-4">
-                            <div><label class="block text-xs font-bold text-slate-600 mb-1">No. Batch Product</label><input type="text" id="labBatchProduct" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase"></div>
-                            <div id="labBatchProduksiWrap"><label class="block text-xs font-bold text-slate-600 mb-1">No. Batch Produksi</label><input type="text" id="labBatchProduksi" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase"></div>
-                        </div>
+                        <div><label class="block text-xs font-bold text-slate-600 mb-1">No. Batch Product</label><input type="text" id="labBatchProduct" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase"></div>
+                        <div><label class="block text-xs font-bold text-slate-600 mb-1">Testing Time</label><input type="text" id="labTestingTime" required placeholder="Ex: 15:29 WIB" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none"></div>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div>
+                    <div id="labRnProductionRow" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div id="labBatchProduksiWrap"><label class="block text-xs font-bold text-slate-600 mb-1">No. Batch Produksi</label><input type="text" id="labBatchProduksi" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase"></div>
+                        <div id="labTankiField">
                             <label class="block text-xs font-bold text-slate-600 mb-1">Holding Tanki</label>
                             <select id="labHoldingTanki" required onchange="labToggleManual('Tanki')" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none">
                                 <option value="">-- Pilih Tangki --</option>
@@ -3055,7 +3054,7 @@
                             </select>
                             <input type="text" id="labHoldingTankiManual" placeholder="Ketik tangki manual (mis. Tangki 15)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none mt-2 hide">
                         </div>
-                        <div>
+                        <div id="labLineField">
                             <label class="block text-xs font-bold text-slate-600 mb-1">Line Production</label>
                             <select id="labLineProduction" required onchange="labToggleManual('Line')" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none">
                                 <option value="">-- Pilih Line --</option>
@@ -3065,7 +3064,6 @@
                             </select>
                             <input type="text" id="labLineProductionManual" placeholder="Ketik line manual (mis. Line 7)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase mt-2 hide">
                         </div>
-                        <div><label class="block text-xs font-bold text-slate-600 mb-1">Testing Time</label><input type="text" id="labTestingTime" required placeholder="Ex: 15:29 WIB" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none"></div>
                     </div>
                     <hr class="border-slate-200">
                     <div>
@@ -10329,7 +10327,7 @@
         function haSampleFull(v, dateStr) { // "877" + Analysis Date -> "877/QCLAB/TM/31/10/2025"
             const s = String(v || '').trim();
             if (!s) return '';
-            if (s.includes('/')) return s.toUpperCase();
+            if (s.includes('/')) return s.toUpperCase().replace(/\/QCLAB\/PROD\//g, '/QCLAB/TM/');
             const d = String(dateStr || ''), y = d.substring(0, 4), m = d.substring(5, 7), day = d.substring(8, 10);
             if (!y || !m || !day) return s.toUpperCase();
             return `${s}/QCLAB/TM/${day}/${m}/${y}`.toUpperCase();
@@ -10338,7 +10336,7 @@
         function haSampleFill(el) { // saat kolom No. Sample ditinggalkan: angka saja -> lengkapi otomatis
             if (!el) return;
             const v = String(el.value || '').trim();
-            if (/^\d+$/.test(v) || HA_SAMPLE_AUTO_RE.test(v)) el.value = haSampleFull(v, document.getElementById('labAnalysisDate').value);
+            if (/^\d+$/.test(v) || HA_SAMPLE_AUTO_RE.test(v) || /\/QCLAB\/PROD\//i.test(v)) el.value = haSampleFull(v, document.getElementById('labAnalysisDate').value);
         }
         function haSampleSuffixRefresh() { // Analysis Date berubah -> perbarui suffix tanggal nomor yang sudah otomatis
             const d = document.getElementById('labAnalysisDate').value;
@@ -10377,13 +10375,16 @@
         function labSyncHaUi() {
             const ha = labDocType === 'ha';
             document.getElementById('haExtraFields').classList.toggle('hide', !ha);
-            // No. Batch Produksi hanya dipakai Release Note -> disembunyikan di Hasil Analisa
-            const wrapBatchProd = document.getElementById('labBatchProduksiWrap');
+            // No. Batch Produksi, Holding Tanki, Line Production hanya dipakai Release Note
+            const rowRn = document.getElementById('labRnProductionRow');
+            if (rowRn) rowRn.classList.toggle('hide', ha);
             const inpBatchProd = document.getElementById('labBatchProduksi');
-            if (wrapBatchProd) wrapBatchProd.classList.toggle('hide', ha);
             if (inpBatchProd) { inpBatchProd.required = !ha; inpBatchProd.disabled = ha; }
-            const gridBatch = document.getElementById('labBatchGrid');
-            if (gridBatch) gridBatch.style.gridTemplateColumns = ha ? '1fr' : '';
+            [['labHoldingTanki', 'labHoldingTankiManual'], ['labLineProduction', 'labLineProductionManual']].forEach(([sid, mid]) => {
+                const sel = document.getElementById(sid), inp = document.getElementById(mid);
+                if (sel) { sel.disabled = ha; sel.required = !ha && sel.value !== '__MANUAL__'; }
+                if (inp) { inp.disabled = ha; inp.required = !ha && !!sel && sel.value === '__MANUAL__'; }
+            });
             document.getElementById('qcLabModalTitle').innerHTML = ha
                 ? '<i class="fas fa-file-lines text-amber-500"></i> Form Hasil Analisa (QC Lab)'
                 : '<i class="fas fa-flask-vial text-purple-600"></i> Form Release Note (QC Lab)';
@@ -10475,7 +10476,9 @@
             const d = new Date();
             document.getElementById('labAnalysisDate').value = qcToday();
             document.getElementById('labReceiveDate').value = qcToday();
-            document.getElementById('labNumberSample').value = `${Math.floor(Math.random() * 900) + 100}/QCLAB/PROD/${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+            // Hasil Analisa memakai kode TM, Release Note memakai kode PROD
+            const kodeSample = labDocType === 'ha' ? 'TM' : 'PROD';
+            document.getElementById('labNumberSample').value = `${Math.floor(Math.random() * 900) + 100}/QCLAB/${kodeSample}/${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
             document.getElementById('labPicDibuat').value = (APP_STATE.currentUser || {}).name || '';
             document.getElementById('labPicDiperiksa').value = 'Eko Prasetyo';
             document.getElementById('labPicDiketahui').value = 'Deden Maqsudi';
@@ -10496,7 +10499,9 @@
                 ? '<i class="fas fa-pen text-amber-500"></i> Edit Hasil Analisa (QC Lab)'
                 : '<i class="fas fa-pen text-purple-600"></i> Edit Release Note (QC Lab)';
             document.getElementById('labId').value = rec.id;
-            document.getElementById('labNumberSample').value = d.labNumberSample || '';
+            // Nomor sample Hasil Analisa memakai kode TM (data lama ber-kode PROD dirapikan)
+            const haKode = v => String(v || '').toUpperCase().replace(/\/QCLAB\/PROD\//g, '/QCLAB/TM/');
+            document.getElementById('labNumberSample').value = ha ? haKode(d.labNumberSample) : (d.labNumberSample || '');
             document.getElementById('labAnalysisDate').value = String(rec.date || '').substring(0, 10);
             document.getElementById('labReceiveDate').value = d.labReceiveDate || '';
             // Product Name: cocokkan ke Master Produk; tidak ada -> mode isi manual
@@ -10543,7 +10548,7 @@
             document.getElementById('labPicDiperiksa').value = d.labPicDiperiksa || '';
             document.getElementById('labPicDiketahui').value = d.labPicDiketahui || '';
             const smp = Array.isArray(d.haSamples) ? d.haSamples : [], vis = Array.isArray(d.haVisc) ? d.haVisc : [];
-            [1, 2, 3].forEach(i => { document.getElementById('haS' + i).value = smp[i - 1] || ''; document.getElementById('haV' + i).value = vis[i - 1] ?? ''; });
+            [1, 2, 3].forEach(i => { document.getElementById('haS' + i).value = ha ? haKode(smp[i - 1]) : (smp[i - 1] || ''); document.getElementById('haV' + i).value = vis[i - 1] ?? ''; });
             document.getElementById('haNo').value = d.haNo || '';
             haSampleSuffixRefresh(); // nomor sample angka saja -> lengkapi otomatis saat edit
             ['Dibuat', 'Diperiksa', 'Diketahui'].forEach(k => {
@@ -10571,8 +10576,8 @@
                 labProductName: prodName,
                 labBatchProduct: batchProd,
                 labBatchProduksi: labDocType === 'ha' ? '' : sanitizeInput(document.getElementById('labBatchProduksi').value.trim().toUpperCase()),
-                labHoldingTanki: labFinalValue('Tanki'),
-                labLineProduction: labFinalValue('Line'),
+                labHoldingTanki: labDocType === 'ha' ? '' : labFinalValue('Tanki'),
+                labLineProduction: labDocType === 'ha' ? '' : labFinalValue('Line'),
                 labTestingTime: sanitizeInput(document.getElementById('labTestingTime').value.trim()),
                 labViscPert: sanitizeInput(document.getElementById('labViscPert').value.trim()),
                 labViscSad: sanitizeInput(document.getElementById('labViscSad').value.trim()),
@@ -10758,7 +10763,7 @@
             const hasSmp = smpRaw.some(x => String(x || '').trim());
             const smp = hasSmp
                 ? [0, 1, 2].map(k => haSampleFull(String(smpRaw[k] || '').trim(), r.labAnalysisDate || r.date || ''))
-                : (r.labNumberSample ? [String(r.labNumberSample).trim()] : []);
+                : (r.labNumberSample ? [haSampleFull(String(r.labNumberSample).trim(), r.labAnalysisDate || r.date || '')] : []);
             const vis = Array.isArray(r.haVisc) ? r.haVisc : [];
             const nums = vis.map(Number).filter((x, k) => vis[k] !== '' && isFinite(x));
             const avg = nums.length === 3 ? (nums.reduce((a, b) => a + b, 0) / 3).toFixed(2) : (r.labViscSad || '-');
