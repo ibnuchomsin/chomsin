@@ -209,6 +209,10 @@
             width: 100vw; height: 100vh; border-radius: 0; overflow: auto;
         }
 
+        /* Kolom Supplier di papan bisa disembunyikan (toggle) tanpa mengubah data. */
+        #rcvBoardTable.rcv-supplier-hidden thead th:nth-child(2),
+        #rcvBoardTable.rcv-supplier-hidden tbody td:nth-child(2) { display: none; }
+
         /* ==== Report Material Receipt: layar penuh ====
            Judul + tombol fullscreen tetap menempel di pojok kanan atas. */
         #rcvReportCard:fullscreen {
@@ -1341,6 +1345,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <input type="date" id="rcvBoardDate" onchange="renderRcvBoard()" class="flex-1 min-w-[132px] sm:flex-none px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-amber-500 outline-none" title="Tanggal Kedatangan">
                         <span id="rcvBoardClock" class="shrink-0 px-3 py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl text-xs font-black font-mono tabular-nums" title="Jam sekarang">--:--:--</span>
+                        <button type="button" id="rcvSupplierToggleBtn" onclick="rcvToggleSupplierCol()" class="shrink-0 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-xs font-bold transition-all" title="Tampilkan / sembunyikan kolom Supplier" aria-pressed="true"><i class="fas fa-eye" id="rcvSupplierToggleIcon"></i><span class="hidden sm:inline ml-1">Supplier</span></button>
                         <button type="button" onclick="rcvBoardManualRefresh()" class="shrink-0 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition-all" title="Muat ulang data kedatangan sekarang"><i class="fas fa-rotate" id="rcvBoardRefreshIcon"></i></button>
                         <button type="button" onclick="rcvBoardAddRow()" class="shrink-0 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-md shadow-amber-500/20 transition-all flex items-center gap-2 whitespace-nowrap" title="Tambah baris kosong">
                             <i class="fas fa-plus"></i> Tambah Baris
@@ -1358,7 +1363,7 @@
                     </div>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
+                    <table id="rcvBoardTable" class="w-full text-left border-collapse">
                         <thead class="bg-amber-100">
                             <tr>
                                 <th class="w-10 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">No</th>
@@ -9084,9 +9089,32 @@
                         </div>`;
         }
 
+        /* ---------- Tampilkan / sembunyikan kolom Supplier di papan ---------- */
+        const RCV_SUPPLIER_COL_KEY = 'kaizen_rcv_supplier_hidden';
+        function rcvSupplierColHidden() {
+            try { return localStorage.getItem(RCV_SUPPLIER_COL_KEY) === '1'; } catch (e) { return false; }
+        }
+        function rcvApplySupplierCol() {
+            const tbl = document.getElementById('rcvBoardTable');
+            if (!tbl) return;
+            const hidden = rcvSupplierColHidden();
+            tbl.classList.toggle('rcv-supplier-hidden', hidden);
+            const btn = document.getElementById('rcvSupplierToggleBtn');
+            const icon = document.getElementById('rcvSupplierToggleIcon');
+            if (btn) btn.setAttribute('aria-pressed', hidden ? 'false' : 'true');
+            if (icon) icon.className = hidden ? 'fas fa-eye-slash' : 'fas fa-eye';
+        }
+        function rcvToggleSupplierCol() {
+            const hidden = !rcvSupplierColHidden();
+            try { localStorage.setItem(RCV_SUPPLIER_COL_KEY, hidden ? '1' : '0'); } catch (e) {}
+            rcvApplySupplierCol();
+            showToast(hidden ? 'Kolom Supplier disembunyikan.' : 'Kolom Supplier ditampilkan.', 'info');
+        }
+
         function renderRcvBoard() {
             const body = document.getElementById('rcvBoardBody');
             if (!body) return;
+            rcvApplySupplierCol();
             rcvRefreshMaterialLists();
             const dateEl = document.getElementById('rcvBoardDate');
             if (dateEl && !dateEl.value) dateEl.value = qcToday();
