@@ -9108,7 +9108,7 @@
             const hidden = !rcvSupplierColHidden();
             try { localStorage.setItem(RCV_SUPPLIER_COL_KEY, hidden ? '1' : '0'); } catch (e) {}
             rcvApplySupplierCol();
-            showToast(hidden ? 'Kolom Supplier disembunyikan.' : 'Kolom Supplier ditampilkan.', 'info');
+            showToast(hidden ? 'Kolom Supplier disembunyikan. Klik ikon mata lagi untuk mengisi supplier baru.' : 'Kolom Supplier ditampilkan.', 'info');
         }
 
         function renderRcvBoard() {
