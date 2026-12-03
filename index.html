@@ -254,12 +254,12 @@
                 <p class="text-[13px] text-white/60 font-medium">Tiket IT, Aset, Quality & Gemba Safety 5S</p>
             </div>
 
-            <form id="loginForm" onsubmit="handleLogin(event)" autocomplete="off" class="space-y-6">
+            <form id="loginForm" onsubmit="handleLogin(event)" autocomplete="on" class="space-y-6">
                 <div>
                     <label class="block text-xs font-bold text-white/75 tracking-wider mb-2 uppercase">Username</label>
                     <div class="relative group">
                         <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                        <input type="text" id="loginUsername" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Username" class="w-full pl-10 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-xl text-sm font-medium text-white placeholder-slate-400 focus:border-white/60 focus:ring-1 focus:ring-white/15 outline-none transition-all">
+                        <input type="text" id="loginUsername" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username" class="w-full pl-10 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-xl text-sm font-medium text-white placeholder-slate-400 focus:border-white/60 focus:ring-1 focus:ring-white/15 outline-none transition-all">
                     </div>
                 </div>
 
@@ -267,7 +267,7 @@
                     <label class="block text-xs font-bold text-white/75 tracking-wider mb-2 uppercase">Password</label>
                     <div class="relative group">
                         <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                        <input type="password" id="loginPassword" required autocomplete="new-password" placeholder="Password" class="w-full pl-10 pr-10 py-3.5 bg-white/5 border border-white/10 rounded-xl text-sm font-medium text-white placeholder-slate-400 focus:border-white/60 focus:ring-1 focus:ring-white/15 outline-none transition-all">
+                        <input type="password" id="loginPassword" name="password" required autocomplete="current-password" placeholder="Password" class="w-full pl-10 pr-10 py-3.5 bg-white/5 border border-white/10 rounded-xl text-sm font-medium text-white placeholder-slate-400 focus:border-white/60 focus:ring-1 focus:ring-white/15 outline-none transition-all">
                         <button type="button" onclick="togglePasswordVisibility('loginPassword', 'eyeIconLogin')" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors focus:outline-none" title="Tampilkan/Sembunyikan Password">
                             <i id="eyeIconLogin" class="fas fa-eye"></i>
                         </button>
