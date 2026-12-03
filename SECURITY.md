@@ -19,7 +19,7 @@ Terakhir diperbarui: 2026-12-03
 | `/dashboard/phpinfo.php` | `403` (ditutup dari semua host) |
 | Skrip demo CGI (`printenv.pl`, `perltest.cgi`) | Dipindahkan ke backup, tidak dieksekusi lagi |
 | Direktori `uploads/` | Hanya gambar/dokumen, tanpa eksekusi PHP |
-| Password user | 6 akun masih memakai password lemah (**perlu diganti**) |
+| Password user | Beberapa akun masih memakai password lemah (**perlu diganti**) |
 | Repo GitHub | **Publik** (source code dapat dibaca siapa saja) |
 
 Catatan: `TRACE` masih aktif di Apache. Mematikannya butuh `TraceEnable Off`

@@ -118,6 +118,32 @@ try {
     $jml = (Get-ChildItem $tujuan -Recurse -File | Measure-Object).Count
     Ok ('Aplikasi tersalin ke ' + $tujuan + ' (' + $jml + ' berkas)')
 
+    # ---------- 4b) Kunci root htdocs (hanya /kaizen yang boleh dari luar) ----------
+    # Tanpa ini, /dashboard, /phpmyadmin, /xampp, /server-status ikut terbuka
+    # bila server baru diakses dari LAN/internet.
+    $rootHt = Join-Path $htdocs '.htaccess'
+    if (-not (Test-Path $rootHt)) {
+        $rootRules = @'
+# Keamanan XAMPP (dibuat otomatis oleh PASANG.ps1)
+# 1) File/folder tersembunyi tidak boleh disajikan.
+# 2) Dari LAN/internet hanya /kaizen/ yang boleh; halaman admin XAMPP ditolak.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule "(^|/)\.(?!well-known/)" - [F,L]
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$ [NC]
+    RewriteRule !^kaizen(/|$) - [F,L]
+</IfModule>
+Options -Indexes
+<FilesMatch "(?i)^phpinfo\.php$">
+    Require all denied
+</FilesMatch>
+'@
+        Set-Content -Path $rootHt -Value $rootRules -Encoding ASCII
+        Ok 'Aturan keamanan root htdocs dipasang (.htaccess)'
+    } else {
+        Peringatan ('Root htdocs sudah punya .htaccess -> tidak ditimpa. Periksa manual: ' + $rootHt)
+    }
+
     # ---------- 5) Buat database + user aplikasi ----------
     Judul '5. Membuat database & user aplikasi'
     $cnf = Join-Path $env:TEMP ('kaizen_root_' + [guid]::NewGuid().ToString('N') + '.cnf')
