@@ -1,5 +1,5 @@
 {
-  "name": "Kaizen IT System & HSE Portal",
+  "name": "Kaizen System",
   "short_name": "Kaizen Portal",
   "description": "Portal Helpdesk Tiket IT, Aset, Gemba HSE 5R, Gemba QC & Arsip Dokumen",
   "start_url": "/kaizen/",
@@ -9,8 +9,8 @@
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" , "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" , "purpose": "maskable" }
+    { "src": "icon-192.png?v=2026.12.03.3", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png?v=2026.12.03.3", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png?v=2026.12.03.3", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
