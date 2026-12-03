@@ -3,7 +3,28 @@
 Dokumen ini mencatat pengamanan yang sudah diterapkan pada PC server (rumah/kantor)
 dan hal yang masih perlu tindakan manual.
 
-Terakhir diperbarui: 2026-11-27
+Terakhir diperbarui: 2026-12-03
+
+---
+
+## 0. Hasil audit keamanan 2026-12-03
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Scan Dr.Web seluruh folder aplikasi | 612 berkas, **0 terinfeksi** |
+| Scan Windows Defender `C:\xampp\htdocs` | **0 ancaman** |
+| Webshell / kode obfuscated / eval | Tidak ditemukan |
+| Berkas PHP sementara (shot/hdr test) | Sudah tidak ada |
+| Akses `.git`, `config.php`, `tools/`, `uploads/`, `lib/` | `403` |
+| `/dashboard/phpinfo.php` | `403` (ditutup dari semua host) |
+| Skrip demo CGI (`printenv.pl`, `perltest.cgi`) | Dipindahkan ke backup, tidak dieksekusi lagi |
+| Direktori `uploads/` | Hanya gambar/dokumen, tanpa eksekusi PHP |
+| Password user | 6 akun masih memakai password lemah (**perlu diganti**) |
+| Repo GitHub | **Publik** (source code dapat dibaca siapa saja) |
+
+Catatan: `TRACE` masih aktif di Apache. Mematikannya butuh `TraceEnable Off`
+di `httpd.conf` + restart Apache (belum dilakukan karena butuh hak admin).
+Risiko rendah: cookie `HttpOnly` dan browser modern memblokir TRACE dari XHR.
 
 ---
 
@@ -14,13 +35,17 @@ Terakhir diperbarui: 2026-11-27
 | Item | Kondisi |
 |---|---|
 | Folder `.git` | Tidak bisa diakses dari web/tunnel (`403`) |
-| `config.php`, `tools/`, `uploads/` | Tidak bisa diakses langsung (`403`) |
+| `config.php`, `tools/`, `uploads/`, `lib/` | Tidak bisa diakses langsung (`403`) |
+| `phpinfo.php` (termasuk `/dashboard/phpinfo.php`) | Ditolak (`403`) |
+| Skrip demo CGI XAMPP | Dinonaktifkan (dipindah ke `D:\Backups\kaizen\cgi-bin-demo-2026-12-03`) |
+| Eksekusi CGI/SSI di folder aplikasi | Dimatikan (`Options -ExecCGI -Includes`) |
 | File/folder tersembunyi (`.env`, `.htaccess`, dll.) | Diblokir di root `htdocs` dan `kaizen` |
 | Halaman admin XAMPP (`/dashboard`, `/xampp`, `/server-status`, `/server-info`, `/licenses`, `/webalizer`) | Hanya bisa dari `localhost`, dari internet/LAN `403` |
 | Halaman sambutan XAMPP di root | Dari internet hanya `/kaizen/` yang boleh |
 | phpMyAdmin | Wajib login Basic Auth (401 tanpa kredensial) + login database |
 | HTTPS | Dipaksa (redirect 301), HSTS aktif |
 | Login aplikasi | bcrypt, rate limit, CSRF, MFA/OTP, session `httponly` + `secure` |
+| Kebijakan password | Minimal 8 karakter, wajib huruf + angka, bukan password umum, tidak mengandung username |
 | User database aplikasi | `kaizen_app` hanya SELECT/INSERT/UPDATE/DELETE di 1 database |
 
 ### Database MySQL/MariaDB
@@ -96,6 +121,19 @@ di luar PC. Tanpa recovery key, data tidak bisa dibuka bila TPM/BIOS bermasalah.
 Saat ini tunnel meneruskan ke `https://localhost:443`. Halaman admin sudah
 diblokir, tetapi untuk keamanan maksimal gunakan **Cloudflare Access**
 (login sebelum masuk) setelah domain aktif.
+
+### e. Password lemah pada akun lama (PENTING)
+Audit menemukan 6 akun masih memakai password yang sangat mudah ditebak.
+Kebijakan password baru sudah diberlakukan (min. 8 karakter + huruf/angka),
+tetapi password lama **tidak berubah otomatis**. Minta pemilik akun mengganti
+password lewat menu profil, atau reset oleh admin. Prioritaskan akun yang
+belum mengaktifkan MFA.
+
+### f. Repo GitHub masih publik
+`https://github.com/ibnuchomsin/chomsin` dapat dibaca siapa saja. Tidak ada
+kredensial di dalamnya (config.php & data di-ignore), tetapi source code dan
+detail endpoint ikut terbuka. Disarankan mengganti visibilitas repo menjadi
+**Private** (Settings > General > Danger Zone > Change visibility).
 
 ---
 

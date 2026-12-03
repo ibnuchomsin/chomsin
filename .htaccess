@@ -19,6 +19,9 @@
     # Penting: folder .git berisi seluruh riwayat source code dan bisa diunduh
     # lewat web/tunnel publik bila tidak diblokir.
     RewriteRule "(^|/)\.(?!well-known/)" - [F,L]
+    # TRACE tidak dipakai aplikasi -> tolak (cegah Cross-Site Tracing)
+    RewriteCond %{REQUEST_METHOD} ^TRACE$ [NC]
+    RewriteRule .* - [F,L]
     RewriteCond %{HTTPS} off
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 </IfModule>
@@ -39,10 +42,12 @@
 </IfModule>
 
 # Konfigurasi & dokumen internal tidak boleh diakses lewat web
-<FilesMatch "(?i)^(config\.php|auth\.php|readme\.md|.*\.(sql|bak|old|log|ini|env))$">
+<FilesMatch "(?i)^(config\.php|auth\.php|readme\.md|phpinfo\.php|.*\.(sql|bak|old|log|ini|env|user\.ini))$">
     Require all denied
 </FilesMatch>
 
-# Tanpa directory listing (termasuk vendor/, tools/)
-Options -Indexes
+# Tanpa directory listing; matikan CGI/SSI di folder aplikasi.
+# (mod_php tetap bekerja; ini hanya mencegah berkas .pl/.cgi/.shtml dieksekusi
+#  bila suatu saat ada berkas yang lolos ke folder ini.)
+Options -Indexes -ExecCGI -Includes
 

@@ -238,6 +238,33 @@ function isPasswordHash(string $v): bool {
     return str_starts_with($v, '$2y$') || str_starts_with($v, '$2a$') || str_starts_with($v, '$argon2');
 }
 
+/**
+ * Kebijakan password: minimal 8 karakter, maksimal 72 byte (batas bcrypt),
+ * bukan password umum, tidak mengandung username, serta wajib huruf + angka.
+ * Dipakai saat ganti password & saat admin menyimpan password user baru.
+ */
+function assertStrongPassword(string $plain, string $username = ''): void {
+    $len = strlen($plain);
+    if ($len < 8)  fail('Password minimal 8 karakter.');
+    if ($len > 72) fail('Password maksimal 72 karakter.');
+    $low = strtolower($plain);
+    $common = [
+        '12345678','123456789','1234567890','password','password1','password123',
+        'qwerty123','qwertyuiop','admin123','admin1234','administrator','iloveyou',
+        'welcome1','letmein1','abc12345','kaizen123','kaizen2026','pertamina',
+        '12341234','11223344','1q2w3e4r','sayang123','indonesia',
+    ];
+    if (in_array($low, $common, true)) {
+        fail('Password terlalu umum. Gunakan kombinasi huruf, angka, dan simbol.');
+    }
+    if ($username !== '' && strpos($low, strtolower($username)) !== false) {
+        fail('Password tidak boleh mengandung username.');
+    }
+    if (!preg_match('/[A-Za-z]/', $plain) || !preg_match('/\d/', $plain)) {
+        fail('Password harus mengandung huruf dan angka.');
+    }
+}
+
 /* ------------------------------------------------------------
  * Rate limit login (file JSON, dilindungi folder tools/)
  * ------------------------------------------------------------ */
@@ -471,7 +498,8 @@ function recordToColumns(array $record, array $cfg, string $sheetKey): array {
             if (is_string($value) && (isPasswordHash($value) || $value === '__HASHED__')) continue;
             // Password kosong -> skip (jangan menimpa password lama)
             if ($value === '' || $value === null) continue;
-            // Password baru -> WAJIB hash bcrypt
+            // Password baru -> wajib kuat, baru di-hash bcrypt
+            assertStrongPassword((string)$value, (string)($data['username'] ?? ''));
             $data[$col] = password_hash((string)$value, PASSWORD_DEFAULT);
             continue;
         }
@@ -1042,15 +1070,16 @@ case 'changePassword': {
     $current = (string)($body['currentPassword'] ?? '');
     $newp    = (string)($body['newPassword'] ?? '');
     if ($current === '' || $newp === '') fail('Password lama dan password baru wajib diisi');
-    if (strlen($newp) < 6) fail('Password baru minimal 6 karakter');
 
     $uid = (string)$_SESSION['kaizen_user_id'];
-    $stmt = $DB->prepare('SELECT id, password FROM users WHERE id = ? LIMIT 1');
+    $stmt = $DB->prepare('SELECT id, username, password FROM users WHERE id = ? LIMIT 1');
     $stmt->bind_param('s', $uid);
     $stmt->execute();
     $user = $stmt->get_result()->fetch_assoc();
     $stmt->close();
     if (!$user) fail('User tidak ditemukan', 404);
+
+    assertStrongPassword($newp, (string)($user['username'] ?? ''));
 
     $stored = (string)$user['password'];
     $ok = isPasswordHash($stored) ? password_verify($current, $stored) : ($stored === $current);
