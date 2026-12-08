@@ -3,7 +3,7 @@
 Dokumen ini mencatat pengamanan yang sudah diterapkan pada PC server (rumah/kantor)
 dan hal yang masih perlu tindakan manual.
 
-Terakhir diperbarui: 2026-12-03
+Terakhir diperbarui: 2026-12-08
 
 ---
 
@@ -45,7 +45,8 @@ Risiko rendah: cookie `HttpOnly` dan browser modern memblokir TRACE dari XHR.
 | phpMyAdmin | Wajib login Basic Auth (401 tanpa kredensial) + login database |
 | HTTPS | Dipaksa (redirect 301), HSTS aktif |
 | Login aplikasi | bcrypt, rate limit, CSRF, MFA/OTP, session `httponly` + `secure` |
-| Kebijakan password | Minimal 8 karakter, wajib huruf + angka, bukan password umum, tidak mengandung username |
+| Kebijakan password | Minimal 8 karakter, wajib huruf + angka, bukan password umum, tidak mengandung username; validasi klien (profil, reset admin, form user) sudah disamakan 8 karakter |
+| Hapus data QC | Kedatangan Material Receipt tetap boleh semua peran (permintaan pemilik); khusus **Report Supplier** (`category=report_supplier`) hanya Superadmin/Admin/Manager/Supervisor/Officer, ditegakkan di server |
 | User database aplikasi | `kaizen_app` hanya SELECT/INSERT/UPDATE/DELETE di 1 database |
 
 ### Database MySQL/MariaDB

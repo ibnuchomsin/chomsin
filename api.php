@@ -1346,19 +1346,33 @@ case 'deleteRecord': {
     //  - DATA OPERASIONAL (Tiket/Aset/Gemba/GembaQc/Dokumen/Folder):
     //    Superadmin, Admin IT&HSE, Manager, Supervisor, Officer
     $role = $_SESSION['kaizen_role'] ?? '';
+    $id   = (string)($body['recordId'] ?? '');
     if ($sheet === 'Users') {
         if ($role !== 'superadmin') fail('Tidak diizinkan: hapus akun hanya untuk Superadmin.', 403);
     } else if (in_array($sheet, ['Products', 'Customers', 'Suppliers', 'Curahs'], true)) {
         if (!in_array($role, ['superadmin', 'admin'], true)) fail('Tidak diizinkan: Master Data hanya untuk Admin.', 403);
     } else if ($sheet === 'Qc') {
         // Papan Material Receipt: semua peran yang login boleh menghapus data QC/kedatangan
-        // (permintaan pemilik). Menu lain tetap memakai aturan peran di bawah.
+        // (permintaan pemilik). Report Supplier juga tersimpan di sheet Qc (category
+        // 'report_supplier'), jadi khusus kategori itu tetap ikuti aturan peran manajerial.
         if ($role === '') fail('Tidak diizinkan: sesi tidak valid.', 403);
+        $catQc = null;
+        if ($id !== '') {
+            $stmtCat = $DB->prepare('SELECT category FROM `' . $TABLES['Qc']['table'] . '` WHERE id = ? LIMIT 1');
+            if (!$stmtCat) fail('Gagal memeriksa kategori data QC.', 500);
+            $stmtCat->bind_param('s', $id);
+            $stmtCat->execute();
+            $stmtCat->bind_result($catQc);
+            $stmtCat->fetch();
+            $stmtCat->close();
+        }
+        if ($catQc === 'report_supplier' && !in_array($role, ['superadmin', 'admin', 'manager', 'supervisor', 'officer'], true)) {
+            fail('Tidak diizinkan: hapus Report Supplier hanya untuk peran manajerial.', 403);
+        }
     } else if (!in_array($role, ['superadmin', 'admin', 'manager', 'supervisor', 'officer'], true)) {
         fail('Tidak diizinkan: peranmu tidak berhak menghapus data.', 403);
     }
     $cfg = $TABLES[$sheet];
-    $id  = (string)($body['recordId'] ?? '');
     if ($id === '') fail('recordId wajib ada');
     if (!preg_match('/^[A-Za-z0-9._:-]{1,64}$/', $id)) fail('recordId tidak valid');
 
