@@ -1455,9 +1455,23 @@
                 </div>
                 <div class="flex w-full flex-wrap items-center gap-2">
                         <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-none">
-                        <select id="rcvReportSupplier" onchange="renderRcvReport()" class="min-w-0 flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-amber-500 outline-none sm:max-w-[190px] sm:flex-none" title="Filter Supplier">
-                            <option value="">Semua Supplier</option>
-                        </select>
+                        <div id="rcvReportSupplierWrap" class="relative min-w-0 flex-1 sm:flex-none">
+                            <button type="button" id="rcvReportSupplierBtn" onclick="rcvReportFilterToggle('supplier', event)" class="w-full min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-white focus:border-amber-500 outline-none flex items-center gap-2 sm:w-[190px]" title="Filter Supplier (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
+                                <span id="rcvReportSupplierLabel" class="truncate flex-1">Semua Supplier</span>
+                                <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="rcvReportSupplierPanel" class="hide absolute left-0 mt-1 w-[260px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden">
+                                <div class="p-2 border-b border-slate-100">
+                                    <input type="text" id="rcvReportSupplierSearch" oninput="rcvReportFilterSearch('supplier')" placeholder="Cari supplier..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-amber-500">
+                                </div>
+                                <div id="rcvReportSupplierList" class="max-h-56 overflow-y-auto p-1"></div>
+                                <div class="flex items-center gap-2 border-t border-slate-100 p-2">
+                                    <button type="button" onclick="rcvReportFilterAll('supplier', true)" class="text-[10px] font-bold text-amber-700 hover:underline">Pilih semua</button>
+                                    <button type="button" onclick="rcvReportFilterAll('supplier', false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
+                                    <button type="button" onclick="rcvReportFilterClose('supplier')" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
+                                </div>
+                            </div>
+                        </div>
                         <div id="rcvReportPeriodWrap" class="relative shrink-0">
                             <button type="button" id="rcvReportPeriodBtn" onclick="rcvReportPeriodToggle(event)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold hover:bg-white focus:border-amber-500 outline-none flex items-center gap-2" title="Pilih rentang tanggal (dd-mm-yyyy)">
                                 <i class="fas fa-calendar-days text-slate-400 text-[11px]"></i>
@@ -1486,9 +1500,23 @@
                             </div>
                         </div>
                         </div>
-                        <select id="rcvReportMaterial" onchange="renderRcvReport()" class="min-w-0 w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-amber-500 outline-none truncate sm:w-auto sm:max-w-[190px] sm:flex-none" title="Filter Material">
-                            <option value="">Semua Material</option>
-                        </select>
+                        <div id="rcvReportMaterialWrap" class="relative min-w-0 w-full sm:w-auto sm:flex-none">
+                            <button type="button" id="rcvReportMaterialBtn" onclick="rcvReportFilterToggle('material', event)" class="w-full min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-white focus:border-amber-500 outline-none flex items-center gap-2 sm:w-[190px]" title="Filter Material (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
+                                <span id="rcvReportMaterialLabel" class="truncate flex-1">Semua Material</span>
+                                <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="rcvReportMaterialPanel" class="hide absolute left-0 sm:left-auto sm:right-0 mt-1 w-[260px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden">
+                                <div class="p-2 border-b border-slate-100">
+                                    <input type="text" id="rcvReportMaterialSearch" oninput="rcvReportFilterSearch('material')" placeholder="Cari material..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-amber-500">
+                                </div>
+                                <div id="rcvReportMaterialList" class="max-h-56 overflow-y-auto p-1"></div>
+                                <div class="flex items-center gap-2 border-t border-slate-100 p-2">
+                                    <button type="button" onclick="rcvReportFilterAll('material', true)" class="text-[10px] font-bold text-amber-700 hover:underline">Pilih semua</button>
+                                    <button type="button" onclick="rcvReportFilterAll('material', false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
+                                    <button type="button" onclick="rcvReportFilterClose('material')" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
+                                </div>
+                            </div>
+                        </div>
                         <div id="rcvReportExportWrap" class="relative ml-auto">
                             <button type="button" id="rcvReportExportBtn" onclick="rcvReportExportToggle(event)" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Export report material receipt"><i class="fas fa-file-export"></i> Export <i class="fas fa-chevron-down text-[9px]"></i></button>
                             <div id="rcvReportExportMenu" class="hide absolute right-0 mt-1 w-36 bg-white border border-slate-200 rounded-xl shadow-xl z-30 overflow-hidden">
@@ -9407,6 +9435,100 @@
         /* Filter rentang tanggal: satu tombol -> panel Dari / Sampai (dd-mm-yyyy). */
         const RCV_REPORT_MAX_HARI = 92;
 
+        /* Filter Supplier & Material: multi-pilih model checklist.
+           null = semua; Set kosong = tidak ada yang dipilih. */
+        const RCV_REPORT_FILTER = { supplier: null, material: null };
+        const RCV_REPORT_OPTIONS = { supplier: [], material: [] };
+
+        function rcvReportFilterEls(kind) {
+            const cap = kind === 'supplier' ? 'Supplier' : 'Material';
+            return {
+                wrap: document.getElementById('rcvReport' + cap + 'Wrap'),
+                panel: document.getElementById('rcvReport' + cap + 'Panel'),
+                list: document.getElementById('rcvReport' + cap + 'List'),
+                label: document.getElementById('rcvReport' + cap + 'Label'),
+                search: document.getElementById('rcvReport' + cap + 'Search'),
+                btn: document.getElementById('rcvReport' + cap + 'Btn')
+            };
+        }
+
+        function rcvReportFilterToggle(kind, ev) {
+            if (ev) ev.stopPropagation();
+            const e = rcvReportFilterEls(kind);
+            if (!e.panel) return;
+            const buka = e.panel.classList.contains('hide');
+            ['supplier', 'material'].forEach(k => {
+                if (k === kind) return;
+                const o = rcvReportFilterEls(k);
+                if (o.panel) o.panel.classList.add('hide');
+                if (o.btn) o.btn.setAttribute('aria-expanded', 'false');
+            });
+            e.panel.classList.toggle('hide', !buka);
+            if (e.btn) e.btn.setAttribute('aria-expanded', buka ? 'true' : 'false');
+            if (buka) {
+                const period = document.getElementById('rcvReportPeriodPanel');
+                if (period) period.classList.add('hide');
+                const exportMenu = document.getElementById('rcvReportExportMenu');
+                if (exportMenu) exportMenu.classList.add('hide');
+                if (e.search) {
+                    e.search.value = '';
+                    rcvReportFilterSearch(kind);
+                }
+            }
+        }
+
+        function rcvReportFilterClose(kind) {
+            const e = rcvReportFilterEls(kind);
+            if (e.panel) e.panel.classList.add('hide');
+            if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+        }
+
+        function rcvReportFilterSearch(kind) {
+            const e = rcvReportFilterEls(kind);
+            const term = String((e.search && e.search.value) || '').trim().toLowerCase();
+            if (!e.list) return;
+            e.list.querySelectorAll('label[data-opt]').forEach(lbl => {
+                const cocok = !term || String(lbl.dataset.opt || '').toLowerCase().includes(term);
+                lbl.classList.toggle('hide', !cocok);
+            });
+        }
+
+        function rcvReportFilterUpdateLabel(kind) {
+            const e = rcvReportFilterEls(kind);
+            if (!e.label) return;
+            const set = RCV_REPORT_FILTER[kind];
+            const nama = kind === 'supplier' ? 'Supplier' : 'Material';
+            let teks;
+            if (set === null) teks = 'Semua ' + nama;
+            else if (set.size === 0) teks = 'Tidak ada dipilih';
+            else if (set.size === 1) teks = [...set][0];
+            else teks = `${set.size} ${nama.toLowerCase()} dipilih`;
+            e.label.textContent = teks;
+            e.label.title = teks;
+            e.label.classList.toggle('text-amber-700', set !== null);
+        }
+
+        function rcvReportFilterAll(kind, semua) {
+            RCV_REPORT_FILTER[kind] = semua ? null : new Set();
+            if (kind === 'supplier') RCV_REPORT_FILTER.material = null;
+            const e = rcvReportFilterEls(kind);
+            if (e.list) e.list.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = !!semua; });
+            rcvReportFilterUpdateLabel(kind);
+            renderRcvReport();
+        }
+
+        function rcvReportFilterChange(kind, nilai, dicentang) {
+            const opsi = RCV_REPORT_OPTIONS[kind] || [];
+            let set = RCV_REPORT_FILTER[kind];
+            if (set === null) set = new Set(opsi);
+            if (dicentang) set.add(nilai); else set.delete(nilai);
+            if (opsi.length && set.size === opsi.length) set = null; // semua tercentang = tanpa filter
+            RCV_REPORT_FILTER[kind] = set;
+            if (kind === 'supplier') RCV_REPORT_FILTER.material = null; // material mengikuti supplier
+            rcvReportFilterUpdateLabel(kind);
+            renderRcvReport();
+        }
+
         function rcvFmtTanggal(iso) {
             const cocok = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
             return cocok ? `${cocok[3]}-${cocok[2]}-${cocok[1]}` : String(iso || '-');
@@ -9447,7 +9569,15 @@
         function rcvReportPeriodToggle(ev) {
             if (ev) ev.stopPropagation();
             const panel = document.getElementById('rcvReportPeriodPanel');
-            if (panel) panel.classList.toggle('hide');
+            if (!panel) return;
+            const buka = panel.classList.contains('hide');
+            if (buka) {
+                rcvReportFilterClose('supplier');
+                rcvReportFilterClose('material');
+                const menu = document.getElementById('rcvReportExportMenu');
+                if (menu) menu.classList.add('hide');
+            }
+            panel.classList.toggle('hide');
         }
 
         function rcvReportPeriodClose() {
@@ -9562,47 +9692,73 @@
         }
 
         function rcvReportFillSuppliers() {
-            const sel = document.getElementById('rcvReportSupplier');
-            if (!sel) return;
+            const list = document.getElementById('rcvReportSupplierList');
+            if (!list) return;
             const daftar = [...new Set(QC_DATA
                 .filter(r => r.category === 'receiving')
                 .map(r => String(r.ref || '').trim().toUpperCase())
                 .filter(Boolean))].sort((a, b) => a.localeCompare(b));
+            RCV_REPORT_OPTIONS.supplier = daftar;
             const tanda = daftar.join('|');
-            if (sel.dataset.tanda === tanda) return;
-            const sekarang = sel.value;
-            sel.dataset.tanda = tanda;
-            sel.innerHTML = '<option value="">Semua Supplier</option>' +
-                daftar.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
-            sel.value = daftar.indexOf(sekarang) > -1 ? sekarang : '';
+            const berubah = list.dataset.tanda !== tanda;
+            if (berubah && RCV_REPORT_FILTER.supplier !== null) {
+                const valid = new Set([...RCV_REPORT_FILTER.supplier].filter(v => daftar.includes(v)));
+                RCV_REPORT_FILTER.supplier = valid.size ? valid : null;
+            }
+            if (!berubah) { rcvReportFilterUpdateLabel('supplier'); return; }
+            list.dataset.tanda = tanda;
+            const set = RCV_REPORT_FILTER.supplier;
+            list.innerHTML = daftar.length
+                ? daftar.map(s => {
+                    const checked = set === null || set.has(s);
+                    return `<label data-opt="${escapeHTML(s)}" class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-amber-50 cursor-pointer">
+                        <input type="checkbox" value="${escapeHTML(s)}" ${checked ? 'checked' : ''} onchange="rcvReportFilterChange('supplier', this.value, this.checked)" class="w-3.5 h-3.5 accent-amber-600 shrink-0">
+                        <span class="text-[11px] font-semibold text-slate-700 truncate">${escapeHTML(s)}</span>
+                    </label>`;
+                }).join('')
+                : '<div class="px-2 py-3 text-[11px] text-slate-400 font-semibold text-center">Tidak ada supplier.</div>';
+            rcvReportFilterUpdateLabel('supplier');
         }
 
         /* Daftar material mengikuti supplier + rentang tanggal yang sedang dipilih,
            agar pilihan filter tidak pernah menghasilkan laporan kosong. */
         function rcvReportFillMaterials() {
-            const sel = document.getElementById('rcvReportMaterial');
-            if (!sel) return;
-            const sup = (document.getElementById('rcvReportSupplier') || {}).value || '';
+            const list = document.getElementById('rcvReportMaterialList');
+            if (!list) return;
+            const sup = RCV_REPORT_FILTER.supplier;
             const posisi = new Set(rcvReportRangeDays());
             const daftar = [...new Set(QC_DATA
                 .filter(r => r.category === 'receiving')
-                .filter(r => !sup || String(r.ref || '').trim().toUpperCase() === sup)
+                .filter(r => sup === null || sup.has(String(r.ref || '').trim().toUpperCase()))
                 .filter(r => posisi.has(String(r.date || '').trim().substring(0, 10)))
                 .map(r => String(r.item || '').trim().toUpperCase())
                 .filter(Boolean))].sort((a, b) => a.localeCompare(b));
-            const sekarang = sel.value;
-            const tanda = sup + '|' + daftar.join('|');
-            if (sel.dataset.tanda === tanda) return;
-            sel.dataset.tanda = tanda;
-            sel.innerHTML = '<option value="">Semua Material</option>' +
-                daftar.map(m => `<option value="${escapeHTML(m)}">${escapeHTML(m)}</option>`).join('');
-            sel.value = daftar.indexOf(sekarang) > -1 ? sekarang : '';
+            RCV_REPORT_OPTIONS.material = daftar;
+            const tanda = daftar.join('|') + '|' + (sup === null ? '*' : [...sup].sort().join(','));
+            const berubah = list.dataset.tanda !== tanda;
+            if (berubah && RCV_REPORT_FILTER.material !== null) {
+                const valid = new Set([...RCV_REPORT_FILTER.material].filter(v => daftar.includes(v)));
+                RCV_REPORT_FILTER.material = valid.size ? valid : null;
+            }
+            if (!berubah) { rcvReportFilterUpdateLabel('material'); return; }
+            list.dataset.tanda = tanda;
+            const set = RCV_REPORT_FILTER.material;
+            list.innerHTML = daftar.length
+                ? daftar.map(m => {
+                    const checked = set === null || set.has(m);
+                    return `<label data-opt="${escapeHTML(m)}" class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-amber-50 cursor-pointer">
+                        <input type="checkbox" value="${escapeHTML(m)}" ${checked ? 'checked' : ''} onchange="rcvReportFilterChange('material', this.value, this.checked)" class="w-3.5 h-3.5 accent-amber-600 shrink-0">
+                        <span class="text-[11px] font-semibold text-slate-700 truncate">${escapeHTML(m)}</span>
+                    </label>`;
+                }).join('')
+                : '<div class="px-2 py-3 text-[11px] text-slate-400 font-semibold text-center">Tidak ada material.</div>';
+            rcvReportFilterUpdateLabel('material');
         }
 
         /* Matriks: baris = No/Supplier/Material, kolom = tanggal dalam rentang. */
         function rcvReportBuild() {
-            const supFilter = (document.getElementById('rcvReportSupplier') || {}).value || '';
-            const matFilter = (document.getElementById('rcvReportMaterial') || {}).value || '';
+            const supFilter = RCV_REPORT_FILTER.supplier;   // null = semua supplier
+            const matFilter = RCV_REPORT_FILTER.material;   // null = semua material
             const kolom = rcvReportRangeDays();            // ['2026-11-01', ...]
             const posisi = new Map(kolom.map((iso, i) => [iso, i]));
             const satuBulan = new Set(kolom.map(iso => iso.substring(0, 7))).size <= 1;
@@ -9618,10 +9774,10 @@
                 if (!posisi.has(tanggal)) return;
                 const idx = posisi.get(tanggal);
                 const supplier = String(r.ref || '').trim().toUpperCase() || '(TANPA SUPPLIER)';
-                if (supFilter && supplier !== supFilter) return;
+                if (supFilter !== null && !supFilter.has(supplier)) return;
                 const meta = qcReceivingMeta(r);
                 const material = String(r.item || '').trim().toUpperCase() || '(TANPA MATERIAL)';
-                if (matFilter && material !== matFilter) return;
+                if (matFilter !== null && !matFilter.has(material)) return;
                 const kunci = meta.clockInAt ? `${meta.clockInAt}|${supplier}|${r.inspector || ''}` : `id:${r.id}`;
                 kedatanganHari[idx].add(kunci);
 
@@ -9669,7 +9825,7 @@
             return {
                 dari: kolom.length ? kolom[0] : '',
                 sampai: kolom.length ? kolom[kolom.length - 1] : '',
-                supplier: supFilter,
+                supplier: supFilter === null ? '' : [...supFilter].join(', '),
                 kolom: kolom,
                 kolomLabel: kolom.map(labelHari),
                 title: kolom.length === 0
@@ -9763,7 +9919,15 @@
         function rcvReportExportToggle(ev) {
             if (ev) ev.stopPropagation();
             const menu = document.getElementById('rcvReportExportMenu');
-            if (menu) menu.classList.toggle('hide');
+            if (!menu) return;
+            const buka = menu.classList.contains('hide');
+            if (buka) {
+                rcvReportFilterClose('supplier');
+                rcvReportFilterClose('material');
+                const panel = document.getElementById('rcvReportPeriodPanel');
+                if (panel) panel.classList.add('hide');
+            }
+            menu.classList.toggle('hide');
         }
 
         function rcvReportExportPick(kind) {
@@ -9783,6 +9947,13 @@
                 const wrap = document.getElementById('rcvReportPeriodWrap');
                 if (!wrap || !wrap.contains(ev.target)) panel.classList.add('hide');
             }
+            ['supplier', 'material'].forEach(kind => {
+                const e = rcvReportFilterEls(kind);
+                if (e.panel && !e.panel.classList.contains('hide') && (!e.wrap || !e.wrap.contains(ev.target))) {
+                    e.panel.classList.add('hide');
+                    if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+                }
+            });
         });
 
         // Rotasi layar HP / ubah ukuran jendela: lebar kolom sticky ikut menyesuaikan.
