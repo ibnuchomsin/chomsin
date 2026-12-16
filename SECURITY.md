@@ -124,7 +124,12 @@ diblokir, tetapi untuk keamanan maksimal gunakan **Cloudflare Access**
 (login sebelum masuk) setelah domain aktif.
 
 ### e. Password lemah pada akun lama (PENTING)
-Audit menemukan 6 akun masih memakai password yang sangat mudah ditebak.
+Audit ulang setelah pembaruan database 16 Desember 2026 (16 akun, satu akun
+baru: `fadilah` dengan password kuat) menyisakan **5 akun** yang passwordnya
+masih sangat mudah ditebak: `admin`, `andre`, `deden_maqsudi`,
+`Eko Prasetyo`, dan `winda veronica` (pola `1234`). Akun `berri` sudah
+mengganti password dan sekarang memakai hash kuat.
+
 Kebijakan password baru sudah diberlakukan (min. 8 karakter + huruf/angka),
 tetapi password lama **tidak berubah otomatis**. Minta pemilik akun mengganti
 password lewat menu profil, atau reset oleh admin. Prioritaskan akun yang
