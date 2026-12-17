@@ -1517,7 +1517,8 @@
                                 </div>
                             </div>
                         </div>
-                        <div id="rcvReportExportWrap" class="relative ml-auto">
+                        <button type="button" id="rcvReportPieBtn" onclick="openRcvReportPie()" class="ml-auto px-3 py-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Lihat persentase kedatangan material per supplier"><i class="fas fa-chart-pie"></i> Chart Pie</button>
+                        <div id="rcvReportExportWrap" class="relative">
                             <button type="button" id="rcvReportExportBtn" onclick="rcvReportExportToggle(event)" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Export report material receipt"><i class="fas fa-file-export"></i> Export <i class="fas fa-chevron-down text-[9px]"></i></button>
                             <div id="rcvReportExportMenu" class="hide absolute right-0 mt-1 w-36 bg-white border border-slate-200 rounded-xl shadow-xl z-30 overflow-hidden">
                                 <button type="button" onclick="rcvReportExportPick('xlsx')" class="w-full text-left px-3 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 transition-colors"><i class="fas fa-file-excel"></i> XLSX (.xlsx)</button>
@@ -3046,6 +3047,32 @@
                     <button type="submit" id="btnSaveBap" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-md shadow-rose-600/20 transition-all"><i class="fas fa-save mr-1"></i> Simpan</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL CHART PIE REPORT MATERIAL RECEIPT: persentase kedatangan per supplier -->
+    <div id="rcvReportPieModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="if (event.target === this) closeRcvReportPie();">
+        <div class="bg-white max-w-5xl w-full rounded-2xl overflow-hidden shadow-2xl modal-animate max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
+            <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-start gap-3 bg-slate-50 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2"><i class="fas fa-chart-pie text-violet-600"></i> Persentase Kedatangan Material per Supplier</h3>
+                    <p id="rcvReportPieSub" class="text-[10px] font-bold text-slate-500 mt-0.5 leading-snug"></p>
+                </div>
+                <button type="button" onclick="closeRcvReportPie()" class="text-slate-400 hover:text-red-500 transition-colors shrink-0" aria-label="Tutup"><i class="fas fa-times text-lg"></i></button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1">
+                <div id="rcvReportPieEmpty" class="hide text-center text-xs text-slate-400 font-semibold py-10">Belum ada kedatangan material pada periode ini.</div>
+                <div id="rcvReportPieWrap" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
+                    <div class="md:col-span-3 relative w-full h-[250px] md:h-[340px]">
+                        <canvas id="rcvReportPieCanvas" aria-label="Chart pie persentase kedatangan material per supplier" role="img"></canvas>
+                    </div>
+                    <div id="rcvReportPieLegend" class="md:col-span-2 max-h-[220px] md:max-h-[340px] overflow-y-auto pr-1 space-y-1"></div>
+                </div>
+                <div id="rcvReportPieFoot" class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500"></div>
+            </div>
+            <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0">
+                <button type="button" onclick="closeRcvReportPie()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Tutup</button>
+            </div>
         </div>
     </div>
 
@@ -9767,6 +9794,7 @@
                 : `${iso.substring(8, 10)}/${iso.substring(5, 7)}`;
             const peta = new Map();
             const kedatanganHari = Array.from({ length: kolom.length }, () => new Set());
+            const kedatanganSupplier = new Map();   // supplier -> Set kunci kedatangan (unik per hari)
 
             QC_DATA.forEach(r => {
                 if (r.category !== 'receiving') return;
@@ -9780,6 +9808,8 @@
                 if (matFilter !== null && !matFilter.has(material)) return;
                 const kunci = meta.clockInAt ? `${meta.clockInAt}|${supplier}|${r.inspector || ''}` : `id:${r.id}`;
                 kedatanganHari[idx].add(kunci);
+                if (!kedatanganSupplier.has(supplier)) kedatanganSupplier.set(supplier, new Set());
+                kedatanganSupplier.get(supplier).add(kunci);
 
                 if (!peta.has(supplier)) peta.set(supplier, { supplier: supplier, materials: new Map() });
                 const grup = peta.get(supplier);
@@ -9839,6 +9869,9 @@
                 totalMaterial: semuaBaris.length,
                 totalSupplier: groups.length,
                 totalKedatangan: kedatanganHari.reduce((t, s) => t + s.size, 0),
+                arrivalsBySupplier: [...kedatanganSupplier.entries()]
+                    .map(([supplier, set]) => ({ supplier: supplier, count: set.size }))
+                    .sort((a, b) => b.count - a.count || a.supplier.localeCompare(b.supplier)),
                 jumlahHari: kedatanganHari.filter(s => s.size > 0).length
             };
         }
@@ -9914,6 +9947,108 @@
                         <td class="border border-slate-300 px-1 py-2 text-center text-[9px] font-black text-amber-800 leading-tight">${data.totalText ? escapeHTML(data.totalText) : '&mdash;'}</td>
                      </tr>`;
             body.innerHTML = html;
+        }
+
+        /* ---------- Chart Pie Report Material Receipt: persentase kedatangan per supplier ---------- */
+        let rcvPieChart = null;
+        const RCV_PIE_PALETTE = [
+            '#f59e0b', '#3b82f6', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4',
+            '#f97316', '#ec4899', '#84cc16', '#6366f1', '#14b8a6', '#eab308',
+            '#d946ef', '#0ea5e9', '#22c55e', '#fb7185', '#a855f7', '#0891b2',
+            '#c2410c', '#4f46e5', '#65a30d', '#be185d', '#047857', '#b45309'
+        ];
+
+        function rcvPieColors(n) {
+            const warna = RCV_PIE_PALETTE.slice(0, n);
+            for (let i = warna.length; i < n; i += 1) {   // supplier sangat banyak: warna HSL tambahan
+                warna.push(`hsl(${Math.round((i * 137.508) % 360)} 62% 50%)`);
+            }
+            return warna;
+        }
+
+        function closeRcvReportPie() {
+            closeModal('rcvReportPieModal');
+            if (rcvPieChart) { rcvPieChart.destroy(); rcvPieChart = null; }
+        }
+
+        function openRcvReportPie() {
+            if (typeof Chart === 'undefined') { showToast('Module chart belum dimuat.', 'error'); return; }
+            const data = rcvReportBuild();
+            const rows = data.arrivalsBySupplier || [];
+            const sub = document.getElementById('rcvReportPieSub');
+            const empty = document.getElementById('rcvReportPieEmpty');
+            const wrap = document.getElementById('rcvReportPieWrap');
+            const legend = document.getElementById('rcvReportPieLegend');
+            const foot = document.getElementById('rcvReportPieFoot');
+            const canvas = document.getElementById('rcvReportPieCanvas');
+
+            const bagian = [data.title || 'Report Summary'];
+            bagian.push(data.supplier ? `Filter supplier (${RCV_REPORT_FILTER.supplier ? RCV_REPORT_FILTER.supplier.size : 0} dipilih)` : 'Semua supplier');
+            if (RCV_REPORT_FILTER.material !== null) bagian.push(`Filter material (${RCV_REPORT_FILTER.material.size} dipilih)`);
+            if (sub) sub.textContent = bagian.join(' · ');
+
+            if (rcvPieChart) { rcvPieChart.destroy(); rcvPieChart = null; }
+            openModal('rcvReportPieModal');
+
+            if (!rows.length) {
+                if (empty) empty.classList.remove('hide');
+                if (wrap) wrap.classList.add('hide');
+                if (foot) foot.innerHTML = '';
+                if (legend) legend.innerHTML = '';
+                return;
+            }
+            if (empty) empty.classList.add('hide');
+            if (wrap) wrap.classList.remove('hide');
+
+            const total = rows.reduce((t, r) => t + r.count, 0);
+            const pctOf = n => total > 0 ? rcvFmtQty(Math.round((n / total) * 1000) / 10) : '0';
+            const colors = rcvPieColors(rows.length);
+
+            if (legend) legend.innerHTML = rows.map((r, i) => `
+                <div class="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-100">
+                    <span class="w-3 h-3 rounded-full shrink-0 border border-white shadow-sm" style="background:${colors[i]}"></span>
+                    <span class="min-w-0 flex-1 text-[11px] font-bold text-slate-700 uppercase leading-tight break-words">${escapeHTML(r.supplier)}</span>
+                    <span class="shrink-0 text-[11px] font-black text-slate-800 tabular-nums">${pctOf(r.count)}%</span>
+                    <span class="shrink-0 w-14 text-right text-[10px] font-semibold text-slate-400 tabular-nums">${rcvFmtQty(r.count)}x</span>
+                </div>`).join('');
+            if (foot) foot.innerHTML = `<span><i class="fas fa-truck-fast mr-1 text-violet-500"></i>Total <b class="text-slate-700">${rcvFmtQty(total)}</b> kedatangan dari <b class="text-slate-700">${rows.length}</b> supplier</span>
+                <span class="text-slate-400">Mengikuti filter supplier, material &amp; periode yang aktif.</span>`;
+
+            setTimeout(() => {
+                const modal = document.getElementById('rcvReportPieModal');
+                if (!canvas || !modal || modal.classList.contains('hide')) return;
+                if (rcvPieChart) { rcvPieChart.destroy(); rcvPieChart = null; }
+                rcvPieChart = new Chart(canvas.getContext('2d'), {
+                    type: 'pie',
+                    data: {
+                        labels: rows.map(r => r.supplier),
+                        datasets: [{
+                            data: rows.map(r => r.count),
+                            backgroundColor: colors,
+                            hoverBackgroundColor: colors,
+                            borderColor: '#ffffff',
+                            borderWidth: 2,
+                            hoverOffset: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: 6 },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx => {
+                                        const r = rows[ctx.dataIndex] || { count: 0 };
+                                        return ` ${rcvFmtQty(r.count)} kedatangan (${pctOf(r.count)}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }, 40);
         }
 
         function rcvReportExportToggle(ev) {
