@@ -1459,8 +1459,7 @@
                     <button type="button" id="rcvReportFsBtn" onclick="toggleCardFullscreen('rcvReportCard')" class="shrink-0 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition-all" title="Layar penuh" aria-label="Layar penuh"><i class="fas fa-expand" id="rcvReportFsIcon" aria-hidden="true"></i></button>
                 </div>
                 <div class="flex w-full flex-wrap items-center gap-2">
-                        <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-none">
-                        <div id="rcvReportSupplierWrap" class="relative min-w-0 flex-1 sm:flex-none">
+                        <div id="rcvReportSupplierWrap" class="relative min-w-0 flex-1 sm:w-auto sm:flex-none">
                             <button type="button" id="rcvReportSupplierBtn" onclick="rcvReportFilterToggle('supplier', event)" class="w-full min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-white focus:border-amber-500 outline-none flex items-center gap-2 sm:w-[190px]" title="Filter Supplier (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
                                 <span id="rcvReportSupplierLabel" class="truncate flex-1">Semua Supplier</span>
                                 <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
@@ -1477,13 +1476,30 @@
                                 </div>
                             </div>
                         </div>
+                        <div id="rcvReportMaterialWrap" class="relative min-w-0 flex-1 sm:w-auto sm:flex-none">
+                            <button type="button" id="rcvReportMaterialBtn" onclick="rcvReportFilterToggle('material', event)" class="w-full min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-white focus:border-amber-500 outline-none flex items-center gap-2 sm:w-[190px]" title="Filter Material (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
+                                <span id="rcvReportMaterialLabel" class="truncate flex-1">Semua Material</span>
+                                <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="rcvReportMaterialPanel" class="hide absolute left-0 sm:left-auto sm:right-0 mt-1 w-[260px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden">
+                                <div class="p-2 border-b border-slate-100">
+                                    <input type="text" id="rcvReportMaterialSearch" oninput="rcvReportFilterSearch('material')" placeholder="Cari material..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-amber-500">
+                                </div>
+                                <div id="rcvReportMaterialList" class="max-h-56 overflow-y-auto p-1"></div>
+                                <div class="flex items-center gap-2 border-t border-slate-100 p-2">
+                                    <button type="button" onclick="rcvReportFilterAll('material', true)" class="text-[10px] font-bold text-amber-700 hover:underline">Pilih semua</button>
+                                    <button type="button" onclick="rcvReportFilterAll('material', false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
+                                    <button type="button" onclick="rcvReportFilterClose('material')" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
+                                </div>
+                            </div>
+                        </div>
                         <div id="rcvReportPeriodWrap" class="relative shrink-0">
                             <button type="button" id="rcvReportPeriodBtn" onclick="rcvReportPeriodToggle(event)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold hover:bg-white focus:border-amber-500 outline-none flex items-center gap-2" title="Pilih rentang tanggal (dd-mm-yyyy)">
                                 <i class="fas fa-calendar-days text-slate-400 text-[11px]"></i>
                                 <span id="rcvReportPeriodLabel">Pilih tanggal</span>
                                 <i class="fas fa-chevron-down text-[9px] text-slate-400"></i>
                             </button>
-                            <div id="rcvReportPeriodPanel" class="hide absolute left-0 md:left-auto md:right-0 mt-1 w-[286px] bg-white border border-slate-200 rounded-xl shadow-xl z-30 p-3 space-y-2.5">
+                            <div id="rcvReportPeriodPanel" class="hide absolute left-0 lg:left-auto lg:right-0 mt-1 w-[286px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-30 p-3 space-y-2.5">
                                 <div class="grid grid-cols-2 gap-2">
                                     <div>
                                         <label class="block text-[10px] font-bold text-slate-500 mb-1">Dari</label>
@@ -1502,24 +1518,6 @@
                                     <button type="button" onclick="rcvReportPeriodPreset('all')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">Semua</button>
                                 </div>
                                 <button type="button" onclick="rcvReportPeriodClose()" class="w-full py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold hover:bg-slate-900 transition-colors">Tutup</button>
-                            </div>
-                        </div>
-                        </div>
-                        <div id="rcvReportMaterialWrap" class="relative min-w-0 w-full sm:w-auto sm:flex-none">
-                            <button type="button" id="rcvReportMaterialBtn" onclick="rcvReportFilterToggle('material', event)" class="w-full min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-white focus:border-amber-500 outline-none flex items-center gap-2 sm:w-[190px]" title="Filter Material (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
-                                <span id="rcvReportMaterialLabel" class="truncate flex-1">Semua Material</span>
-                                <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
-                            </button>
-                            <div id="rcvReportMaterialPanel" class="hide absolute left-0 sm:left-auto sm:right-0 mt-1 w-[260px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden">
-                                <div class="p-2 border-b border-slate-100">
-                                    <input type="text" id="rcvReportMaterialSearch" oninput="rcvReportFilterSearch('material')" placeholder="Cari material..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-amber-500">
-                                </div>
-                                <div id="rcvReportMaterialList" class="max-h-56 overflow-y-auto p-1"></div>
-                                <div class="flex items-center gap-2 border-t border-slate-100 p-2">
-                                    <button type="button" onclick="rcvReportFilterAll('material', true)" class="text-[10px] font-bold text-amber-700 hover:underline">Pilih semua</button>
-                                    <button type="button" onclick="rcvReportFilterAll('material', false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
-                                    <button type="button" onclick="rcvReportFilterClose('material')" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
-                                </div>
                             </div>
                         </div>
                         <button type="button" id="rcvReportPieBtn" onclick="openRcvReportPie()" class="ml-auto px-3 py-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Lihat persentase total qty material per supplier"><i class="fas fa-chart-pie"></i> Chart Pie</button>
