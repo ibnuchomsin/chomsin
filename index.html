@@ -2970,7 +2970,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div><label class="block text-xs font-bold text-slate-600 mb-1">No. Berita Acara</label><input type="text" id="bapNo" required oninput="this.dataset.touched='1'" placeholder="023 / X / 2026" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none"></div>
                         <div><label class="block text-xs font-bold text-slate-600 mb-1">No. Surat Jalan</label><input type="text" id="bapSj" required placeholder="TMP/A/25/0006" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase"></div>
-                        <div><label class="block text-xs font-bold text-slate-600 mb-1">Kepada Supplier</label><input type="text" id="bapSupplier" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase"></div>
+                        <div><label class="block text-xs font-bold text-slate-600 mb-1">Kepada Supplier</label><select id="bapSupplier" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none cursor-pointer"><option value="">— Pilih Supplier —</option></select></div>
                     </div>
                     <div><label class="block text-xs font-bold text-slate-600 mb-1">Problem</label><input type="text" id="bapProblem" required placeholder="KONTAMINASI MATERIAL ASING" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white outline-none uppercase"></div>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -10329,9 +10329,32 @@
             bapAutoBody();
         }
 
+        /* Dropdown "Kepada Supplier" pada BAP diambil dari Master Supplier.
+           Bila supplier pada data lama tidak ada di master, tetap ditampilkan
+           agar saat edit tidak hilang. */
+        function bapFillSuppliers(current) {
+            const sel = document.getElementById('bapSupplier');
+            if (!sel) return;
+            const pilih = String(current || '').trim().toUpperCase();
+            const map = new Map();   // kunci huruf besar -> nama tampil asli
+            (Array.isArray(MSP_DATA) ? MSP_DATA : []).forEach(s => {
+                const nama = String((s && s.name) || '').trim();
+                if (nama && !map.has(nama.toUpperCase())) map.set(nama.toUpperCase(), nama);
+            });
+            if (pilih && !map.has(pilih)) map.set(pilih, pilih);
+            const daftar = [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+            sel.innerHTML = !daftar.length
+                ? '<option value="">Belum ada data Master Supplier</option>'
+                : '<option value="">— Pilih Supplier —</option>' + daftar
+                    .map(([kunci, nama]) => `<option value="${escapeHTML(kunci)}">${escapeHTML(nama)}</option>`)
+                    .join('');
+            sel.value = pilih && map.has(pilih) ? pilih : '';
+        }
+
         function openBapModal(action, id = null) {
             const user = APP_STATE.currentUser || {};
             document.getElementById('formQcBap').reset();
+            bapFillSuppliers('');
             document.getElementById('bapId').value = '';
             ['1', '2', '3'].forEach(k => removeImage('bapImg' + k + 'Preview', 'bapImg' + k, 'bapImg' + k + 'File'));
             BAP_SIGN_ROLES.forEach(s => removeImage('bapSign' + s.key + 'Preview', 'bapSign' + s.key, ''));
@@ -10356,7 +10379,7 @@
                 document.getElementById('bapDate').value = String(rec.date || '').substring(0, 10) || qcToday();
                 document.getElementById('bapNo').value = d.bapNo || rec.ref || '';
                 document.getElementById('bapSj').value = d.sjNo || '';
-                document.getElementById('bapSupplier').value = d.supplier || '';
+                bapFillSuppliers(d.supplier || '');
                 document.getElementById('bapProblem').value = d.problem || '';
                 document.getElementById('bapMaterial').value = d.material || '';
                 document.getElementById('bapQty').value = d.qty || '';
@@ -10426,7 +10449,7 @@
             e.preventDefault();
             const id = document.getElementById('bapId').value;
             const data = bapCollect();
-            if (!data.supplier) { showToast('Nama supplier wajib diisi.', 'error'); return; }
+            if (!data.supplier) { showToast('Pilih supplier dari Master Supplier terlebih dahulu.', 'error'); return; }
             if (!data.bapNo) { showToast('No. Berita Acara wajib diisi.', 'error'); return; }
             const btn = document.getElementById('btnSaveBap');
             const oldHtml = btn.innerHTML;
