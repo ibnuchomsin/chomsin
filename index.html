@@ -1522,7 +1522,7 @@
                                 </div>
                             </div>
                         </div>
-                        <button type="button" id="rcvReportPieBtn" onclick="openRcvReportPie()" class="ml-auto px-3 py-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Lihat persentase kedatangan material per supplier"><i class="fas fa-chart-pie"></i> Chart Pie</button>
+                        <button type="button" id="rcvReportPieBtn" onclick="openRcvReportPie()" class="ml-auto px-3 py-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Lihat persentase total qty material per supplier"><i class="fas fa-chart-pie"></i> Chart Pie</button>
                         <div id="rcvReportExportWrap" class="relative">
                             <button type="button" id="rcvReportExportBtn" onclick="rcvReportExportToggle(event)" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Export report material receipt"><i class="fas fa-file-export"></i> Export <i class="fas fa-chevron-down text-[9px]"></i></button>
                             <div id="rcvReportExportMenu" class="hide absolute right-0 mt-1 w-36 bg-white border border-slate-200 rounded-xl shadow-xl z-30 overflow-hidden">
@@ -3055,12 +3055,12 @@
         </div>
     </div>
 
-    <!-- MODAL CHART PIE REPORT MATERIAL RECEIPT: persentase kedatangan per supplier -->
+    <!-- MODAL CHART PIE REPORT MATERIAL RECEIPT: persentase total qty per supplier -->
     <div id="rcvReportPieModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="if (event.target === this) closeRcvReportPie();">
         <div class="bg-white max-w-6xl w-full rounded-2xl overflow-hidden shadow-2xl modal-animate max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
             <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-start gap-3 bg-slate-50 shrink-0">
                 <div class="min-w-0">
-                    <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2"><i class="fas fa-chart-pie text-violet-600"></i> Persentase Kedatangan Material per Supplier</h3>
+                    <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2"><i class="fas fa-chart-pie text-violet-600"></i> Persentase Total Qty Material per Supplier</h3>
                     <p id="rcvReportPieSub" class="text-[10px] font-bold text-slate-500 mt-0.5 leading-snug"></p>
                 </div>
                 <button type="button" onclick="closeRcvReportPie()" class="text-slate-400 hover:text-red-500 transition-colors shrink-0" aria-label="Tutup"><i class="fas fa-times text-lg"></i></button>
@@ -3070,7 +3070,7 @@
                 <div id="rcvReportPieDetail" class="hide mb-3 px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-slate-700"></div>
                 <div id="rcvReportPieWrap" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
                     <div class="lg:col-span-7 relative w-full h-[250px] lg:h-[340px]">
-                        <canvas id="rcvReportPieCanvas" aria-label="Chart pie persentase kedatangan material per supplier" role="img"></canvas>
+                        <canvas id="rcvReportPieCanvas" aria-label="Chart pie porsi total qty material per supplier" role="img"></canvas>
                     </div>
                     <div id="rcvReportPieLegend" class="lg:col-span-5 max-h-[240px] lg:max-h-[340px] overflow-y-auto pr-1 space-y-1"></div>
                 </div>
@@ -9887,9 +9887,13 @@
                         const qtyText = petaUnit && petaUnit.size
                             ? [...petaUnit.entries()].map(([u, v]) => rcvFmtQty(v) + (u ? ' ' + u : '')).join(' + ')
                             : '';
-                        return { supplier: supplier, count: set.size, qtyText: qtyText };
+                        // Total qty numerik untuk porsi pie (data saat ini tanpa satuan campur).
+                        const qty = petaUnit && petaUnit.size
+                            ? [...petaUnit.values()].reduce((t, v) => t + v, 0)
+                            : 0;
+                        return { supplier: supplier, count: set.size, qty: qty, qtyText: qtyText };
                     })
-                    .sort((a, b) => b.count - a.count || a.supplier.localeCompare(b.supplier)),
+                    .sort((a, b) => b.qty - a.qty || b.count - a.count || a.supplier.localeCompare(b.supplier)),
                 jumlahHari: kedatanganHari.filter(s => s.size > 0).length
             };
         }
@@ -9967,7 +9971,7 @@
             body.innerHTML = html;
         }
 
-        /* ---------- Chart Pie Report Material Receipt: persentase kedatangan per supplier ---------- */
+        /* ---------- Chart Pie Report Material Receipt: persentase total qty per supplier ---------- */
         let rcvPieChart = null;
         const RCV_PIE_PALETTE = [
             '#f59e0b', '#3b82f6', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4',
@@ -10015,8 +10019,8 @@
                             <span class="w-3 h-3 rounded-full shrink-0 border border-white shadow-sm" style="background:${rcvPieState.colors[idx]}"></span>
                             <b class="uppercase text-slate-800 break-words">${escapeHTML(r.supplier)}</b>
                         </span>
-                        <span><span class="text-slate-500">Total Qty:</span> <b class="text-amber-700">${r.qtyText ? escapeHTML(r.qtyText) : '&mdash;'}</b></span>
-                        <span><span class="text-slate-500">Kedatangan:</span> <b class="text-slate-800">${rcvFmtQty(r.count)}x</b> <span class="text-slate-500">(${rcvPieState.pctOf(r.count)}%)</span></span>
+                        <span><span class="text-slate-500">Total Qty:</span> <b class="text-amber-700">${r.qtyText ? escapeHTML(r.qtyText) : '&mdash;'}</b> <span class="text-slate-500">(${rcvPieState.pctOf(r.qty)}% dari total qty)</span></span>
+                        <span><span class="text-slate-500">Kedatangan:</span> <b class="text-slate-800">${rcvFmtQty(r.count)}x</b></span>
                     </div>`;
                     detail.classList.remove('hide');
                 }
@@ -10042,6 +10046,7 @@
             rcvPieSelected = -1;
             rcvPieState = null;
             if (detail) { detail.classList.add('hide'); detail.innerHTML = ''; }
+            if (empty) empty.textContent = 'Belum ada kedatangan material pada periode ini.';
 
             const bagian = [data.title || 'Report Summary'];
             bagian.push(data.supplier ? `Filter supplier (${RCV_REPORT_FILTER.supplier ? RCV_REPORT_FILTER.supplier.size : 0} dipilih)` : 'Semua supplier');
@@ -10061,8 +10066,17 @@
             if (empty) empty.classList.add('hide');
             if (wrap) wrap.classList.remove('hide');
 
-            const total = rows.reduce((t, r) => t + r.count, 0);
-            const pctOf = n => total > 0 ? rcvFmtQty(Math.round((n / total) * 1000) / 10) : '0';
+            // Persentase pie = porsi Total Qty tiap supplier terhadap total qty.
+            const totalQty = rows.reduce((t, r) => t + r.qty, 0);
+            if (!(totalQty > 0)) {
+                if (empty) { empty.textContent = 'Belum ada Total Qty material yang valid pada periode ini.'; empty.classList.remove('hide'); }
+                if (wrap) wrap.classList.add('hide');
+                if (foot) foot.innerHTML = '';
+                if (legend) legend.innerHTML = '';
+                return;
+            }
+            const totalKedatangan = rows.reduce((t, r) => t + r.count, 0);
+            const pctOf = n => totalQty > 0 ? rcvFmtQty(Math.round((n / totalQty) * 1000) / 10) : '0';
             const colors = rcvPieColors(rows.length);
             rcvPieState = { rows: rows, colors: colors, pctOf: pctOf };
 
@@ -10071,18 +10085,18 @@
                     <span class="w-3 shrink-0"></span>
                     <span class="min-w-0 flex-1">Supplier</span>
                     <span class="shrink-0 w-[86px] text-right">Total Qty</span>
-                    <span class="shrink-0 w-10 text-right">%</span>
+                    <span class="shrink-0 w-12 text-right" title="Persentase porsi Total Qty">% Qty</span>
                     <span class="shrink-0 w-10 text-right">Kali</span>
                 </div>` + rows.map((r, i) => `
                 <div data-pie-idx="${i}" onclick="rcvPieSelect(${i})" title="Klik untuk lihat detail supplier" class="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-100">
                     <span class="w-3 h-3 rounded-full shrink-0 border border-white shadow-sm" style="background:${colors[i]}"></span>
                     <span class="min-w-0 flex-1 text-[11px] font-bold text-slate-700 uppercase leading-tight break-words">${escapeHTML(r.supplier)}</span>
                     <span class="shrink-0 w-[86px] text-right text-[10px] font-black text-amber-700 leading-tight break-words">${r.qtyText ? escapeHTML(r.qtyText) : '<span class="text-slate-300">&mdash;</span>'}</span>
-                    <span class="shrink-0 w-10 text-right text-[11px] font-black text-slate-800 tabular-nums">${pctOf(r.count)}%</span>
+                    <span class="shrink-0 w-12 text-right text-[11px] font-black text-slate-800 tabular-nums">${pctOf(r.qty)}%</span>
                     <span class="shrink-0 w-10 text-right text-[10px] font-semibold text-slate-400 tabular-nums">${rcvFmtQty(r.count)}x</span>
                 </div>`).join('');
-            if (foot) foot.innerHTML = `<span><i class="fas fa-truck-fast mr-1 text-violet-500"></i>Total <b class="text-slate-700">${rcvFmtQty(total)}</b> kedatangan dari <b class="text-slate-700">${rows.length}</b> supplier</span>
-                <span class="text-slate-400">Klik irisan pie untuk melihat qty supplier. Mengikuti filter supplier, material &amp; periode yang aktif.</span>`;
+            if (foot) foot.innerHTML = `<span><i class="fas fa-boxes-stacked mr-1 text-violet-500"></i>Total <b class="text-slate-700">${rcvFmtQty(totalQty)}</b> qty dari <b class="text-slate-700">${rows.length}</b> supplier &middot; <b class="text-slate-700">${rcvFmtQty(totalKedatangan)}</b> kedatangan</span>
+                <span class="text-slate-400">Persen = porsi Total Qty tiap supplier. Klik irisan pie untuk melihat detail.</span>`;
 
             setTimeout(() => {
                 const modal = document.getElementById('rcvReportPieModal');
@@ -10093,7 +10107,7 @@
                     data: {
                         labels: rows.map(r => r.supplier),
                         datasets: [{
-                            data: rows.map(r => r.count),
+                            data: rows.map(r => r.qty),
                             backgroundColor: colors,
                             hoverBackgroundColor: colors,
                             borderColor: '#ffffff',
@@ -10121,10 +10135,10 @@
                             tooltip: {
                                 callbacks: {
                                     label: ctx => {
-                                        const r = rows[ctx.dataIndex] || { count: 0 };
+                                        const r = rows[ctx.dataIndex] || { count: 0, qty: 0 };
                                         return [
-                                            ` ${rcvFmtQty(r.count)} kedatangan (${pctOf(r.count)}%)`,
-                                            ` Total qty: ${r.qtyText || '-'}`
+                                            ` Total qty: ${r.qtyText || '-'} (${pctOf(r.qty)}%)`,
+                                            ` ${rcvFmtQty(r.count)} kedatangan`
                                         ];
                                     }
                                 }
