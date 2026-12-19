@@ -58,6 +58,11 @@
         #rcvReportPieLegend [data-pie-idx]:hover,
         #rcvReportPieLegend [data-pie-idx].pie-hover { background: #fef3c7; }
         #rcvReportPieLegend [data-pie-idx].pie-active { background: #fef3c7; border-color: #f59e0b !important; box-shadow: 0 0 0 1px #fbbf24 inset; }
+        /* Chart pie Report Loading Order: sorotan baris legenda (hover irisan & irisan terpilih) */
+        #lrReportPieLegend [data-lr-pie-idx] { cursor: pointer; transition: background-color .15s, border-color .15s, box-shadow .15s; }
+        #lrReportPieLegend [data-lr-pie-idx]:hover,
+        #lrReportPieLegend [data-lr-pie-idx].pie-hover { background: #ccfbf1; }
+        #lrReportPieLegend [data-lr-pie-idx].pie-active { background: #ccfbf1; border-color: #14b8a6 !important; box-shadow: 0 0 0 1px #2dd4bf inset; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #eef3f8; }
         ::-webkit-scrollbar-thumb { background: #c2cfdd; border-radius: 4px; }
@@ -478,6 +483,10 @@
                         <a href="?tab=wh-loading-order" onclick="navigateTab(event, 'wh-loading-order')" id="nav-wh-loading-order" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
                             <i class="fas fa-clipboard-list text-xs w-4 text-center"></i>
                             <span>Loading Order</span>
+                        </a>
+                        <a href="?tab=wh-loading-report" onclick="navigateTab(event, 'wh-loading-report')" id="nav-wh-loading-report" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
+                            <i class="fas fa-chart-pie text-xs w-4 text-center"></i>
+                            <span>Report Loading Order</span>
                         </a>
                     </div>
                 </div>
@@ -2117,6 +2126,84 @@
             </div>
         </section>
 
+        <!-- ===== WAREHOUSE: Report Loading Order (matriks qty per curah & tanggal + pie chart) ===== -->
+        <section id="view-wh-loading-report" class="p-3 md:p-5 space-y-4 hide">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="lrReportSummary"></div>
+
+            <div id="lrReportCard" class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col gap-3">
+                <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <div class="bg-teal-50 p-2.5 rounded-xl text-teal-600 border border-teal-100 shrink-0"><i class="fas fa-chart-column"></i></div>
+                        <div class="min-w-0">
+                            <h2 class="text-sm font-extrabold text-slate-800 leading-tight">Report Loading Order</h2>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Matriks Qty Loading Order per Tanggal &amp; Curah &ndash; Pilih Rentang Tanggal &amp; Curah</p>
+                        </div>
+                    </div>
+                    <button type="button" id="lrReportFsBtn" onclick="toggleCardFullscreen('lrReportCard')" class="shrink-0 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition-all" title="Layar penuh" aria-label="Layar penuh"><i class="fas fa-expand" id="lrReportFsIcon" aria-hidden="true"></i></button>
+                </div>
+                <div class="flex w-full flex-wrap items-center gap-2">
+                    <div id="lrReportCurahWrap" class="relative min-w-0 flex-1 sm:w-auto sm:flex-none">
+                        <button type="button" id="lrReportCurahBtn" onclick="lrReportFilterToggle(event)" class="w-full min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-white focus:border-teal-500 outline-none flex items-center gap-2 sm:w-[240px]" title="Filter Curah (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
+                            <span id="lrReportCurahLabel" class="truncate flex-1">Semua Curah</span>
+                            <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
+                        </button>
+                        <div id="lrReportCurahPanel" class="hide absolute left-0 mt-1 w-[280px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden">
+                            <div class="p-2 border-b border-slate-100">
+                                <input type="text" id="lrReportCurahSearch" oninput="lrReportFilterSearch()" placeholder="Cari curah..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-teal-500">
+                            </div>
+                            <div id="lrReportCurahList" class="max-h-56 overflow-y-auto p-1"></div>
+                            <div class="flex items-center gap-2 border-t border-slate-100 p-2">
+                                <button type="button" onclick="lrReportFilterAll(true)" class="text-[10px] font-bold text-teal-700 hover:underline">Pilih semua</button>
+                                <button type="button" onclick="lrReportFilterAll(false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
+                                <button type="button" onclick="lrReportFilterClose()" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="lrReportPeriodWrap" class="relative shrink-0">
+                        <button type="button" id="lrReportPeriodBtn" onclick="lrReportPeriodToggle(event)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold hover:bg-white focus:border-teal-500 outline-none flex items-center gap-2" title="Pilih rentang tanggal (dd-mm-yyyy)">
+                            <i class="fas fa-calendar-days text-slate-400 text-[11px]"></i>
+                            <span id="lrReportPeriodLabel">Pilih tanggal</span>
+                            <i class="fas fa-chevron-down text-[9px] text-slate-400"></i>
+                        </button>
+                        <div id="lrReportPeriodPanel" class="hide absolute left-0 lg:left-auto lg:right-0 mt-1 w-[286px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-30 p-3 space-y-2.5">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Dari</label>
+                                    <input type="date" id="lrReportFrom" onchange="lrReportPeriodApply()" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-teal-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Sampai</label>
+                                    <input type="date" id="lrReportTo" onchange="lrReportPeriodApply()" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-teal-500">
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="lrReportPeriodPreset('today')" class="px-2 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-bold hover:bg-teal-100">Hari ini</button>
+                                <button type="button" onclick="lrReportPeriodPreset('month')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">Bulan ini</button>
+                                <button type="button" onclick="lrReportPeriodPreset('last')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">Bulan lalu</button>
+                                <button type="button" onclick="lrReportPeriodPreset('7')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">7 hari</button>
+                                <button type="button" onclick="lrReportPeriodPreset('all')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">Semua</button>
+                            </div>
+                            <button type="button" onclick="lrReportPeriodClose()" class="w-full py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold hover:bg-slate-900 transition-colors">Tutup</button>
+                        </div>
+                    </div>
+                    <button type="button" id="lrReportPieBtn" onclick="openLrReportPie()" class="ml-auto px-3 py-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Lihat persentase total qty per curah"><i class="fas fa-chart-pie"></i> Chart Pie</button>
+                    <div id="lrReportExportWrap" class="relative">
+                        <button type="button" id="lrReportExportBtn" onclick="lrReportExportToggle(event)" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Export report loading order"><i class="fas fa-file-export"></i> Export <i class="fas fa-chevron-down text-[9px]"></i></button>
+                        <div id="lrReportExportMenu" class="hide absolute right-0 mt-1 w-36 bg-white border border-slate-200 rounded-xl shadow-xl z-30 overflow-hidden">
+                            <button type="button" onclick="lrReportExportPick('xlsx')" class="w-full text-left px-3 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 transition-colors"><i class="fas fa-file-excel"></i> XLSX (.xlsx)</button>
+                            <button type="button" onclick="lrReportExportPick('csv')" class="w-full text-left px-3 py-2.5 text-xs font-bold text-blue-700 hover:bg-blue-50 flex items-center gap-2 transition-colors"><i class="fas fa-file-csv"></i> CSV (.csv)</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-[11px]">
+                        <thead id="lrReportHead"></thead>
+                        <tbody id="lrReportBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
         <section id="view-documents" class="p-4 md:p-8 space-y-6 hide">
             <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col gap-4">
                 <div class="flex flex-col lg:flex-row items-center justify-between gap-4 border-b border-slate-100 pb-4">
@@ -3250,7 +3337,34 @@
         </div>
     </div>
 
-    <!-- MODAL QC LAB (mirror QMS modalQcLab): satu form, 2 mode — Release Note (rn) & Hasil Analisa (ha) -->
+    <!-- MODAL CHART PIE REPORT LOADING ORDER: persentase total qty per curah -->
+    <div id="lrReportPieModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="if (event.target === this) closeLrReportPie();">
+        <div class="bg-white max-w-6xl w-full rounded-2xl overflow-hidden shadow-2xl modal-animate max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
+            <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-start gap-3 bg-slate-50 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2"><i class="fas fa-chart-pie text-violet-600"></i> Persentase Total Qty per Curah</h3>
+                    <p id="lrReportPieSub" class="text-[10px] font-bold text-slate-500 mt-0.5 leading-snug"></p>
+                </div>
+                <button type="button" onclick="closeLrReportPie()" class="text-slate-400 hover:text-red-500 transition-colors shrink-0" aria-label="Tutup"><i class="fas fa-times text-lg"></i></button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1">
+                <div id="lrReportPieEmpty" class="hide text-center text-xs text-slate-400 font-semibold py-10">Belum ada Loading Order pada periode ini.</div>
+                <div id="lrReportPieDetail" class="hide mb-3 px-3 py-2.5 rounded-xl bg-teal-50 border border-teal-200 text-[11px] font-semibold text-slate-700"></div>
+                <div id="lrReportPieWrap" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                    <div class="lg:col-span-7 relative w-full h-[250px] lg:h-[340px]">
+                        <canvas id="lrReportPieCanvas" aria-label="Chart pie porsi total qty per curah" role="img"></canvas>
+                    </div>
+                    <div id="lrReportPieLegend" class="lg:col-span-5 max-h-[240px] lg:max-h-[340px] overflow-y-auto pr-1 space-y-1"></div>
+                </div>
+                <div id="lrReportPieFoot" class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500"></div>
+            </div>
+            <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0">
+                <button type="button" onclick="closeLrReportPie()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL QC LAB (mirror QMS modalQcLab): satu form, 2 mode - Release Note (rn) & Hasil Analisa (ha) -->
     <div id="qcLabModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="checkLongOverlay(event)">
         <div class="bg-white max-w-4xl w-full rounded-2xl overflow-hidden shadow-2xl modal-animate max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
             <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
@@ -3721,6 +3835,7 @@
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhPrintdn" value="wh-printdn" class="w-3.5 h-3.5 rounded text-orange-600 focus:ring-orange-500"><span>Print DN</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhStockreport" value="wh-stockreport" class="w-3.5 h-3.5 rounded text-purple-600 focus:ring-purple-500"><span>Stock Report</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhLoadingOrder" value="wh-loading-order" class="w-3.5 h-3.5 rounded text-teal-600 focus:ring-teal-500"><span>Loading Order</span></label>
+                            <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhLoadingReport" value="wh-loading-report" class="w-3.5 h-3.5 rounded text-cyan-600 focus:ring-cyan-500"><span>Report Loading Order</span></label>
                             <p class="text-[9px] text-slate-400 italic">* Semua dicentang / kosong semua = seluruh sub-menu tampil.</p>
                         </div>
                         <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -5104,7 +5219,7 @@
         /* Kunci link "?tab=<modul>" (menu sidebar): hanya nama tab yang sah */
         function tabDariURL() {
             const t = (new URLSearchParams(location.search).get('tab') || '').trim();
-            const TAB_SAHSIH = ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-loading-order', 'documents', 'reports', 'users', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'];
+            const TAB_SAHSIH = ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-loading-order', 'wh-loading-report', 'documents', 'reports', 'users', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'];
             if (!TAB_SAHSIH.includes(t) || t === 'dashboard') return null;   // null = pakai default
             return t;
         }
@@ -5295,7 +5410,7 @@
             }
 
             APP_STATE.activeTab = tabId;
-            ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-loading-order', 'reports', 'documents', 'users', 'master', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].forEach(t => {
+            ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-loading-order', 'wh-loading-report', 'reports', 'documents', 'users', 'master', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].forEach(t => {
                 const el = document.getElementById(`view-${t}`);
                 if (el) el.classList.add('hide');
 
@@ -5322,7 +5437,7 @@
                 activeMobileNav.className = "flex flex-col items-center gap-1 text-[10px] font-semibold text-brand-400";
             }
 
-            const titles = { dashboard: 'Dashboard Analytics', tickets: 'Helpdesk & Tiket IT', assets: 'Pendataan Aset IT', gemba: 'Audit Gemba HSE (5R)', 'gemba-qc': 'Audit Gemba QC', 'qc-lab': 'QC Lab (Laboratory Analysis)', 'qc-patrol': 'QC Patrol (In-Process Inspection)', 'qc-outgoing': 'QC Outgoing (Pre-Delivery)', 'qc-receiving': 'QC Receiving (Incoming Material)', 'qc-rcv-board': 'Material Receipt', 'qc-gr-report': 'Report Material Receipt', 'qc-scan': 'Scan Barcode & QR', 'report-supplier': 'Report Supplier', 'emp-profile': 'Employee Profile', 'wh-transaksi': 'Warehouse — Transaksi', 'wh-ledger': 'Warehouse — Report Detail', 'wh-printdn': 'Warehouse - Print DN', 'wh-stockreport': 'Warehouse - Stock Report', 'wh-loading-order': 'Warehouse - Loading Order', reports: 'Pusat Laporan & Ekspor', documents: 'Arsip Dokumen', users: 'Manajemen User', 'master-produk': 'Master Data Produk', 'master-customer': 'Master Data Customer', 'master-supplier': 'Master Data Supplier', 'master-curah': 'Master Data Curah', 'master-material': 'Master Data Material' };
+            const titles = { dashboard: 'Dashboard Analytics', tickets: 'Helpdesk & Tiket IT', assets: 'Pendataan Aset IT', gemba: 'Audit Gemba HSE (5R)', 'gemba-qc': 'Audit Gemba QC', 'qc-lab': 'QC Lab (Laboratory Analysis)', 'qc-patrol': 'QC Patrol (In-Process Inspection)', 'qc-outgoing': 'QC Outgoing (Pre-Delivery)', 'qc-receiving': 'QC Receiving (Incoming Material)', 'qc-rcv-board': 'Material Receipt', 'qc-gr-report': 'Report Material Receipt', 'qc-scan': 'Scan Barcode & QR', 'report-supplier': 'Report Supplier', 'emp-profile': 'Employee Profile', 'wh-transaksi': 'Warehouse — Transaksi', 'wh-ledger': 'Warehouse — Report Detail', 'wh-printdn': 'Warehouse - Print DN', 'wh-stockreport': 'Warehouse - Stock Report', 'wh-loading-order': 'Warehouse - Loading Order', 'wh-loading-report': 'Warehouse - Report Loading Order', reports: 'Pusat Laporan & Ekspor', documents: 'Arsip Dokumen', users: 'Manajemen User', 'master-produk': 'Master Data Produk', 'master-customer': 'Master Data Customer', 'master-supplier': 'Master Data Supplier', 'master-curah': 'Master Data Curah', 'master-material': 'Master Data Material' };
             document.getElementById('headerTitle').textContent = titles[tabId] || 'Portal';
 
             // Sub-menu QC: auto-buka + sorot parent saat salah satu tab QC aktif
@@ -5375,6 +5490,7 @@
             if (tabId === 'wh-printdn') renderWhPrintDn();
             if (tabId === 'wh-stockreport') renderWhStockReport();
             if (tabId === 'wh-loading-order') renderLoadingOrders();
+            if (tabId === 'wh-loading-report') renderLoadingReport();
         }
 
         /* ===== DASHBOARD: filter periode bulan/tahun ===== */
@@ -7817,7 +7933,7 @@
         /* ===================== WAREHOUSE (mirror QMS: Transaksi / Ledger / Print DN) =====================
            Transaksi disimpan di tabel wh_transactions (sheet 'WhTx'), produk & customer dari Master Data.
            Stok = Qty Stok di Master Produk (saldo awal) + total Inbound - total Outbound. */
-        const WH_TABS = ['wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-loading-order'];
+        const WH_TABS = ['wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-loading-order', 'wh-loading-report'];
 
         // Izin 'warehouse' = saklar induk; tanpa sub-izin sama sekali -> semua sub-menu tampil
         function whChildAllowed(perms, tabId) {
@@ -7840,7 +7956,8 @@
             { tab: 'wh-ledger', icon: 'fa-file-invoice', label: 'Report Detail', color: 'bg-indigo-50 text-indigo-600' },
             { tab: 'wh-printdn', icon: 'fa-print', label: 'Print DN', color: 'bg-blue-50 text-blue-600' },
             { tab: 'wh-stockreport', icon: 'fa-chart-simple', label: 'Stock Report', color: 'bg-purple-50 text-purple-600' },
-            { tab: 'wh-loading-order', icon: 'fa-clipboard-list', label: 'Loading Order', color: 'bg-teal-50 text-teal-600' }
+            { tab: 'wh-loading-order', icon: 'fa-clipboard-list', label: 'Loading Order', color: 'bg-teal-50 text-teal-600' },
+            { tab: 'wh-loading-report', icon: 'fa-chart-pie', label: 'Report Loading Order', color: 'bg-cyan-50 text-cyan-600' }
         ];
 
         function openWhMobileMenu() {
@@ -11348,6 +11465,8 @@
             rcvReportResizeTimer = setTimeout(() => {
                 const view = document.getElementById('view-qc-gr-report');
                 if (view && !view.classList.contains('hide')) { rcvReportPeriodLabel(); renderRcvReport(); }
+                const viewLr = document.getElementById('view-wh-loading-report');
+                if (viewLr && !viewLr.classList.contains('hide')) { lrReportPeriodLabel(); renderLoadingReport(); }
             }, 200);
         });
 
@@ -11471,9 +11590,802 @@
             exportToCSV(`Report_Material_Receipt_${data.dari || 'semua'}${data.sampai && data.sampai !== data.dari ? '_sd_' + data.sampai : ''}.csv`, rows);
         }
 
+        /* ================= REPORT LOADING ORDER =================
+           Rekap Loading Order (WH_LOADING / tabel wh_loading_orders) dalam bentuk
+           MATRIKS: baris = Curah, kolom = tanggal dalam rentang terpilih.
+           Filter: rentang tanggal (maks. 92 hari terakhir dari rentang) dan
+           Curah (multi-pilih). Chart pie = persentase Total Qty per curah. */
+        const LR_REPORT_MAX_HARI = 92;
+        const LR_REPORT_FILTER = { curah: null };     // null = semua; Set = key curah dipilih
+        const LR_REPORT_OPTIONS = { curah: [] };      // [{ key, label }]
+
+        const lrFmtQty = n => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(Number.isFinite(Number(n)) ? Number(n) : 0);
+        function lrReportQtyNum(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; }
+        function lrReportIso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+        function lrUnitsText(petaUnit) {
+            if (!petaUnit || !petaUnit.size) return '';
+            return [...petaUnit.entries()]
+                .filter(([, v]) => v > 0)
+                .map(([u, v]) => lrFmtQty(v) + (u ? ' ' + u : ''))
+                .join(' + ');
+        }
+
+        /* Identitas curah: pakai kode Master Curah bila ada; fallback nama curah. */
+        function lrReportCurahInfo(r) {
+            const id = String((r && r.curahId) || '').trim().toUpperCase();
+            const nama = String((r && r.curahName) || '').trim();
+            let masterName = '';
+            if (id) {
+                const m = (Array.isArray(MCU_DATA) ? MCU_DATA : []).find(x => String(x.curahId || '').trim().toUpperCase() === id);
+                if (m && m.name) masterName = String(m.name).trim();
+            }
+            const label = id
+                ? `${id} \u2014 ${(masterName || nama || '(TANPA CURAH)').toUpperCase()}`
+                : (nama ? nama.toUpperCase() : '(TANPA CURAH)');
+            return { key: id ? `ID:${id}` : `NAME:${nama ? nama.toUpperCase() : '(TANPA CURAH)'}`, label: label, id: id };
+        }
+
+        function lrReportFilterEls() {
+            return {
+                wrap: document.getElementById('lrReportCurahWrap'),
+                panel: document.getElementById('lrReportCurahPanel'),
+                list: document.getElementById('lrReportCurahList'),
+                label: document.getElementById('lrReportCurahLabel'),
+                search: document.getElementById('lrReportCurahSearch'),
+                btn: document.getElementById('lrReportCurahBtn')
+            };
+        }
+
+        function lrReportFilterToggle(ev) {
+            if (ev) ev.stopPropagation();
+            const e = lrReportFilterEls();
+            if (!e.panel) return;
+            const buka = e.panel.classList.contains('hide');
+            const period = document.getElementById('lrReportPeriodPanel');
+            if (period) period.classList.add('hide');
+            const exportMenu = document.getElementById('lrReportExportMenu');
+            if (exportMenu) exportMenu.classList.add('hide');
+            e.panel.classList.toggle('hide', !buka);
+            if (e.btn) e.btn.setAttribute('aria-expanded', buka ? 'true' : 'false');
+            if (buka && e.search) {
+                e.search.value = '';
+                lrReportFilterSearch();
+            }
+        }
+
+        function lrReportFilterClose() {
+            const e = lrReportFilterEls();
+            if (e.panel) e.panel.classList.add('hide');
+            if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+        }
+
+        function lrReportFilterSearch() {
+            const e = lrReportFilterEls();
+            const term = String((e.search && e.search.value) || '').trim().toLowerCase();
+            if (!e.list) return;
+            e.list.querySelectorAll('label[data-opt]').forEach(lbl => {
+                const cocok = !term || String(lbl.dataset.opt || '').toLowerCase().includes(term);
+                lbl.classList.toggle('hide', !cocok);
+            });
+        }
+
+        function lrReportFilterUpdateLabel() {
+            const e = lrReportFilterEls();
+            if (!e.label) return;
+            const set = LR_REPORT_FILTER.curah;
+            let teks;
+            if (set === null) teks = 'Semua Curah';
+            else if (set.size === 0) teks = 'Tidak ada dipilih';
+            else if (set.size === 1) {
+                const key = [...set][0];
+                const opt = (LR_REPORT_OPTIONS.curah || []).find(o => o.key === key);
+                teks = opt ? opt.label : key;
+            } else teks = `${set.size} curah dipilih`;
+            e.label.textContent = teks;
+            e.label.title = teks;
+            e.label.classList.toggle('text-teal-700', set !== null);
+        }
+
+        function lrReportFilterAll(semua) {
+            LR_REPORT_FILTER.curah = semua ? null : new Set();
+            const e = lrReportFilterEls();
+            if (e.list) e.list.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = !!semua; });
+            lrReportFilterUpdateLabel();
+            renderLoadingReport();
+        }
+
+        function lrReportFilterChange(key, dicentang) {
+            const opsi = (LR_REPORT_OPTIONS.curah || []).map(o => o.key);
+            let set = LR_REPORT_FILTER.curah;
+            if (set === null) set = new Set(opsi);
+            if (dicentang) set.add(key); else set.delete(key);
+            if (opsi.length && set.size === opsi.length) set = null;   // semua dicentang = tanpa filter
+            LR_REPORT_FILTER.curah = set;
+            lrReportFilterUpdateLabel();
+            renderLoadingReport();
+        }
+
+        /* Daftar curah mengikuti rentang tanggal aktif, agar pilihan filter tidak
+           pernah menghasilkan laporan kosong. */
+        function lrReportFillCurahs() {
+            const list = document.getElementById('lrReportCurahList');
+            if (!list) return;
+            const posisi = new Set(lrReportRangeDays());
+            const peta = new Map();
+            (Array.isArray(WH_LOADING) ? WH_LOADING : []).forEach(r => {
+                const tanggal = String(r.date || '').trim().substring(0, 10);
+                if (!posisi.has(tanggal)) return;
+                const info = lrReportCurahInfo(r);
+                if (!peta.has(info.key)) peta.set(info.key, info);
+            });
+            const daftar = [...peta.values()].sort((a, b) => a.label.localeCompare(b.label, 'id'));
+            LR_REPORT_OPTIONS.curah = daftar;
+            const tanda = daftar.map(o => o.key + '|' + o.label).join('\n');
+            const berubah = list.dataset.tanda !== tanda;
+            if (berubah && LR_REPORT_FILTER.curah !== null) {
+                const valid = new Set([...LR_REPORT_FILTER.curah].filter(k => daftar.some(o => o.key === k)));
+                LR_REPORT_FILTER.curah = valid.size ? valid : null;
+            }
+            if (!berubah) { lrReportFilterUpdateLabel(); return; }
+            list.dataset.tanda = tanda;
+            const set = LR_REPORT_FILTER.curah;
+            list.innerHTML = daftar.length
+                ? daftar.map(o => {
+                    const checked = set === null || set.has(o.key);
+                    return `<label data-opt="${escapeHTML(o.label)}" class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-teal-50 cursor-pointer">
+                        <input type="checkbox" value="${escapeHTML(o.key)}" ${checked ? 'checked' : ''} onchange="lrReportFilterChange(this.value, this.checked)" class="w-3.5 h-3.5 accent-teal-600 shrink-0">
+                        <span class="text-[11px] font-semibold text-slate-700 truncate" title="${escapeHTML(o.label)}">${escapeHTML(o.label)}</span>
+                    </label>`;
+                }).join('')
+                : '<div class="px-2 py-3 text-[11px] text-slate-400 font-semibold text-center">Tidak ada curah pada rentang tanggal ini.</div>';
+            lrReportFilterUpdateLabel();
+        }
+
+        function lrReportPeriodLabel() {
+            const dari = document.getElementById('lrReportFrom');
+            const sampai = document.getElementById('lrReportTo');
+            const label = document.getElementById('lrReportPeriodLabel');
+            if (!dari || !sampai || !label) return;
+            if (!dari.value || !sampai.value) { label.textContent = 'Pilih tanggal'; return; }
+            const pendek = window.innerWidth < 640;
+            const fmt = v => {
+                const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                if (!m) return v;
+                return pendek ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : `${m[3]}-${m[2]}-${m[1]}`;
+            };
+            label.textContent = dari.value === sampai.value
+                ? fmt(dari.value)
+                : `${fmt(dari.value)} s.d. ${fmt(sampai.value)}`;
+        }
+
+        function lrReportPeriodInit() {
+            const dari = document.getElementById('lrReportFrom');
+            const sampai = document.getElementById('lrReportTo');
+            if (!dari || !sampai || dari.dataset.siap === '1') return;
+            const hariIni = qcToday();
+            dari.max = hariIni;
+            sampai.max = hariIni;
+            dari.value = hariIni.substring(0, 8) + '01';
+            sampai.value = hariIni;
+            dari.dataset.siap = '1';
+            lrReportPeriodLabel();
+        }
+
+        function lrReportPeriodToggle(ev) {
+            if (ev) ev.stopPropagation();
+            const panel = document.getElementById('lrReportPeriodPanel');
+            if (!panel) return;
+            const buka = panel.classList.contains('hide');
+            if (buka) {
+                lrReportFilterClose();
+                const menu = document.getElementById('lrReportExportMenu');
+                if (menu) menu.classList.add('hide');
+            }
+            panel.classList.toggle('hide');
+        }
+
+        function lrReportPeriodClose() {
+            const panel = document.getElementById('lrReportPeriodPanel');
+            if (panel) panel.classList.add('hide');
+        }
+
+        function lrReportPeriodPreset(kind) {
+            const dari = document.getElementById('lrReportFrom');
+            const sampai = document.getElementById('lrReportTo');
+            if (!dari || !sampai) return;
+            const hariIni = qcToday();
+            const kini = new Date(hariIni + 'T00:00:00');
+            if (kind === 'today') {
+                dari.value = hariIni;
+                sampai.value = hariIni;
+            } else if (kind === 'month') {
+                dari.value = hariIni.substring(0, 8) + '01';
+                sampai.value = hariIni;
+            } else if (kind === 'last') {
+                dari.value = lrReportIso(new Date(kini.getFullYear(), kini.getMonth() - 1, 1));
+                sampai.value = lrReportIso(new Date(kini.getFullYear(), kini.getMonth(), 0));
+            } else if (kind === '7') {
+                const mundur = new Date(kini.getTime());
+                mundur.setDate(mundur.getDate() - 6);
+                dari.value = lrReportIso(mundur);
+                sampai.value = hariIni;
+            } else if (kind === 'all') {
+                const daftar = (Array.isArray(WH_LOADING) ? WH_LOADING : [])
+                    .map(r => String(r.date || '').trim().substring(0, 10))
+                    .filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t) && t <= hariIni)
+                    .sort();
+                dari.value = daftar.length ? daftar[0] : hariIni;
+                sampai.value = daftar.length ? daftar[daftar.length - 1] : hariIni;
+            }
+            lrReportPeriodApply(true);
+        }
+
+        function lrReportPeriodApply(tutup) {
+            const dari = document.getElementById('lrReportFrom');
+            const sampai = document.getElementById('lrReportTo');
+            if (dari && sampai) {
+                const hariIni = qcToday();
+                if (!dari.value) dari.value = hariIni.substring(0, 8) + '01';
+                if (!sampai.value) sampai.value = hariIni;
+                if (dari.value > sampai.value) {
+                    const tukar = dari.value;
+                    dari.value = sampai.value;
+                    sampai.value = tukar;
+                }
+                if (sampai.value > hariIni) sampai.value = hariIni;
+                if (dari.value > sampai.value) dari.value = sampai.value;
+                // Rentang > 92 hari: geser tanggal awal agar 92 hari terakhir tetap tampil.
+                const dA = new Date(dari.value + 'T00:00:00');
+                const dZ = new Date(sampai.value + 'T00:00:00');
+                if ((dZ - dA) / 86400000 > LR_REPORT_MAX_HARI - 1) {
+                    const min = new Date(dZ.getTime());
+                    min.setDate(min.getDate() - (LR_REPORT_MAX_HARI - 1));
+                    dari.value = lrReportIso(min);
+                }
+                lrReportPeriodLabel();
+            }
+            renderLoadingReport();
+            if (tutup) lrReportPeriodClose();
+        }
+
+        /* Daftar kolom tanggal dari rentang terpilih (maks. 92 hari, ambil yang terbaru). */
+        function lrReportRangeDays() {
+            const dari = document.getElementById('lrReportFrom');
+            const sampai = document.getElementById('lrReportTo');
+            const hariIni = qcToday();
+            let awal = (dari && dari.value) || (hariIni.substring(0, 8) + '01');
+            let akhir = (sampai && sampai.value) || hariIni;
+            if (awal > akhir) { const tukar = awal; awal = akhir; akhir = tukar; }
+            if (akhir > hariIni) akhir = hariIni;
+            const dAkhir = new Date(akhir + 'T00:00:00');
+            const dAwal = new Date(awal + 'T00:00:00');
+            const dMin = new Date(dAkhir.getTime());
+            dMin.setDate(dMin.getDate() - (LR_REPORT_MAX_HARI - 1));
+            const mulai = dAwal < dMin ? dMin : dAwal;
+            const daftar = [];
+            const jalan = new Date(mulai.getTime());
+            while (jalan <= dAkhir) {
+                daftar.push(lrReportIso(jalan));
+                jalan.setDate(jalan.getDate() + 1);
+            }
+            return daftar;
+        }
+
+        /* Matriks: baris = curah, kolom = tanggal; sel = total qty per satuan. */
+        function lrReportBuild() {
+            const curahFilter = LR_REPORT_FILTER.curah;
+            const kolom = lrReportRangeDays();
+            const posisi = new Map(kolom.map((iso, i) => [iso, i]));
+            const satuBulan = new Set(kolom.map(iso => iso.substring(0, 7))).size <= 1;
+            const labelHari = iso => satuBulan
+                ? String(parseInt(iso.substring(8, 10), 10))
+                : `${iso.substring(8, 10)}/${iso.substring(5, 7)}`;
+            const peta = new Map();
+            const orderPerHari = kolom.map(() => new Set());
+            const orderTotal = new Set();
+            const batchSet = new Set();
+            let recSeq = 0;
+
+            (Array.isArray(WH_LOADING) ? WH_LOADING : []).forEach(r => {
+                const tanggal = String(r.date || '').trim().substring(0, 10);
+                if (!posisi.has(tanggal)) return;
+                const info = lrReportCurahInfo(r);
+                if (curahFilter !== null && !curahFilter.has(info.key)) return;
+                const idx = posisi.get(tanggal);
+                if (!peta.has(info.key)) peta.set(info.key, { key: info.key, label: info.label, perHari: new Array(kolom.length).fill(null) });
+                const baris = peta.get(info.key);
+                let sel = baris.perHari[idx];
+                if (!sel) sel = baris.perHari[idx] = { units: new Map(), qty: 0, orders: 0 };
+                const qn = lrReportQtyNum(r.qty);
+                const unit = String(r.qtyUnit || '').trim().toUpperCase();
+                if (qn > 0) {
+                    sel.units.set(unit, (sel.units.get(unit) || 0) + qn);
+                    sel.qty += qn;
+                }
+                sel.orders += 1;
+                recSeq += 1;
+                const kunciOrder = r.id ? `ID:${r.id}` : `SEQ:${recSeq}`;
+                orderPerHari[idx].add(kunciOrder);
+                orderTotal.add(kunciOrder);
+                const batch = String(r.batchNo || '').trim().toUpperCase();
+                if (batch) batchSet.add(batch);
+            });
+
+            const groups = [...peta.values()].map(g => {
+                const totalUnits = new Map();
+                let totalQty = 0;
+                let orders = 0;
+                g.perHari.forEach(c => {
+                    if (!c) return;
+                    c.units.forEach((v, u) => totalUnits.set(u, (totalUnits.get(u) || 0) + v));
+                    totalQty += c.qty;
+                    orders += c.orders;
+                });
+                return {
+                    key: g.key,
+                    label: g.label,
+                    perHari: g.perHari,
+                    totalUnits: totalUnits,
+                    totalQty: totalQty,
+                    orders: orders,
+                    totalText: lrUnitsText(totalUnits)
+                };
+            }).sort((a, b) => a.label.localeCompare(b.label, 'id'));
+            groups.forEach((g, i) => { g.no = i + 1; });
+
+            const totalUnits = new Map();
+            groups.forEach(g => g.totalUnits.forEach((v, u) => totalUnits.set(u, (totalUnits.get(u) || 0) + v)));
+            const byCurah = groups.map(g => ({
+                curah: g.label,
+                key: g.key,
+                qty: g.totalQty,
+                qtyText: g.totalText,
+                orders: g.orders
+            })).sort((a, b) => b.qty - a.qty || b.orders - a.orders || a.curah.localeCompare(b.curah, 'id'));
+
+            const filterLabel = curahFilter === null
+                ? ''
+                : [...curahFilter].map(k => {
+                    const opt = LR_REPORT_OPTIONS.curah.find(o => o.key === k);
+                    return opt ? opt.label : k;
+                }).join(', ');
+
+            return {
+                dari: kolom.length ? kolom[0] : '',
+                sampai: kolom.length ? kolom[kolom.length - 1] : '',
+                curah: filterLabel,
+                kolom: kolom,
+                kolomLabel: kolom.map(labelHari),
+                title: kolom.length === 0
+                    ? 'Report Summary Loading Order (belum ada tanggal)'
+                    : (kolom.length === 1
+                        ? `Report Summary Loading Order ${rcvFmtTanggal(kolom[0])}`
+                        : `Report Summary Loading Order ${rcvFmtTanggal(kolom[0])} s.d. ${rcvFmtTanggal(kolom[kolom.length - 1])}`),
+                groups: groups,
+                perHari: orderPerHari.map(s => s.size),
+                totalUnits: totalUnits,
+                totalText: lrUnitsText(totalUnits),
+                totalOrders: orderTotal.size,
+                totalCurah: groups.length,
+                totalBatch: batchSet.size,
+                byCurah: byCurah,
+                jumlahHari: orderPerHari.filter(s => s.size > 0).length
+            };
+        }
+
+        function renderLoadingReportSummary(data) {
+            const el = document.getElementById('lrReportSummary');
+            if (!el) return;
+            const card = (icon, color, label, value, sub) => `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${color}"><i class="fas ${icon}"></i></div>
+                    <div class="min-w-0">
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">${label}</div>
+                        <div class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight break-words">${value}</div>
+                        ${sub ? `<div class="text-[9px] font-semibold text-slate-400 truncate" title="${escapeHTML(sub)}">${escapeHTML(sub)}</div>` : ''}
+                    </div>
+                </div>`;
+            el.innerHTML =
+                card('fa-clipboard-list', 'bg-teal-50 text-teal-600', 'Total Order', whFmt(data.totalOrders || 0), `${data.jumlahHari || 0} hari ada order`) +
+                card('fa-droplet', 'bg-cyan-50 text-cyan-600', 'Total Qty', escapeHTML(data.totalText || '0'), data.totalCurah ? `${data.totalCurah} curah` : 'Belum ada qty') +
+                card('fa-layer-group', 'bg-emerald-50 text-emerald-600', 'Jumlah Curah', whFmt(data.totalCurah || 0), LR_REPORT_FILTER.curah === null ? 'Semua curah' : `${LR_REPORT_FILTER.curah.size} curah dipilih`) +
+                card('fa-barcode', 'bg-indigo-50 text-indigo-600', 'Jumlah Batch', whFmt(data.totalBatch || 0), `${data.dari ? rcvFmtTanggal(data.dari) : '-'} s.d. ${data.sampai ? rcvFmtTanggal(data.sampai) : '-'}`);
+        }
+
+        function lrCurahLabelHtml(g) {
+            const label = String(g.label || '').trim();
+            if (String(g.key || '').startsWith('ID:') && label.includes(' \u2014 ')) {
+                const idx = label.indexOf(' \u2014 ');
+                const id = label.slice(0, idx);
+                const name = label.slice(idx + 3);
+                return `<div class="font-mono text-[10px] font-black text-teal-700">${escapeHTML(id)}</div><div class="text-[10px] font-bold text-slate-700">${escapeHTML(name)}</div>`;
+            }
+            return escapeHTML(label || '-');
+        }
+
+        function lrReportCellHtml(cell) {
+            if (!cell) return '<td class="border border-slate-200 px-1 py-1.5"></td>';
+            const units = cell.units ? [...cell.units.entries()].filter(([, v]) => v > 0) : [];
+            if (!units.length) return '<td class="border border-slate-200 px-1 py-1.5 text-center align-middle bg-teal-50/60 text-slate-300">&mdash;</td>';
+            return `<td class="border border-slate-200 px-1 py-1.5 text-center align-middle bg-teal-50/60">` +
+                units.map(([u, v]) => `<div class="text-[11px] font-bold text-slate-700 leading-tight">${escapeHTML(lrFmtQty(v))}</div>${u ? `<div class="text-[8px] font-semibold text-slate-400 leading-none">${escapeHTML(u)}</div>` : ''}`).join('') +
+                '</td>';
+        }
+
+        function renderLoadingReport() {
+            const head = document.getElementById('lrReportHead');
+            const body = document.getElementById('lrReportBody');
+            if (!head || !body) return;
+            lrReportPeriodInit();
+            lrReportFillCurahs();
+            const data = lrReportBuild();
+            renderLoadingReportSummary(data);
+
+            // Kolom No/Curah di kiri dibuat menempel (sticky) saat tabel digeser
+            // ke kanan untuk melihat tanggal-tanggal berikutnya.
+            const rapat = window.innerWidth < 640;
+            const wNo = rapat ? 32 : 44;
+            const wCurah = rapat ? 140 : 210;
+            const wHari = rapat ? 36 : 42;
+            const wTotal = rapat ? 82 : 104;
+            const kiriNo = `position:sticky;left:0;z-index:3;min-width:${wNo}px;width:${wNo}px;`;
+            const kiriCurah = `position:sticky;left:${wNo}px;z-index:3;min-width:${wCurah}px;width:${wCurah}px;`;
+            const latarKepala = 'background:#99f6e4;';
+            const latarIsi = 'background:#ffffff;';
+            const thKepala = `border border-slate-300 px-2 py-2 text-[${rapat ? 10 : 11}px] font-black uppercase tracking-wide text-slate-800`;
+
+            head.innerHTML = `<tr>
+                    <th colspan="${data.kolomLabel.length + 3}" class="border border-slate-300 bg-white px-2 py-2 text-left text-xs font-black uppercase tracking-wide text-slate-800">${escapeHTML(data.title)}</th>
+                </tr>
+                <tr>
+                    <th class="${thKepala} text-center" style="${kiriNo}${latarKepala}">No</th>
+                    <th class="${thKepala} text-left" style="${kiriCurah}${latarKepala}">Curah</th>
+                    ${data.kolomLabel.map(h => `<th class="border border-slate-300 px-0.5 py-2 text-center text-[11px] font-black text-slate-800" style="min-width:${wHari}px;width:${wHari}px;${latarKepala}">${h}</th>`).join('')}
+                    <th class="border border-slate-300 px-2 py-2 text-center text-[11px] font-black uppercase text-slate-800" style="min-width:${wTotal}px;width:${wTotal}px;${latarKepala}">Total</th>
+                </tr>`;
+
+            if (!data.groups.length) {
+                body.innerHTML = `<tr><td colspan="${data.kolomLabel.length + 3}" class="text-center text-xs text-slate-400 font-semibold py-10">Belum ada Loading Order pada periode/filter ini.</td></tr>`;
+                return;
+            }
+
+            let html = '';
+            data.groups.forEach(g => {
+                html += '<tr class="hover:bg-teal-50/40">';
+                html += `<td class="border border-slate-200 px-1 py-1.5 text-center align-middle text-[11px] font-bold text-slate-700" style="${kiriNo}${latarIsi}">${g.no}</td>`;
+                html += `<td class="border border-slate-200 px-2 py-1.5 align-middle text-[11px] font-bold text-slate-800 uppercase leading-tight" style="${kiriCurah}${latarIsi}">${lrCurahLabelHtml(g)}</td>`;
+                g.perHari.forEach(cell => { html += lrReportCellHtml(cell); });
+                html += `<td class="border border-slate-200 px-2 py-1.5 text-center align-middle text-[11px] font-black text-teal-700 whitespace-nowrap">${g.totalText ? escapeHTML(g.totalText) : '<span class="text-slate-300">&mdash;</span>'}</td>`;
+                html += '</tr>';
+            });
+
+            // Baris bawah: jumlah order per tanggal + grand total qty.
+            html += `<tr class="bg-teal-100">
+                        <td colspan="2" class="border border-slate-300 px-2 py-2 text-right text-[10px] font-black uppercase tracking-wide text-teal-900" style="position:sticky;left:0;z-index:3;background:#99f6e4;">Jumlah Order</td>
+                        ${data.perHari.map(n => `<td class="border border-slate-300 px-1 py-2 text-center text-[11px] font-bold text-slate-700">${n || ''}</td>`).join('')}
+                        <td class="border border-slate-300 px-1 py-2 text-center text-[9px] font-black text-teal-900 leading-tight">${data.totalText ? escapeHTML(data.totalText) : '&mdash;'}</td>
+                    </tr>`;
+            body.innerHTML = html;
+        }
+
+        /* ---------- Chart Pie Report Loading Order: persentase total qty per curah ---------- */
+        let lrPieChart = null;
+        let lrPieState = null;       // { rows, colors, pctOf }
+        let lrPieSelected = -1;
+
+        function closeLrReportPie() {
+            closeModal('lrReportPieModal');
+            if (lrPieChart) { lrPieChart.destroy(); lrPieChart = null; }
+            lrPieState = null;
+            lrPieSelected = -1;
+        }
+
+        /* Klik irisan pie / baris legenda: tampilkan detail curah + total qty. */
+        function lrPieSelect(i) {
+            if (!lrPieState || !lrPieState.rows[i]) return;
+            const rows = lrPieState.rows;
+            lrPieSelected = (lrPieSelected === i) ? -1 : i;
+            const idx = lrPieSelected;
+            document.querySelectorAll('#lrReportPieLegend [data-lr-pie-idx]').forEach(el => {
+                el.classList.toggle('pie-active', Number(el.dataset.lrPieIdx) === idx);
+            });
+            const detail = document.getElementById('lrReportPieDetail');
+            if (detail) {
+                if (idx < 0) {
+                    detail.classList.add('hide');
+                    detail.innerHTML = '';
+                } else {
+                    const r = rows[idx];
+                    detail.innerHTML = `<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                        <span class="inline-flex items-center gap-1.5 min-w-0">
+                            <span class="w-3 h-3 rounded-full shrink-0 border border-white shadow-sm" style="background:${lrPieState.colors[idx]}"></span>
+                            <b class="uppercase text-slate-800 break-words">${escapeHTML(r.curah)}</b>
+                        </span>
+                        <span><span class="text-slate-500">Total Qty:</span> <b class="text-teal-700">${r.qtyText ? escapeHTML(r.qtyText) : '&mdash;'}</b> <span class="text-slate-500">(${lrPieState.pctOf(r.qty)}% dari total qty)</span></span>
+                        <span><span class="text-slate-500">Jumlah Order:</span> <b class="text-slate-800">${lrFmtQty(r.orders)}x</b></span>
+                    </div>`;
+                    detail.classList.remove('hide');
+                }
+            }
+            if (lrPieChart) {
+                lrPieChart.data.datasets[0].offset = rows.map((_, k) => (k === idx ? 10 : 0));
+                lrPieChart.update();
+            }
+        }
+
+        function openLrReportPie() {
+            if (typeof Chart === 'undefined') { showToast('Module chart belum dimuat.', 'error'); return; }
+            lrReportPeriodInit();
+            lrReportFillCurahs();
+            const data = lrReportBuild();
+            const rows = data.byCurah || [];
+            const sub = document.getElementById('lrReportPieSub');
+            const empty = document.getElementById('lrReportPieEmpty');
+            const wrap = document.getElementById('lrReportPieWrap');
+            const legend = document.getElementById('lrReportPieLegend');
+            const foot = document.getElementById('lrReportPieFoot');
+            const detail = document.getElementById('lrReportPieDetail');
+            const canvas = document.getElementById('lrReportPieCanvas');
+
+            lrPieSelected = -1;
+            lrPieState = null;
+            if (detail) { detail.classList.add('hide'); detail.innerHTML = ''; }
+            if (empty) empty.textContent = 'Belum ada Loading Order pada periode ini.';
+
+            const bagian = [data.title || 'Report Summary'];
+            bagian.push(LR_REPORT_FILTER.curah === null ? 'Semua curah' : `Filter curah (${LR_REPORT_FILTER.curah.size} dipilih)`);
+            if (sub) sub.textContent = bagian.join(' \u2022 ');
+
+            if (lrPieChart) { lrPieChart.destroy(); lrPieChart = null; }
+            openModal('lrReportPieModal');
+
+            if (!rows.length) {
+                if (empty) empty.classList.remove('hide');
+                if (wrap) wrap.classList.add('hide');
+                if (foot) foot.innerHTML = '';
+                if (legend) legend.innerHTML = '';
+                return;
+            }
+            if (empty) empty.classList.add('hide');
+            if (wrap) wrap.classList.remove('hide');
+
+            // Persentase pie = porsi Total Qty tiap curah terhadap total qty.
+            const totalQty = rows.reduce((t, r) => t + r.qty, 0);
+            if (!(totalQty > 0)) {
+                if (empty) { empty.textContent = 'Belum ada Total Qty yang valid pada periode ini.'; empty.classList.remove('hide'); }
+                if (wrap) wrap.classList.add('hide');
+                if (foot) foot.innerHTML = '';
+                if (legend) legend.innerHTML = '';
+                return;
+            }
+            const totalOrders = rows.reduce((t, r) => t + (r.orders || 0), 0);
+            const pctOf = n => totalQty > 0 ? lrFmtQty(Math.round((n / totalQty) * 1000) / 10) : '0';
+            const colors = rcvPieColors(rows.length);
+            const pieState = { rows: rows, colors: colors, pctOf: pctOf };
+            lrPieState = pieState;
+
+            if (legend) legend.innerHTML = `
+                <div class="flex items-center gap-2 px-2 pb-1 text-[9px] font-black uppercase tracking-wide text-slate-400">
+                    <span class="w-3 shrink-0"></span>
+                    <span class="min-w-0 flex-1">Curah</span>
+                    <span class="shrink-0 w-[86px] text-right">Total Qty</span>
+                    <span class="shrink-0 w-12 text-right" title="Persentase porsi Total Qty">% Qty</span>
+                    <span class="shrink-0 w-10 text-right">Order</span>
+                </div>` + rows.map((r, i) => `
+                <div data-lr-pie-idx="${i}" onclick="lrPieSelect(${i})" title="Klik untuk lihat detail curah" class="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-100">
+                    <span class="w-3 h-3 rounded-full shrink-0 border border-white shadow-sm" style="background:${colors[i]}"></span>
+                    <span class="min-w-0 flex-1 text-[11px] font-bold text-slate-700 uppercase leading-tight break-words">${escapeHTML(r.curah)}</span>
+                    <span class="shrink-0 w-[86px] text-right text-[10px] font-black text-teal-700 leading-tight break-words">${r.qtyText ? escapeHTML(r.qtyText) : '<span class="text-slate-300">&mdash;</span>'}</span>
+                    <span class="shrink-0 w-12 text-right text-[11px] font-black text-slate-800 tabular-nums">${pctOf(r.qty)}%</span>
+                    <span class="shrink-0 w-10 text-right text-[10px] font-semibold text-slate-400 tabular-nums">${lrFmtQty(r.orders)}x</span>
+                </div>`).join('');
+            if (foot) foot.innerHTML = `<span><i class="fas fa-droplet mr-1 text-teal-500"></i>Total <b class="text-slate-700">${data.totalText ? escapeHTML(data.totalText) : escapeHTML(lrFmtQty(totalQty))}</b> qty dari <b class="text-slate-700">${rows.length}</b> curah &middot; <b class="text-slate-700">${lrFmtQty(totalOrders)}</b> order</span>
+                <span class="text-slate-400">Persen = porsi Total Qty tiap curah. Klik irisan pie untuk melihat detail.</span>`;
+
+            setTimeout(() => {
+                const modal = document.getElementById('lrReportPieModal');
+                if (lrPieState !== pieState || !canvas || !modal || modal.classList.contains('hide') || modal.classList.contains('opacity-0')) return;
+                if (lrPieChart) { lrPieChart.destroy(); lrPieChart = null; }
+                lrPieChart = new Chart(canvas.getContext('2d'), {
+                    type: 'pie',
+                    data: {
+                        labels: rows.map(r => r.curah),
+                        datasets: [{
+                            data: rows.map(r => r.qty),
+                            backgroundColor: colors,
+                            hoverBackgroundColor: colors,
+                            borderColor: '#ffffff',
+                            borderWidth: 2,
+                            hoverOffset: 8,
+                            offset: rows.map(() => 0)
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: 6 },
+                        onClick: (evt, elements) => {
+                            if (elements && elements.length) lrPieSelect(elements[0].index);
+                            else if (lrPieSelected >= 0) lrPieSelect(lrPieSelected);
+                        },
+                        onHover: (evt, elements) => {
+                            const idx = elements && elements.length ? elements[0].index : -1;
+                            document.querySelectorAll('#lrReportPieLegend [data-lr-pie-idx]').forEach(el => {
+                                el.classList.toggle('pie-hover', Number(el.dataset.lrPieIdx) === idx);
+                            });
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx => {
+                                        const r = rows[ctx.dataIndex] || { orders: 0, qty: 0 };
+                                        return [
+                                            ` Total qty: ${r.qtyText || '-'} (${pctOf(r.qty)}%)`,
+                                            ` ${lrFmtQty(r.orders)} order`
+                                        ];
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }, 40);
+        }
+
+        function lrReportExportToggle(ev) {
+            if (ev) ev.stopPropagation();
+            const menu = document.getElementById('lrReportExportMenu');
+            if (!menu) return;
+            const buka = menu.classList.contains('hide');
+            if (buka) {
+                lrReportFilterClose();
+                const panel = document.getElementById('lrReportPeriodPanel');
+                if (panel) panel.classList.add('hide');
+            }
+            menu.classList.toggle('hide');
+        }
+
+        function lrReportExportPick(kind) {
+            const menu = document.getElementById('lrReportExportMenu');
+            if (menu) menu.classList.add('hide');
+            if (kind === 'csv') exportLrReportCSV(); else exportLrReportExcel();
+        }
+
+        function lrReportCellPlain(cell) {
+            if (!cell || !cell.units || !cell.units.size) return '';
+            return lrUnitsText(cell.units);
+        }
+
+        async function exportLrReportExcel() {
+            if (typeof ExcelJS === 'undefined') return showToast('Module Excel belum dimuat', 'error');
+            lrReportPeriodInit();
+            lrReportFillCurahs();
+            const data = lrReportBuild();
+            if (!data.groups.length) return showToast('Tidak ada data Loading Order pada periode ini.', 'error');
+            showToast('Menyiapkan Excel report loading order...', 'info');
+            try {
+                const wb = new ExcelJS.Workbook();
+                const ws = wb.addWorksheet(String(`LO ${data.dari ? rcvFmtTanggal(data.dari) : 'semua'}${data.sampai && data.sampai !== data.dari ? ' s.d. ' + rcvFmtTanggal(data.sampai) : ''}`).substring(0, 31));
+                const jumlahKolom = data.kolomLabel.length + 3;   // NO | CURAH | tanggal... | TOTAL
+                const tepi = { style: 'thin', color: { argb: 'FF94A3B8' } };
+                const garis = { top: tepi, left: tepi, bottom: tepi, right: tepi };
+                const kolomTanggal = col => col >= 3 && col <= data.kolomLabel.length + 2;
+                const kolomTotal = data.kolomLabel.length + 3;
+
+                ws.columns = [
+                    { width: 6 }, { width: 38 },
+                    ...data.kolomLabel.map(() => ({ width: 8 })),
+                    { width: 18 }
+                ];
+
+                // Baris judul
+                const judul = ws.addRow([data.title]);
+                ws.mergeCells(judul.number, 1, judul.number, jumlahKolom);
+                judul.font = { bold: true, size: 12 };
+                judul.height = 20;
+                judul.getCell(1).alignment = { horizontal: 'left', vertical: 'middle' };
+
+                // Baris kepala: NO | CURAH | tanggal... | TOTAL
+                const kepala = ws.addRow(['NO', 'CURAH', ...data.kolomLabel, 'TOTAL']);
+                kepala.height = 18;
+                kepala.eachCell(cell => {
+                    cell.font = { bold: true };
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF99F6E4' } };
+                    cell.border = garis;
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                });
+
+                // Isi: baris = curah, kolom = tanggal
+                data.groups.forEach(g => {
+                    const nilai = g.perHari.map(c => {
+                        if (!c) return null;
+                        const units = [...c.units.entries()].filter(([, v]) => v > 0);
+                        if (!units.length) return null;
+                        if (units.length === 1) return units[0][1];   // angka murni agar bisa dihitung di Excel
+                        return units.map(([u, v]) => lrFmtQty(v) + (u ? ' ' + u : '')).join(' + ');
+                    });
+                    const baris = ws.addRow([g.no, g.label, ...nilai, g.totalText || '']);
+                    for (let col = 1; col <= jumlahKolom; col += 1) {
+                        const cell = baris.getCell(col);
+                        cell.border = garis;
+                        if (kolomTanggal(col)) {
+                            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                            if (typeof cell.value === 'number') cell.numFmt = '#,##0.###';
+                        } else if (col === kolomTotal) {
+                            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                            cell.font = { bold: true, color: { argb: 'FF0F766E' } };
+                        } else if (col === 1) {
+                            cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        } else {
+                            cell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+                            cell.font = { bold: true };
+                        }
+                    }
+                });
+
+                // Baris bawah: jumlah order per tanggal + grand total qty
+                const bawah = ws.addRow(['JUMLAH ORDER', null, ...data.perHari.map(n => (n ? n : null)), data.totalText || '']);
+                for (let col = 1; col <= jumlahKolom; col += 1) {
+                    const cell = bawah.getCell(col);
+                    cell.border = garis;
+                    cell.font = { bold: true };
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFCCFBF1' } };
+                    cell.alignment = { horizontal: col === 1 ? 'right' : 'center', vertical: 'middle', wrapText: col === kolomTotal };
+                }
+                ws.mergeCells(bawah.number, 1, bawah.number, 2);
+                ws.getCell(bawah.number, 1).alignment = { horizontal: 'right', vertical: 'middle' };
+
+                ws.views = [{ state: 'frozen', xSplit: 2, ySplit: 2 }];
+                const buffer = await wb.xlsx.writeBuffer();
+                saveAs(new Blob([buffer]), `Report_Loading_Order_${data.dari || 'semua'}${data.sampai && data.sampai !== data.dari ? '_sd_' + data.sampai : ''}.xlsx`);
+                showToast('Excel report loading order berhasil diunduh (' + data.totalCurah + ' curah)', 'success');
+            } catch (err) {
+                console.error('Export Excel Report Loading Order gagal:', err);
+                showToast('Gagal membuat Excel report: ' + (err && err.message ? err.message : err), 'error');
+            }
+        }
+
+        function exportLrReportCSV() {
+            lrReportPeriodInit();
+            lrReportFillCurahs();
+            const data = lrReportBuild();
+            if (!data.groups.length) return showToast('Tidak ada data Loading Order pada periode ini.', 'error');
+            const rows = [
+                [escapeCSVField(data.title)],
+                ['NO', 'CURAH', ...data.kolomLabel.map(String), 'TOTAL']
+            ];
+            data.groups.forEach(g => {
+                const nilai = g.perHari.map(c => c ? escapeCSVField(lrReportCellPlain(c)) : '');
+                rows.push([String(g.no), escapeCSVField(g.label), ...nilai, escapeCSVField(g.totalText || '')]);
+            });
+            rows.push(['', 'JUMLAH ORDER', ...data.perHari.map(n => String(n || '')), escapeCSVField(data.totalText || '')]);
+            exportToCSV(`Report_Loading_Order_${data.dari || 'semua'}${data.sampai && data.sampai !== data.dari ? '_sd_' + data.sampai : ''}.csv`, rows);
+        }
+
+        document.addEventListener('click', ev => {
+            const menu = document.getElementById('lrReportExportMenu');
+            if (menu && !menu.classList.contains('hide')) {
+                const wrap = document.getElementById('lrReportExportWrap');
+                if (!wrap || !wrap.contains(ev.target)) menu.classList.add('hide');
+            }
+            const panel = document.getElementById('lrReportPeriodPanel');
+            if (panel && !panel.classList.contains('hide')) {
+                const wrap = document.getElementById('lrReportPeriodWrap');
+                if (!wrap || !wrap.contains(ev.target)) panel.classList.add('hide');
+            }
+            const e = lrReportFilterEls();
+            if (e.panel && !e.panel.classList.contains('hide') && (!e.wrap || !e.wrap.contains(ev.target))) {
+                e.panel.classList.add('hide');
+                if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
         const FS_CARD_ICONS = {
             rcvBoardCard: 'rcvBoardFsIcon',
             rcvReportCard: 'rcvReportFsIcon',
+            lrReportCard: 'lrReportFsIcon',
             qcLabCard: 'qcLabFsIcon',
             qcReceivingCard: 'qcReceivingFsIcon',
             qcPatrolCard: 'qcPatrolFsIcon',
@@ -13937,7 +14849,7 @@
             document.getElementById('uId').value = '';
             setPasswordHidden('uPassword', 'eyeIconUser');
             
-            ['permTicket', 'permAsset', 'permGemba', 'permGembaQc', 'permDocument', 'permQcAudit', 'permQcLab', 'permQcPatrol', 'permQcOutgoing', 'permQcReceiving', 'permQcRcvBoard', 'permQcGrReport', 'permQcScan', 'permRsSupplier', 'permEmpProfile', 'permWarehouse', 'permWhTransaksi', 'permWhLedger', 'permWhPrintdn', 'permWhStockreport', 'permWhLoadingOrder'].forEach(cb => document.getElementById(cb).checked = false);
+            ['permTicket', 'permAsset', 'permGemba', 'permGembaQc', 'permDocument', 'permQcAudit', 'permQcLab', 'permQcPatrol', 'permQcOutgoing', 'permQcReceiving', 'permQcRcvBoard', 'permQcGrReport', 'permQcScan', 'permRsSupplier', 'permEmpProfile', 'permWarehouse', 'permWhTransaksi', 'permWhLedger', 'permWhPrintdn', 'permWhStockreport', 'permWhLoadingOrder', 'permWhLoadingReport'].forEach(cb => document.getElementById(cb).checked = false);
             document.getElementById('qcSubPermsBox').classList.add('hide');
             document.getElementById('whSubPermsBox').classList.add('hide');
 
@@ -13985,7 +14897,7 @@
                     const adaQcSub = Object.keys(qcSubIds).some(t => perms.includes(t));
                     Object.keys(qcSubIds).forEach(t => document.getElementById(qcSubIds[t]).checked = adaQcSub ? perms.includes(t) : true);
                     if (u.role === 'superadmin' || perms.includes('warehouse')) document.getElementById('permWarehouse').checked = true;
-                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-loading-order': 'permWhLoadingOrder' };
+                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-loading-order': 'permWhLoadingOrder', 'wh-loading-report': 'permWhLoadingReport' };
                     const adaWhSub = Object.keys(whSubIds).some(t => perms.includes(t));
                     Object.keys(whSubIds).forEach(t => document.getElementById(whSubIds[t]).checked = adaWhSub ? perms.includes(t) : true);
                     loadMfaSettings(u.id);   // muat setting Verifikasi 2 Langkah user ini
@@ -14039,7 +14951,7 @@
                 }
                 if(document.getElementById('permWarehouse').checked) {
                     permissions.push('warehouse');
-                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-loading-order': 'permWhLoadingOrder' };
+                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-loading-order': 'permWhLoadingOrder', 'wh-loading-report': 'permWhLoadingReport' };
                     const whIds = Object.keys(whSubIds);
                     const whChecked = whIds.filter(t => document.getElementById(whSubIds[t]).checked);
                     if (whChecked.length > 0 && whChecked.length < whIds.length) whChecked.forEach(t => permissions.push(t));
@@ -14777,7 +15689,7 @@
             if (type === 'curah') renderMasterCurahs();
             if (type === 'material') renderMasterMaterials();
             if (type === 'wh-tx') { renderWhLedger(); renderWhTransaksi(); renderWhStockReport(); }
-            if (type === 'wh-loading') { loResetForm(); renderLoadingOrders(); }
+            if (type === 'wh-loading') { loResetForm(); renderLoadingOrders(); if (APP_STATE.activeTab === 'wh-loading-report') renderLoadingReport(); }
             renderDashboard();
         }
 
