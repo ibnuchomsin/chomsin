@@ -103,6 +103,13 @@ $MAP = [
     'custId' => 'cust_id',
     // Master Data Supplier & Curah
     'supId' => 'sup_id',            'curahId' => 'curah_id',
+    // Warehouse: Loading Order (hasil OCR kamera/PDF)
+    'orderNo' => 'order_no',        'driverName' => 'driver_name',
+    'vehicleNumber' => 'vehicle_number', 'fillingPoint' => 'filling_point',
+    'sealNumber' => 'seal_number',  'sealBottom' => 'seal_bottom',
+    'curahName' => 'curah_name',    'batchNo' => 'batch_no',
+    'qtyUnit' => 'qty_unit',        'attachmentPath' => 'attachment_path',
+    'ocrText' => 'ocr_text',
 ];
 $REVERSE = array_flip($MAP);
 
@@ -110,7 +117,7 @@ $DATETIME_COLS = ['created_at'];
 $DATE_COLS     = ['due_date', 'purchase_date'];
 
 // kolom berkas foto/berkas yang otomatis dipindah ke folder uploads/
-$FILE_IMAGE_COLS = ['image','after_image','before_image','sign_dibuat','sign_diperiksa','sign_diketahui'];
+$FILE_IMAGE_COLS = ['image','after_image','before_image','sign_dibuat','sign_diperiksa','sign_diketahui','attachment_path'];
 $FILE_DOC_COLS   = ['file_data'];
 
 $TABLES = [
@@ -181,6 +188,13 @@ $TABLES = [
     'WhTx' => [
         'table' => 'wh_tx',
         'cols'  => ['id','type','date','customer','part_no','part_name','qty','note','pic','created_at'],
+        'num'   => ['qty'],
+    ],
+    // Warehouse: Loading Order (foto kamera / PDF/JPEG di-OCR di browser).
+    // attachmentPath -> /kaizen/uploads/... (berkas asli), ocrText = teks mentah OCR.
+    'WhLoading' => [
+        'table' => 'wh_loading_orders',
+        'cols'  => ['id','date','order_no','driver_name','vehicle_number','filling_point','seal_number','seal_bottom','curah_id','curah_name','batch_no','qty','qty_unit','attachment_path','ocr_text','pic','created_at'],
         'num'   => ['qty'],
     ],
 ];

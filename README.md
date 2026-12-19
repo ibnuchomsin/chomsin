@@ -40,8 +40,9 @@ Portal operasional internal (Helpdesk IT, Aset IT, Gemba HSE 5R, Gemba QC, Arsip
 - **Helpdesk & Tiket IT** — tiket keluhan + foto before/after, status alur (Open → Proses → Selesai → Closed), penugasan teknisi.
 - **Pendataan Aset IT** — aset + S/N, tanggal beli, biaya servis, foto.
 - **Gemba HSE (5R)** — temuan dengan **Kategori** wajib, PIC, divisi, due date, foto before/after.
-- **Quality** — Audit Gemba QC (temuan deviasi produksi) + sub-menu QC: QC Lab, QC Patrol, QC Outgoing, QC Receiving, Material Receipt, Report Material Receipt, Scan Barcode & QR, Report Supplier, Employee Profile.
-- **Arsip Dokumen** — folder berwarna + unggah berkas (pdf/office/gambar, maks 6MB/berkas), fisik tersimpan di `uploads/`.
+- **Quality** - Audit Gemba QC (temuan deviasi produksi) + sub-menu QC: QC Lab, QC Patrol, QC Outgoing, QC Receiving, Material Receipt, Report Material Receipt, Scan Barcode & QR, Report Supplier, Employee Profile.
+- **Warehouse** - Transaksi, Report Detail, Print DN, Stock Report, dan **Loading Order**: ambil foto kamera (JPEG) atau unggah PDF/JPEG (maks 5,5 MB), OCR 100% offline di browser (Tesseract.js + PDF.js lokal) otomatis mengisi Tanggal, No. Order, Nama Driver, Nomor Mobil, Filling Point, Seal Number, Segel Bawah, Nama Curah (dicocokkan ke Master Curah), No. Batch, Qty + satuan; hasil dapat diedit sebelum disimpan, berkas asli tersimpan sebagai lampiran, riwayat bisa dicari/edit/hapus. Sub-izin `wh-loading-order` diatur per user.
+- **Arsip Dokumen** - folder berwarna + unggah berkas (pdf/office/gambar, maks 6MB/berkas), fisik tersimpan di `uploads/`.
 - **Laporan** — Excel/CSV/PDF-cetak per periode; foto disisipkan OTOMATIS ke dalam file .xlsx.
 - **Manajemen User** — buat/edit user, role (superadmin/admin/user), status Aktif/Non-aktif, hak akses per modul.
 
@@ -60,7 +61,7 @@ Portal operasional internal (Helpdesk IT, Aset IT, Gemba HSE 5R, Gemba QC, Arsip
 | Folder aplikasi | `C:\xampp\htdocs\kaizen\` |
 | Endpoint API | `api.php` (REST, JSON, sesi cookie `KAIZENSESSID`) |
 | Konfigurasi DB | `config.php` — DB `kaizen_hse_portal`, user khusus `kaizen_app` (bukan root) |
-| Tabel | users, tickets, assets, gemba_findings, gemba_qc_findings, documents, folders, reminder_log, login_log |
+| Tabel | users, tickets, assets, gemba_findings, gemba_qc_findings, documents, folders, reminder_log, login_log, wh_tx, wh_loading_orders, master_* |
 
 ### 100% Tanpa Internet (vendor lokal, sejak 24 Okt 2026)
 Semua pustaka tersimpan di `vendor/` (tidak ada lagi pemanggilan CDN):
@@ -71,6 +72,8 @@ vendor/exceljs.min.js         (ExcelJS 4.3)
 vendor/filesaver.min.js       (FileSaver)
 vendor/fontawesome/           (FontAwesome 6.4 + webfonts)
 vendor/fonts/inter.css        (Google Fonts Inter, 6 weight, lokal)
+vendor/tesseract/             (Tesseract.js 5.1 + core WASM + model eng/ind, OCR Loading Order)
+vendor/pdfjs/                 (PDF.js 3.11 legacy build, baca/tampilkan PDF Loading Order)
 ```
 
 ### .htaccess

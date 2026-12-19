@@ -475,6 +475,10 @@
                             <i class="fas fa-chart-simple text-xs w-4 text-center"></i>
                             <span>Stock Report</span>
                         </a>
+                        <a href="?tab=wh-loading-order" onclick="navigateTab(event, 'wh-loading-order')" id="nav-wh-loading-order" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
+                            <i class="fas fa-clipboard-list text-xs w-4 text-center"></i>
+                            <span>Loading Order</span>
+                        </a>
                     </div>
                 </div>
                 <a href="?tab=documents" onclick="navigateTab(event, 'documents')" id="nav-documents" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-all hide">
@@ -1950,6 +1954,165 @@
                             <tbody id="whSrBody"></tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== WAREHOUSE: Loading Order (OCR kamera/PDF lokal di browser) ===== -->
+        <section id="view-wh-loading-order" class="p-3 md:p-5 space-y-4 hide">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="loStats"></div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-5 gap-4">
+                <!-- Input berkas + OCR -->
+                <div class="xl:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+                    <div class="px-4 py-3 border-b border-slate-100 flex items-start justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-extrabold text-slate-800"><i class="fas fa-camera text-teal-600 mr-1.5"></i> Ambil / Unggah Loading Order</h2>
+                            <p class="text-[10px] text-slate-500 font-semibold mt-0.5">1 berkas = 1 Loading Order &middot; hanya foto kamera atau PDF / JPEG</p>
+                        </div>
+                        <span id="loModeBadge" class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-full bg-slate-100 text-slate-500">Baru</span>
+                    </div>
+                    <div class="p-4 space-y-3">
+                        <input type="file" id="loCameraInput" accept="image/*" capture="environment" class="hidden" onchange="loHandleFile(event)">
+                        <input type="file" id="loUploadInput" accept="application/pdf,image/jpeg" class="hidden" onchange="loHandleFile(event)">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="document.getElementById('loCameraInput').click()" class="flex flex-col items-center justify-center gap-1.5 py-4 px-2 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/60 hover:bg-emerald-50 text-emerald-700 transition-colors">
+                                <i class="fas fa-camera text-lg"></i>
+                                <span class="text-[11px] font-extrabold">Ambil Foto Kamera</span>
+                                <span class="text-[9px] font-semibold text-emerald-600/80">JPEG langsung dari kamera HP</span>
+                            </button>
+                            <button type="button" onclick="document.getElementById('loUploadInput').click()" class="flex flex-col items-center justify-center gap-1.5 py-4 px-2 rounded-xl border-2 border-dashed border-blue-300 bg-blue-50/60 hover:bg-blue-50 text-blue-700 transition-colors">
+                                <i class="fas fa-file-arrow-up text-lg"></i>
+                                <span class="text-[11px] font-extrabold">Unggah PDF / JPEG</span>
+                                <span class="text-[9px] font-semibold text-blue-600/80">Maks. 5,5 MB</span>
+                            </button>
+                        </div>
+
+                        <div id="loFilePreview" class="hide rounded-xl border border-slate-200 bg-slate-50 p-3">
+                            <div class="flex items-start gap-3">
+                                <div id="loFileThumb" class="w-16 h-16 rounded-lg border border-slate-200 bg-white overflow-hidden flex items-center justify-center shrink-0 text-slate-400"></div>
+                                <div class="min-w-0 flex-1">
+                                    <div id="loFileName" class="text-[11px] font-extrabold text-slate-700 truncate"></div>
+                                    <div id="loFileMeta" class="text-[10px] text-slate-500 font-semibold mt-0.5"></div>
+                                    <span id="loOcrBadge" class="inline-flex items-center gap-1 mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600"></span>
+                                </div>
+                                <button type="button" id="loBtnClearFile" onclick="loClearPendingFile()" class="hide text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg" title="Batalkan berkas ini"><i class="fas fa-xmark"></i></button>
+                            </div>
+                            <div id="loOcrProgress" class="hide mt-2">
+                                <div class="h-1.5 bg-slate-200 rounded-full overflow-hidden"><div id="loOcrBar" class="h-full bg-teal-500 rounded-full transition-all duration-200" style="width:0%"></div></div>
+                                <div id="loOcrStatus" class="text-[10px] text-slate-500 font-semibold mt-1">Menyiapkan...</div>
+                            </div>
+                        </div>
+
+                        <div id="loOcrError" class="hide text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2"></div>
+
+                        <details id="loOcrTextBox" class="hide rounded-xl border border-slate-200 bg-slate-50">
+                            <summary class="cursor-pointer px-3 py-2 text-[11px] font-bold text-slate-600 select-none"><i class="fas fa-align-left mr-1.5 text-slate-400"></i> Lihat Teks OCR</summary>
+                            <pre id="loOcrText" class="px-3 pb-3 text-[10px] text-slate-600 whitespace-pre-wrap max-h-40 overflow-y-auto font-mono"></pre>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- Form data Loading Order (editable) -->
+                <div class="xl:col-span-3 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+                    <div class="px-4 py-3 border-b border-slate-100 flex items-start justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-extrabold text-slate-800"><i class="fas fa-clipboard-list text-teal-600 mr-1.5"></i> Data Loading Order</h2>
+                            <p class="text-[10px] text-slate-500 font-semibold mt-0.5">Hasil OCR mengisi otomatis &mdash; periksa dan sesuaikan sebelum disimpan.</p>
+                        </div>
+                        <button type="button" id="loBtnCancelEdit" onclick="loResetForm()" class="hide shrink-0 text-[11px] font-bold text-slate-500 hover:text-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50"><i class="fas fa-xmark mr-1"></i> Batal Edit</button>
+                    </div>
+                    <form id="formLoadingOrder" onsubmit="loSave(event)" class="p-4 space-y-3" autocomplete="off">
+                        <input type="hidden" id="loId">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Tanggal</label>
+                                <input type="date" id="loDate" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">No. Order</label>
+                                <input type="text" id="loOrderNo" maxlength="64" placeholder="mis. 4019667047" class="w-full text-xs font-mono font-semibold border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nama Driver</label>
+                                <input type="text" id="loDriverName" maxlength="120" placeholder="Nama driver" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nomor Mobil</label>
+                                <input type="text" id="loVehicleNumber" maxlength="32" placeholder="mis. B 9862 BFU" class="w-full text-xs font-mono font-semibold uppercase border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Filling Point</label>
+                                <input type="text" id="loFillingPoint" maxlength="120" placeholder="mis. PU Jakarta" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Seal Number</label>
+                                <input type="text" id="loSealNumber" maxlength="120" placeholder="mis. 0141975, 0141991" class="w-full text-xs font-mono font-semibold border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Segel Bawah</label>
+                                <input type="text" id="loSealBottom" maxlength="64" placeholder="mis. 0141902" class="w-full text-xs font-mono font-semibold border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">No. Batch</label>
+                                <input type="text" id="loBatchNo" maxlength="64" placeholder="mis. 08669261" class="w-full text-xs font-mono font-semibold border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nama Curah <span class="font-semibold text-slate-400">(otomatis dicocokkan dengan Master Curah)</span></label>
+                                <input type="text" id="loCurahName" list="loCurahList" maxlength="255" placeholder="Nama curah / material" oninput="loRefreshCurahMatch()" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                                <datalist id="loCurahList"></datalist>
+                                <div id="loCurahMatch" class="mt-1 text-[10px] font-bold text-slate-400">Belum ada nama curah.</div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Qty</label>
+                                <div class="flex gap-2">
+                                    <input type="number" id="loQty" step="0.001" min="0" placeholder="0" class="w-full text-xs font-mono font-semibold border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                                    <input type="text" id="loQtyUnit" maxlength="12" value="L" placeholder="L" class="w-16 text-xs font-bold uppercase text-center border border-slate-200 rounded-lg px-2 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                                </div>
+                            </div>
+                            <div class="flex items-end">
+                                <div class="text-[10px] text-slate-500 font-semibold bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 w-full">
+                                    <i class="fas fa-paperclip text-slate-400 mr-1"></i> Berkas asli otomatis disimpan sebagai lampiran.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 pt-2 border-t border-slate-100">
+                            <button type="submit" id="loBtnSave" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-xl text-xs font-extrabold shadow-sm flex justify-center items-center"><i class="fas fa-floppy-disk mr-2"></i> Simpan Loading Order</button>
+                            <button type="button" onclick="loResetForm()" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fas fa-rotate-left mr-1"></i> Reset</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Riwayat Loading Order -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <div class="bg-slate-100 p-1.5 rounded-lg text-slate-600"><i class="fas fa-clock-rotate-left text-sm"></i></div>
+                        <h2 class="text-sm font-extrabold text-slate-800">Riwayat Loading Order</h2>
+                        <span id="loCountBadge" class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div class="relative w-full md:w-64">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="loSearch" oninput="renderLoadingOrders()" placeholder="Cari driver, mobil, order, batch..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:bg-white focus:border-teal-500">
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 text-slate-500 uppercase text-[0.6rem]">
+                            <tr>
+                                <th class="px-3 py-2 font-bold">Tanggal / Order</th>
+                                <th class="px-3 py-2 font-bold">Driver &amp; Mobil</th>
+                                <th class="px-3 py-2 font-bold">Filling Point</th>
+                                <th class="px-3 py-2 font-bold">Seal</th>
+                                <th class="px-3 py-2 font-bold">Nama Curah / Batch</th>
+                                <th class="px-3 py-2 font-bold text-right">Qty</th>
+                                <th class="px-3 py-2 font-bold text-center">Lampiran</th>
+                                <th class="px-3 py-2 font-bold text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="loHistoryBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
                 </div>
             </div>
         </section>
@@ -3557,6 +3720,7 @@
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhLedger" value="wh-ledger" class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500"><span>Report Detail</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhPrintdn" value="wh-printdn" class="w-3.5 h-3.5 rounded text-orange-600 focus:ring-orange-500"><span>Print DN</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhStockreport" value="wh-stockreport" class="w-3.5 h-3.5 rounded text-purple-600 focus:ring-purple-500"><span>Stock Report</span></label>
+                            <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhLoadingOrder" value="wh-loading-order" class="w-3.5 h-3.5 rounded text-teal-600 focus:ring-teal-500"><span>Loading Order</span></label>
                             <p class="text-[9px] text-slate-400 italic">* Semua dicentang / kosong semua = seluruh sub-menu tampil.</p>
                         </div>
                         <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -4183,6 +4347,7 @@
                 localStorage.setItem('kaizen_master_curahs', JSON.stringify(MCU_DATA));
                 localStorage.setItem('kaizen_master_materials', JSON.stringify(MMT_DATA));
                 localStorage.setItem('kaizen_wh', JSON.stringify(WH_DATA));
+                localStorage.setItem('kaizen_wh_loading', JSON.stringify(WH_LOADING));
                 updateSidebarBadges();
             } catch (e) {
                 console.error("Storage Error:", e);
@@ -4287,6 +4452,7 @@
         let MCU_DATA = JSON.parse(localStorage.getItem('kaizen_master_curahs')) || [];
         let MMT_DATA = JSON.parse(localStorage.getItem('kaizen_master_materials')) || [];
         let WH_DATA = JSON.parse(localStorage.getItem('kaizen_wh')) || [];   // transaksi gudang (inbound/outbound)
+        let WH_LOADING = JSON.parse(localStorage.getItem('kaizen_wh_loading')) || [];   // Loading Order Warehouse (OCR kamera/PDF)
         function debounce(func, wait) {
             let timeout;
             return function(...args) {
@@ -4555,6 +4721,7 @@
                     if (serverData.Curahs) MCU_DATA = serverData.Curahs;
                     if (Array.isArray(serverData.Materials)) MMT_DATA = serverData.Materials;
                     if (serverData.WhTx) WH_DATA = serverData.WhTx;
+                    if (serverData.WhLoading) WH_LOADING = serverData.WhLoading;
 
                     rcvRefreshMaterialLists();
 
@@ -4937,7 +5104,7 @@
         /* Kunci link "?tab=<modul>" (menu sidebar): hanya nama tab yang sah */
         function tabDariURL() {
             const t = (new URLSearchParams(location.search).get('tab') || '').trim();
-            const TAB_SAHSIH = ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'documents', 'reports', 'users', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'];
+            const TAB_SAHSIH = ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-loading-order', 'documents', 'reports', 'users', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'];
             if (!TAB_SAHSIH.includes(t) || t === 'dashboard') return null;   // null = pakai default
             return t;
         }
@@ -5128,7 +5295,7 @@
             }
 
             APP_STATE.activeTab = tabId;
-            ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'reports', 'documents', 'users', 'master', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].forEach(t => {
+            ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-loading-order', 'reports', 'documents', 'users', 'master', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].forEach(t => {
                 const el = document.getElementById(`view-${t}`);
                 if (el) el.classList.add('hide');
 
@@ -5155,7 +5322,7 @@
                 activeMobileNav.className = "flex flex-col items-center gap-1 text-[10px] font-semibold text-brand-400";
             }
 
-            const titles = { dashboard: 'Dashboard Analytics', tickets: 'Helpdesk & Tiket IT', assets: 'Pendataan Aset IT', gemba: 'Audit Gemba HSE (5R)', 'gemba-qc': 'Audit Gemba QC', 'qc-lab': 'QC Lab (Laboratory Analysis)', 'qc-patrol': 'QC Patrol (In-Process Inspection)', 'qc-outgoing': 'QC Outgoing (Pre-Delivery)', 'qc-receiving': 'QC Receiving (Incoming Material)', 'qc-rcv-board': 'Material Receipt', 'qc-gr-report': 'Report Material Receipt', 'qc-scan': 'Scan Barcode & QR', 'report-supplier': 'Report Supplier', 'emp-profile': 'Employee Profile', 'wh-transaksi': 'Warehouse — Transaksi', 'wh-ledger': 'Warehouse — Report Detail', 'wh-printdn': 'Warehouse — Print DN', 'wh-stockreport': 'Warehouse — Stock Report', reports: 'Pusat Laporan & Ekspor', documents: 'Arsip Dokumen', users: 'Manajemen User', 'master-produk': 'Master Data Produk', 'master-customer': 'Master Data Customer', 'master-supplier': 'Master Data Supplier', 'master-curah': 'Master Data Curah', 'master-material': 'Master Data Material' };
+            const titles = { dashboard: 'Dashboard Analytics', tickets: 'Helpdesk & Tiket IT', assets: 'Pendataan Aset IT', gemba: 'Audit Gemba HSE (5R)', 'gemba-qc': 'Audit Gemba QC', 'qc-lab': 'QC Lab (Laboratory Analysis)', 'qc-patrol': 'QC Patrol (In-Process Inspection)', 'qc-outgoing': 'QC Outgoing (Pre-Delivery)', 'qc-receiving': 'QC Receiving (Incoming Material)', 'qc-rcv-board': 'Material Receipt', 'qc-gr-report': 'Report Material Receipt', 'qc-scan': 'Scan Barcode & QR', 'report-supplier': 'Report Supplier', 'emp-profile': 'Employee Profile', 'wh-transaksi': 'Warehouse — Transaksi', 'wh-ledger': 'Warehouse — Report Detail', 'wh-printdn': 'Warehouse - Print DN', 'wh-stockreport': 'Warehouse - Stock Report', 'wh-loading-order': 'Warehouse - Loading Order', reports: 'Pusat Laporan & Ekspor', documents: 'Arsip Dokumen', users: 'Manajemen User', 'master-produk': 'Master Data Produk', 'master-customer': 'Master Data Customer', 'master-supplier': 'Master Data Supplier', 'master-curah': 'Master Data Curah', 'master-material': 'Master Data Material' };
             document.getElementById('headerTitle').textContent = titles[tabId] || 'Portal';
 
             // Sub-menu QC: auto-buka + sorot parent saat salah satu tab QC aktif
@@ -5207,6 +5374,7 @@
             if (tabId === 'wh-ledger') renderWhLedger();
             if (tabId === 'wh-printdn') renderWhPrintDn();
             if (tabId === 'wh-stockreport') renderWhStockReport();
+            if (tabId === 'wh-loading-order') renderLoadingOrders();
         }
 
         /* ===== DASHBOARD: filter periode bulan/tahun ===== */
@@ -7649,7 +7817,7 @@
         /* ===================== WAREHOUSE (mirror QMS: Transaksi / Ledger / Print DN) =====================
            Transaksi disimpan di tabel wh_transactions (sheet 'WhTx'), produk & customer dari Master Data.
            Stok = Qty Stok di Master Produk (saldo awal) + total Inbound - total Outbound. */
-        const WH_TABS = ['wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport'];
+        const WH_TABS = ['wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-loading-order'];
 
         // Izin 'warehouse' = saklar induk; tanpa sub-izin sama sekali -> semua sub-menu tampil
         function whChildAllowed(perms, tabId) {
@@ -7671,7 +7839,8 @@
             { tab: 'wh-transaksi', icon: 'fa-right-left', label: 'Transaksi', color: 'bg-emerald-50 text-emerald-600' },
             { tab: 'wh-ledger', icon: 'fa-file-invoice', label: 'Report Detail', color: 'bg-indigo-50 text-indigo-600' },
             { tab: 'wh-printdn', icon: 'fa-print', label: 'Print DN', color: 'bg-blue-50 text-blue-600' },
-            { tab: 'wh-stockreport', icon: 'fa-chart-simple', label: 'Stock Report', color: 'bg-purple-50 text-purple-600' }
+            { tab: 'wh-stockreport', icon: 'fa-chart-simple', label: 'Stock Report', color: 'bg-purple-50 text-purple-600' },
+            { tab: 'wh-loading-order', icon: 'fa-clipboard-list', label: 'Loading Order', color: 'bg-teal-50 text-teal-600' }
         ];
 
         function openWhMobileMenu() {
@@ -8147,6 +8316,937 @@
             renderWhLedger();
             renderWhStockReport();
             showToast(`Penyesuaian stok berhasil: ${diff > 0 ? '+' : '-'}${whFmt(Math.abs(diff))} Pcs (${prod ? prod.partNo : pn}).`, 'success');
+        }
+
+        /* ================= WAREHOUSE: LOADING ORDER (OCR lokal di browser) =================
+           Input: foto kamera (JPEG) atau unggah PDF/JPEG — 1 berkas = 1 Loading Order.
+           OCR 100% offline di browser memakai aset lokal vendor/tesseract (Tesseract.js)
+           dan vendor/pdfjs (PDF.js): PDF berteks dibaca langsung, PDF scan/foto di-OCR.
+           Hasil OCR hanya bantuan: form tetap bisa diedit sebelum disimpan. */
+        const LO_MAX_PDF_BYTES = 5.5 * 1024 * 1024;   // batas aman (base64 < 8MB, decoded < 6MB server)
+        const LO_MAX_PDF_PAGES = 5;
+        const LO_STATE = { editId: null, pendingDataUrl: '', pendingName: '', pendingMime: '', fileKind: '', existingPath: '', ocrText: '', ocrBusy: false, saving: false, activeLogger: null };
+        let loOcrJobSeq = 0;
+        let loOcrWorkerPromise = null;
+        let loPdfJsPromise = null;
+
+        function loLoadScript(src) {
+            return new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = src;
+                s.async = true;
+                s.onload = () => resolve();
+                s.onerror = () => reject(new Error('Gagal memuat pustaka: ' + src));
+                document.head.appendChild(s);
+            });
+        }
+        function loFmtBytes(n) {
+            const b = Number(n) || 0;
+            if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
+            if (b >= 1024) return Math.round(b / 1024) + ' KB';
+            return b + ' B';
+        }
+        function loReadFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const r = new FileReader();
+                r.onload = () => resolve(String(r.result || ''));
+                r.onerror = () => reject(new Error('Gagal membaca berkas.'));
+                r.readAsDataURL(file);
+            });
+        }
+        function loLoadImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error('Gambar tidak dapat dibaca.'));
+                img.src = src;
+            });
+        }
+        function loDataUrlToBytes(dataUrl) {
+            const b64 = String(dataUrl || '').split(',')[1] || '';
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return bytes;
+        }
+        function loDrawImageToCanvas(img, maxDim, allowUpscale) {
+            const w = img.naturalWidth || img.width || 1;
+            const h = img.naturalHeight || img.height || 1;
+            const maxSide = Math.max(w, h);
+            let scale = maxSide > maxDim ? maxDim / maxSide : 1;
+            if (allowUpscale && maxSide * scale < 1500) scale = Math.min(2.5, 1500 / maxSide);
+            const cw = Math.max(1, Math.round(w * scale));
+            const ch = Math.max(1, Math.round(h * scale));
+            const c = document.createElement('canvas');
+            c.width = cw; c.height = ch;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+            ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, cw, ch);
+            return c;
+        }
+        function loCompressImageForUpload(img) {
+            let maxDim = 2000, q = 0.82;
+            for (let i = 0; i < 5; i++) {
+                const c = loDrawImageToCanvas(img, maxDim, false);
+                const url = c.toDataURL('image/jpeg', q);
+                if (url.length <= 7.6 * 1024 * 1024) return url;
+                maxDim = Math.round(maxDim * 0.8);
+                q = Math.max(0.55, q - 0.08);
+            }
+            throw new Error('Foto terlalu besar untuk diunggah. Coba foto ulang dengan resolusi lebih kecil.');
+        }
+
+        /* ---------- Preview & status OCR ---------- */
+        function loRenderPreview(opts) {
+            const box = document.getElementById('loFilePreview');
+            if (!box) return;
+            const thumb = document.getElementById('loFileThumb');
+            const nameEl = document.getElementById('loFileName');
+            const metaEl = document.getElementById('loFileMeta');
+            const clearBtn = document.getElementById('loBtnClearFile');
+            box.classList.remove('hide');
+            nameEl.textContent = opts.name || 'Lampiran';
+            metaEl.textContent = opts.meta || '';
+            if (opts.kind === 'pdf') thumb.innerHTML = '<i class="fas fa-file-pdf text-2xl text-rose-500"></i>';
+            else if (opts.src) thumb.innerHTML = `<img src="${opts.src}" alt="Pratinjau" class="w-full h-full object-cover">`;
+            else thumb.innerHTML = '<i class="fas fa-image text-2xl text-slate-300"></i>';
+            if (clearBtn) clearBtn.classList.toggle('hide', !LO_STATE.pendingDataUrl);
+        }
+        function loHidePreview() {
+            const box = document.getElementById('loFilePreview');
+            if (!box) return;
+            box.classList.add('hide');
+            const thumb = document.getElementById('loFileThumb'); if (thumb) thumb.innerHTML = '';
+            const nameEl = document.getElementById('loFileName'); if (nameEl) nameEl.textContent = '';
+            const metaEl = document.getElementById('loFileMeta'); if (metaEl) metaEl.textContent = '';
+            const prog = document.getElementById('loOcrProgress'); if (prog) prog.classList.add('hide');
+            const bar = document.getElementById('loOcrBar'); if (bar) bar.style.width = '0%';
+            const st = document.getElementById('loOcrStatus'); if (st) st.textContent = '';
+            const boxOcr = document.getElementById('loOcrTextBox'); if (boxOcr) boxOcr.classList.add('hide');
+            const txt = document.getElementById('loOcrText'); if (txt) txt.textContent = '';
+            loShowError('');
+        }
+        function loSetOcrBadge(kind, text) {
+            const el = document.getElementById('loOcrBadge');
+            if (!el) return;
+            const map = {
+                pending: ['bg-slate-200 text-slate-600', 'fa-circle-notch fa-spin'],
+                ok: ['bg-emerald-100 text-emerald-700', 'fa-circle-check'],
+                direct: ['bg-emerald-100 text-emerald-700', 'fa-file-lines'],
+                saved: ['bg-slate-100 text-slate-600', 'fa-paperclip'],
+                fail: ['bg-amber-100 text-amber-700', 'fa-triangle-exclamation']
+            };
+            const cfg = map[kind] || map.pending;
+            el.className = 'inline-flex items-center gap-1 mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full ' + cfg[0];
+            el.innerHTML = `<i class="fas ${cfg[1]}"></i> ${escapeHTML(text || '')}`;
+        }
+        function loSetOcrProgress(pct, status) {
+            const box = document.getElementById('loOcrProgress');
+            if (!box) return;
+            box.classList.remove('hide');
+            const bar = document.getElementById('loOcrBar');
+            if (bar) bar.style.width = Math.max(0, Math.min(100, Math.round(pct))) + '%';
+            const st = document.getElementById('loOcrStatus');
+            if (st && status !== undefined) st.textContent = status;
+        }
+        function loShowError(msg) {
+            const el = document.getElementById('loOcrError');
+            if (!el) return;
+            if (!msg) { el.classList.add('hide'); el.textContent = ''; return; }
+            el.textContent = msg;
+            el.classList.remove('hide');
+        }
+        function loRenderOcrBox(text) {
+            const box = document.getElementById('loOcrTextBox');
+            const pre = document.getElementById('loOcrText');
+            if (!box || !pre) return;
+            if (!text) { box.classList.add('hide'); pre.textContent = ''; return; }
+            pre.textContent = text;
+            box.classList.remove('hide');
+        }
+        function loSetOcrBusy(busy) {
+            LO_STATE.ocrBusy = !!busy;
+            const btn = document.getElementById('loBtnSave');
+            if (!btn) return;
+            btn.disabled = !!busy || !!LO_STATE.saving;
+            btn.classList.toggle('opacity-60', btn.disabled);
+            btn.classList.toggle('cursor-wait', !!busy);
+        }
+
+        /* ---------- Daftar & pencocokan Master Curah ---------- */
+        function loFillCurahList() {
+            const dl = document.getElementById('loCurahList');
+            if (!dl) return;
+            dl.innerHTML = (Array.isArray(MCU_DATA) ? MCU_DATA : []).map(m =>
+                `<option value="${escapeHTML(m.name || '')}">${escapeHTML(m.curahId || '')}</option>`).join('');
+        }
+        function loNormTokens(s) {
+            const STOP = new Set(['CURAH', 'BULK', 'NEW', 'FORMULA', 'LOOSE']);
+            return String(s || '').toUpperCase()
+                .replace(/[^A-Z0-9]+/g, ' ')
+                .trim().split(/\s+/).filter(Boolean)
+                .map(t => (t.length > 3 && /^[A-Z]+$/.test(t) && t.endsWith('S') && !t.endsWith('SS')) ? t.slice(0, -1) : t)
+                .filter(t => !STOP.has(t));
+        }
+        function loMatchCurah(name) {
+            const raw = String(name || '').trim();
+            if (!raw || !Array.isArray(MCU_DATA) || !MCU_DATA.length) return { master: null, score: 0 };
+            const a = loNormTokens(raw);
+            if (!a.length) return { master: null, score: 0 };
+            const setA = new Set(a);
+            const rawUpper = raw.toUpperCase();
+            let best = null, bestScore = 0;
+            MCU_DATA.forEach(m => {
+                const b = loNormTokens(m.name);
+                if (!b.length) return;
+                const setB = new Set(b);
+                let inter = 0;
+                setA.forEach(t => { if (setB.has(t)) inter++; });
+                const maxN = Math.max(setA.size, setB.size);
+                const minN = Math.min(setA.size, setB.size);
+                let score = maxN ? (2 * inter) / (setA.size + setB.size) : 0;
+                const full = inter === setA.size && inter === setB.size;
+                const contain = (inter === setA.size || inter === setB.size) && inter >= 2;
+                if (contain) score = Math.max(score, 0.82 + 0.18 * (inter / maxN) - 0.05 * Math.abs(setA.size - setB.size));
+                if (full) score = 1;
+                if (m.name && rawUpper === String(m.name).trim().toUpperCase()) score = 1;
+                if (m.curahId) {
+                    const code = String(m.curahId).toUpperCase().replace(/[^A-Z0-9]+/g, ' ');
+                    const rawPad = ' ' + rawUpper.replace(/[^A-Z0-9]+/g, ' ') + ' ';
+                    if (rawPad.indexOf(' ' + code + ' ') !== -1) score = 1;
+                }
+                if (score > bestScore) { bestScore = score; best = m; }
+            });
+            return bestScore >= 0.72 ? { master: best, score: bestScore } : { master: null, score: bestScore };
+        }
+        function loRefreshCurahMatch() {
+            const el = document.getElementById('loCurahMatch');
+            const input = document.getElementById('loCurahName');
+            if (!el || !input) return;
+            const val = String(input.value || '').trim();
+            if (!val) {
+                LO_STATE.matchedCurahId = '';
+                el.className = 'mt-1 text-[10px] font-bold text-slate-400';
+                el.textContent = 'Belum ada nama curah.';
+                return;
+            }
+            const m = loMatchCurah(val);
+            if (m.master) {
+                LO_STATE.matchedCurahId = m.master.curahId || '';
+                el.className = 'mt-1 text-[10px] font-bold text-emerald-600';
+                el.innerHTML = `<i class="fas fa-circle-check mr-1"></i> Cocok dengan Master Curah: ${escapeHTML(m.master.curahId || '-')} &mdash; ${escapeHTML(m.master.name || '')}`;
+            } else {
+                LO_STATE.matchedCurahId = '';
+                el.className = 'mt-1 text-[10px] font-bold text-amber-600';
+                el.innerHTML = '<i class="fas fa-circle-exclamation mr-1"></i> Belum cocok dengan Master Curah &mdash; tetap bisa disimpan atau pilih dari daftar.';
+            }
+        }
+
+        /* ---------- Parser teks OCR -> field Loading Order ---------- */
+        const LO_LABELS = [
+            { key: 'sealBottom', re: /^(?:segel\s*bawah|bottom\s*seal|seal\s*bottom|lower\s*seal)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
+            { key: 'driverName', re: /^(?:vehicle\s*[-–—]?\s*driver|driver(?:\s*name)?|nama\s*driver|nama\s*pengemudi)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
+            { key: 'vehicleNumber', re: /^(?:vehicle\s*(?:number|no\.?|reg(?:istration)?(?:\s*(?:number|no\.?))?|plate)|nomor\s*(?:mobil|kendaraan|polisi)|no\.?\s*(?:mobil|kendaraan|polisi)|plat\s*(?:nomor|no\.?)?|nopol)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
+            { key: 'sealNumber', re: /^(?:seal\s*(?:number|no\.?|num(?:ber)?)|no\.?\s*seal|nomor\s*seal|segel\s*(?:atas|number|no\.?))(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
+            { key: 'batchNo', re: /^(?:no\.?\s*batch(?:\s*\/?\s*lot)?|batch\s*(?:number|no\.?)?|nomor\s*batch|lot\s*(?:number|no\.?))(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
+            { key: 'curahName', re: /^(?:material(?:\s*(?:name|description))?|nama\s*curah|curah|produk|product(?:\s*name)?|item(?:\s*description)?|deskripsi|description)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
+            { key: 'orderNo', re: /^(?:order\s*(?:number|no\.?)?\s*(?:\/\s*date)?|no\.?\s*order(?:\s*\/\s*(?:date|tanggal))?|nomor\s*order|order\s*id|no\.?\s*(?:lo|loading\s*order)|loading\s*order(?:\s*(?:no\.?|number))?)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
+            { key: 'fillingPoint', re: /^(?:filling\s*(?:point|station)|loading\s*point|titik\s*pengisian|lokasi\s*pengisian|terminal|depot|plant)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
+            { key: 'qty', re: /^(?:qty|quantity|jumlah|volume|kuantitas)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
+            { key: 'date', re: /^(?:tanggal|tgl\.?|date)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i }
+        ];
+        const LO_HEAD_RE = /\b(?:vehicle\s*[-–—]\s*driver|vehicle\s*(?:number|no\.?(?!\w)|plate|reg(?:istration)?\b)|seal\s*(?:number|no\.?(?!\w)|num(?:ber)?\b|bottom)|bottom\s*seal|lower\s*seal|segel\s*(?:bawah|atas|number|no\.?(?!\w))|no\.?\s*batch(?:\s*\/?\s*lot)?|batch\s*(?:number|no\.?(?!\w))?|material\b|nama\s*curah|order\s*(?:number|no\.?(?!\w))?\s*(?:\/\s*date)?|no\.?\s*order(?:\s*\/\s*(?:date|tanggal))?|nomor\s*order|no\.?\s*(?:lo|loading\s*order)\b|loading\s*order\b|filling\s*(?:point|station)|loading\s*point|titik\s*pengisian|lokasi\s*pengisian|qty\b|quantity\b|jumlah\b|volume\b|tanggal\b|tgl\.?(?!\w)|date\b|nama\s*driver|driver(?:\s*name)?\b|nomor\s*(?:mobil|kendaraan|polisi|seal|batch)|plat\s*(?:nomor|no\.?(?!\w))?)/gi;
+        const LO_TRIM_RE = /\s\b(?:vehicle\s*[-–—]\s*driver|vehicle\s*(?:number|no\.?(?!\w)|plate|reg(?:istration)?\b)|seal\s*(?:number|no\.?(?!\w)|num(?:ber)?\b|bottom)|bottom\s*seal|segel\s*(?:bawah|atas|number|no\.?(?!\w))|no\.?\s*batch|batch\s*(?:number|no\.?(?!\w))\b|material\b|nama\s*curah|order\s*(?:number|no\.?(?!\w))\b|no\.?\s*order|filling\s*(?:point|station)|loading\s*point|qty\b|quantity\b|tanggal\b|date\b|nama\s*driver|driver\s*name\b|nomor\s*(?:mobil|kendaraan|polisi|seal|batch))/i;
+
+        function loSplitSegments(lines) {
+            const out = [];
+            lines.forEach(line => {
+                const clean = line.replace(/[–—]/g, '-');
+                const idx = [];
+                LO_HEAD_RE.lastIndex = 0;
+                let m;
+                while ((m = LO_HEAD_RE.exec(clean)) !== null) {
+                    idx.push(m.index);
+                    if (m[0].length === 0) LO_HEAD_RE.lastIndex++;
+                }
+                if (idx.length >= 2) {
+                    if (idx[0] > 0) { const pre = clean.slice(0, idx[0]).trim(); if (pre) out.push(pre); }
+                    for (let k = 0; k < idx.length; k++) {
+                        const seg = clean.slice(idx[k], k + 1 < idx.length ? idx[k + 1] : clean.length).trim();
+                        if (seg) out.push(seg);
+                    }
+                } else {
+                    out.push(clean);
+                }
+            });
+            return out;
+        }
+        function loTrimAtNextLabel(rest) {
+            const s = String(rest || '').trim();
+            if (!s) return '';
+            const m = s.match(LO_TRIM_RE);
+            if (m && m.index > 0) return s.slice(0, m.index).trim();
+            return s;
+        }
+        function loCleanText(v) {
+            return String(v || '').replace(/\s+/g, ' ').trim().replace(/^[:;\-]\s*/, '').replace(/[;,\s]+$/, '').trim();
+        }
+        function loFixDigitToken(tok) {
+            const t = String(tok || '').trim();
+            if (!t) return '';
+            const compact = t.replace(/\s+/g, '');
+            if (compact.length >= 4 && /^[0-9OoIl|Ss]+$/.test(compact) && /\d/.test(compact)) {
+                return compact.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/[Ss]/g, '5');
+            }
+            return t.toUpperCase();
+        }
+        function loNormalizeSeal(v) {
+            return String(v || '').split(/\s*,\s*/).map(loFixDigitToken).filter(Boolean).join(', ');
+        }
+        function loNormUnit(u) {
+            const s = String(u || '').toUpperCase().replace(/[^A-Z]/g, '');
+            if (!s) return '';
+            if (/^(L|LTR|LITER|LITRE|LITERS|LITRES)$/.test(s)) return 'L';
+            if (/^(KG|KGS|KILO|KILOGRAM)$/.test(s)) return 'KG';
+            return s.slice(0, 10);
+        }
+        function loParseQty(raw) {
+            const m = String(raw || '').match(/(\d[\d.,]*)\s*([A-Za-z]{1,10})?/);
+            if (!m) return { qty: '', unit: '' };
+            const num = m[1];
+            const unit = loNormUnit(m[2] || '');
+            const lastDot = num.lastIndexOf('.');
+            const lastComma = num.lastIndexOf(',');
+            let normalized = num;
+            if (lastDot > -1 && lastComma > -1) {
+                normalized = lastComma > lastDot ? num.replace(/\./g, '').replace(',', '.') : num.replace(/,/g, '');
+            } else if (lastComma > -1) {
+                const parts = num.split(',');
+                if (parts.length === 2 && !(parts[1].length === 3 && parts[0].length <= 3)) normalized = num.replace(',', '.');
+                else if (parts.length === 2 && parts[1].length === 3 && parts[0].length > 3) normalized = num.replace(',', '.');
+                else normalized = num.replace(/,/g, '');
+            } else if (lastDot > -1) {
+                const parts = num.split('.');
+                if (parts.length > 2) normalized = num.replace(/\./g, '');
+                else if (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3) normalized = num.replace(/\./g, '');
+            }
+            const n = Number(normalized);
+            return { qty: Number.isFinite(n) ? String(n) : '', unit };
+        }
+        function loParseDate(value) {
+            let s = String(value || '').trim();
+            if (!s) return '';
+            s = s.replace(/,/g, ' ').replace(/\s+/g, ' ');
+            let m = s.match(/\b(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/);
+            if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+            m = s.match(/\b(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})\b/);
+            if (m) {
+                let d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
+                if (y < 100) y += 2000;
+                if (mo > 12 && d <= 12) { const t = d; d = mo; mo = t; }
+                if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            }
+            const MONTHS = { jan: 1, january: 1, januari: 1, feb: 2, february: 2, februari: 2, mar: 3, march: 3, maret: 3, apr: 4, april: 4, may: 5, mei: 5, jun: 6, june: 6, juni: 6, jul: 7, july: 7, juli: 7, aug: 8, august: 8, agu: 8, agt: 8, agustus: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, okt: 10, oktober: 10, nov: 11, november: 11, nop: 11, nopember: 11, dec: 12, december: 12, des: 12, desember: 12 };
+            m = s.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\b/);
+            if (m) {
+                const mo = MONTHS[m[2].toLowerCase()];
+                if (mo) {
+                    const d = parseInt(m[1], 10), y = parseInt(m[3], 10);
+                    if (d >= 1 && d <= 31) return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                }
+            }
+            return '';
+        }
+        function loFindDateInText(text) {
+            const s = String(text || '');
+            let m = s.match(/\b\d{1,2}[.\/-]\d{1,2}[.\/-]\d{4}\b/);
+            if (m) { const d = loParseDate(m[0]); if (d) return d; }
+            m = s.match(/\b\d{1,2}\s+(?:Okt|Oct|Oktober|October|Jan|Feb|Mar|Apr|Mei|May|Jun|Jul|Agu|Agt|Aug|Sep|Nov|Des|Dec|Nop|[A-Za-z]{3,9})\s+\d{4}\b/i);
+            if (m) { const d = loParseDate(m[0]); if (d) return d; }
+            m = s.match(/\b\d{4}-\d{2}-\d{2}\b/);
+            if (m) return m[0];
+            return '';
+        }
+        function loParseOrderDate(val) {
+            let s = String(val || '').trim();
+            let date = '';
+            const pats = [
+                /\b\d{1,2}[.\/-]\d{1,2}[.\/-]\d{4}\b/,
+                /\b\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\b/,
+                /\b\d{4}[.\/-]\d{1,2}[.\/-]\d{1,2}\b/
+            ];
+            for (const re of pats) {
+                const dm = s.match(re);
+                if (dm) { date = loParseDate(dm[0]); if (date) { s = s.replace(dm[0], ' '); break; } }
+            }
+            let orderNo = '';
+            const om = s.match(/\b([A-Z0-9][A-Z0-9\-\/]{4,})\b/i);
+            if (om) orderNo = om[1].replace(/[-\/]+$/, '').toUpperCase();
+            if (!orderNo) { const om2 = s.match(/\b(\d{5,})\b/); if (om2) orderNo = om2[1]; }
+            return { orderNo, date };
+        }
+        function loParseOcrText(text) {
+            const out = { date: '', orderNo: '', driverName: '', vehicleNumber: '', fillingPoint: '', sealNumber: '', sealBottom: '', curahName: '', batchNo: '', qty: '', qtyUnit: '' };
+            const cleanText = String(text || '').replace(/\r/g, '\n').replace(/\|/g, ' ');
+            const rawLines = cleanText.split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean);
+            const lines = loSplitSegments(rawLines);
+            const isLabelLine = ln => { const s = ln.replace(/[–—]/g, '-'); return LO_LABELS.some(L => L.re.test(s)); };
+            const found = {};
+            const used = new Set();
+            for (let i = 0; i < lines.length; i++) {
+                if (used.has(i)) continue;
+                const line = lines[i].replace(/[–—]/g, '-');
+                for (const lab of LO_LABELS) {
+                    const lm = line.match(lab.re);
+                    if (!lm) continue;
+                    let rest = String(lm[1] || '').trim().replace(/^[:\-=]\s*/, '').trim();
+                    if (/^(?:number|no\.?|name|code|id|date|description|lot)\s*[:=]?$/i.test(rest)) rest = '';
+                    rest = loTrimAtNextLabel(rest);
+                    let value = rest;
+                    if (!value) {
+                        // Nilai di baris berikutnya HANYA bila baris itu bukan label lain.
+                        // (judul dokumen seperti "LOADING ORDER" tidak boleh mengambil nilai dari baris jauh.)
+                        const j = i + 1;
+                        if (j < lines.length && !used.has(j) && !isLabelLine(lines[j])) { value = lines[j].trim(); used.add(j); }
+                    }
+                    if (value) {
+                        value = value.replace(/\s+/g, ' ').trim().replace(/^[:\-=]\s*/, '').trim();
+                        if (value) found[lab.key] = found[lab.key] || value;
+                    }
+                    used.add(i);
+                    break;
+                }
+            }
+            if (found.driverName) out.driverName = loCleanText(found.driverName);
+            if (found.vehicleNumber) out.vehicleNumber = String(found.vehicleNumber).toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+            if (found.fillingPoint) out.fillingPoint = loCleanText(found.fillingPoint);
+            if (found.sealNumber) out.sealNumber = loNormalizeSeal(found.sealNumber);
+            if (found.sealBottom) out.sealBottom = loNormalizeSeal(found.sealBottom);
+            if (found.batchNo) out.batchNo = loFixDigitToken(found.batchNo);
+            if (found.curahName) out.curahName = loCleanText(found.curahName);
+
+            const od = loParseOrderDate(found.orderNo || '');
+            out.orderNo = od.orderNo || String(found.orderNo || '').trim().toUpperCase();
+            out.date = od.date || loParseDate(found.date || '') || loFindDateInText(cleanText);
+
+            const q = loParseQty(found.qty || '');
+            out.qty = q.qty;
+            out.qtyUnit = q.unit;
+            if (!out.qty) {
+                const fm = cleanText.match(/\b(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(LITER|LTR|L|KG|PCS)\b/i);
+                if (fm) {
+                    const qq = loParseQty(fm[0]);
+                    out.qty = qq.qty;
+                    if (!out.qtyUnit) out.qtyUnit = loNormUnit(qq.unit);
+                }
+            }
+            if (!out.qtyUnit) out.qtyUnit = 'L';
+            if (!out.vehicleNumber) {
+                for (const ln of rawLines) {
+                    const pm = ln.toUpperCase().match(/\b([A-Z]{1,2})\s?(\d{1,4})\s?([A-Z]{1,3})\b/);
+                    if (pm) { out.vehicleNumber = `${pm[1]} ${pm[2]} ${pm[3]}`; break; }
+                }
+            }
+            if (!out.fillingPoint) {
+                for (const ln of rawLines) {
+                    const km = ln.match(/\bKELUAR\s+(.+)$/i);
+                    if (km) {
+                        const v = km[1]
+                            .replace(/\b\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\b/g, ' ')
+                            .replace(/\b\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\b/g, ' ')
+                            .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+                            .replace(/[^A-Za-z0-9 .&\/\-]+/g, ' ')
+                            .replace(/\s+/g, ' ').trim();
+                        if (v) { out.fillingPoint = v; break; }
+                    }
+                }
+            }
+            return out;
+        }
+        function loApplyParsed(p) {
+            const set = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null && String(v).trim() !== '') el.value = v; };
+            set('loDate', p.date);
+            set('loOrderNo', p.orderNo);
+            set('loDriverName', p.driverName);
+            set('loVehicleNumber', p.vehicleNumber);
+            set('loFillingPoint', p.fillingPoint);
+            set('loSealNumber', p.sealNumber);
+            set('loSealBottom', p.sealBottom);
+            set('loCurahName', p.curahName);
+            set('loBatchNo', p.batchNo);
+            set('loQty', p.qty);
+            if (p.qtyUnit) { const u = document.getElementById('loQtyUnit'); if (u) u.value = p.qtyUnit; }
+            loRefreshCurahMatch();
+        }
+
+        /* ---------- OCR pipeline (Tesseract.js + PDF.js, aset lokal) ---------- */
+        async function loEnsureOcrWorker() {
+            if (!window.Tesseract) await loLoadScript('vendor/tesseract/tesseract.min.js');
+            if (!window.Tesseract) throw new Error('Pustaka OCR tidak tersedia.');
+            if (!loOcrWorkerPromise) {
+                const abs = p => new URL(p, location.href).href;
+                loOcrWorkerPromise = window.Tesseract.createWorker('eng', 1, {
+                    workerPath: abs('vendor/tesseract/worker.min.js'),
+                    corePath: abs('vendor/tesseract'),
+                    langPath: abs('vendor/tesseract/lang'),
+                    workerBlobURL: false,
+                    gzip: true,
+                    logger: m => { if (typeof LO_STATE.activeLogger === 'function') LO_STATE.activeLogger(m); }
+                }).catch(err => { loOcrWorkerPromise = null; throw err; });
+            }
+            return loOcrWorkerPromise;
+        }
+        function loEnsurePdfJs() {
+            if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+            if (!loPdfJsPromise) {
+                loPdfJsPromise = loLoadScript('vendor/pdfjs/pdf.min.js').then(() => {
+                    if (!window.pdfjsLib) throw new Error('Pustaka PDF tidak tersedia.');
+                    window.pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.js', location.href).href;
+                    return window.pdfjsLib;
+                }).catch(err => { loPdfJsPromise = null; throw err; });
+            }
+            return loPdfJsPromise;
+        }
+        function loOcrStatusText(status) {
+            const s = String(status || '').toLowerCase();
+            if (s.indexOf('core') !== -1) return 'Memuat mesin OCR (offline)...';
+            if (s.indexOf('language') !== -1 || s.indexOf('traineddata') !== -1) return 'Memuat model bahasa...';
+            if (s.indexOf('initializing') !== -1) return 'Menyiapkan mesin OCR...';
+            if (s.indexOf('recognizing') !== -1) return 'Mengenali teks...';
+            return 'Memproses OCR...';
+        }
+        async function loOcrCanvas(canvas, seq, jobActive, from, to) {
+            const span = Math.max(1, to - from);
+            LO_STATE.activeLogger = m => {
+                if (seq !== loOcrJobSeq) return;
+                const status = String((m && m.status) || '');
+                const p = typeof (m && m.progress) === 'number' ? Math.max(0, Math.min(1, m.progress)) : 0;
+                if (status.toLowerCase().indexOf('recognizing') !== -1) {
+                    loSetOcrProgress(from + Math.round((0.2 + p * 0.79) * span), 'Mengenali teks... ' + Math.round(p * 100) + '%');
+                } else {
+                    loSetOcrProgress(from + Math.round(p * 0.2 * span), loOcrStatusText(status));
+                }
+            };
+            try {
+                if (!jobActive()) throw new Error('Dibatalkan');
+                loSetOcrProgress(from, 'Memuat mesin OCR (offline)...');
+                const worker = await loEnsureOcrWorker();
+                if (!jobActive()) throw new Error('Dibatalkan');
+                loSetOcrProgress(from + Math.round(0.2 * span), 'Mengenali teks...');
+                const res = await worker.recognize(canvas);
+                if (!jobActive()) throw new Error('Dibatalkan');
+                const d = (res && res.data) || {};
+                loSetOcrProgress(to, 'Selesai');
+                return { text: String(d.text || ''), confidence: typeof d.confidence === 'number' ? d.confidence : null, direct: false };
+            } finally {
+                LO_STATE.activeLogger = null;
+            }
+        }
+        async function loOcrImage(dataUrl, seq, jobActive) {
+            if (!jobActive()) throw new Error('Dibatalkan');
+            loSetOcrProgress(10, 'Menyiapkan gambar untuk OCR...');
+            const img = await loLoadImage(dataUrl);
+            if (!jobActive()) throw new Error('Dibatalkan');
+            const canvas = loDrawImageToCanvas(img, 2400, true);
+            return await loOcrCanvas(canvas, seq, jobActive, 14, 99);
+        }
+        function loPdfTextContent(items) {
+            const rows = [];
+            (items || []).forEach(it => {
+                if (!it || typeof it.str !== 'string' || !it.str.trim()) return;
+                const y = Array.isArray(it.transform) ? Number(it.transform[5]) || 0 : 0;
+                const x = Array.isArray(it.transform) ? Number(it.transform[4]) || 0 : 0;
+                let row = rows.find(r => Math.abs(r.y - y) <= 3);
+                if (!row) { row = { y, parts: [] }; rows.push(row); }
+                row.parts.push({ x, s: it.str });
+            });
+            rows.sort((a, b) => b.y - a.y);
+            return rows.map(r => r.parts.sort((a, b) => a.x - b.x).map(p => p.s).join(' ').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+        }
+        async function loOcrPdf(dataUrl, seq, jobActive) {
+            if (!jobActive()) throw new Error('Dibatalkan');
+            loSetOcrProgress(5, 'Memuat pembaca PDF...');
+            const pdfjs = await loEnsurePdfJs();
+            if (!jobActive()) throw new Error('Dibatalkan');
+            const bytes = loDataUrlToBytes(dataUrl);
+            loSetOcrProgress(10, 'Membuka PDF...');
+            const pdf = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
+            try {
+                const total = Math.min(pdf.numPages || 1, LO_MAX_PDF_PAGES);
+                let directText = '';
+                for (let p = 1; p <= total; p++) {
+                    if (!jobActive()) throw new Error('Dibatalkan');
+                    loSetOcrProgress(10 + Math.round((p - 1) / total * 15), 'Membaca teks PDF halaman ' + p + '...');
+                    const page = await pdf.getPage(p);
+                    const tc = await page.getTextContent();
+                    const t = loPdfTextContent(tc && tc.items);
+                    if (t) directText += (directText ? '\n' : '') + t;
+                }
+                if (directText.replace(/\s+/g, '').length >= 30) {
+                    loSetOcrProgress(100, 'Teks PDF terbaca');
+                    return { text: directText, confidence: null, direct: true };
+                }
+                let allText = '', confSum = 0, confN = 0;
+                for (let p = 1; p <= total; p++) {
+                    if (!jobActive()) throw new Error('Dibatalkan');
+                    const page = await pdf.getPage(p);
+                    const base = page.getViewport({ scale: 1 });
+                    const scale = Math.max(1.4, Math.min(2.6, 2400 / Math.max(base.width || 1, base.height || 1)));
+                    const viewport = page.getViewport({ scale });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(viewport.width));
+                    canvas.height = Math.max(1, Math.round(viewport.height));
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    const from = 12 + Math.round((p - 1) / total * 86);
+                    const to = 12 + Math.round(p / total * 86);
+                    loSetOcrProgress(from, 'Merender PDF halaman ' + p + '/' + total + '...');
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+                    if (!jobActive()) throw new Error('Dibatalkan');
+                    const r = await loOcrCanvas(canvas, seq, jobActive, from, to);
+                    if (r && r.text) allText += (allText ? '\n' : '') + r.text;
+                    if (r && typeof r.confidence === 'number') { confSum += r.confidence; confN++; }
+                }
+                return { text: allText, confidence: confN ? confSum / confN : null, direct: false };
+            } finally {
+                try { await pdf.destroy(); } catch (e) { /* abaikan */ }
+            }
+        }
+
+        /* ---------- Form: berkas, simpan, edit, reset ---------- */
+        async function loUploadAttachment(dataUrl) {
+            const res = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ op: 'uploadImage', prefix: 'lorder', field: 'doc', data: dataUrl })
+            });
+            if (res.status === 401) { sessionExpired(); throw new Error('SESSION_EXPIRED'); }
+            let json = null;
+            try { json = await res.json(); } catch (e) { json = null; }
+            if (!json || !json.ok || !json.path) throw new Error((json && json.error) || 'Gagal mengunggah lampiran.');
+            return json.path;
+        }
+        async function loHandleFile(e) {
+            const input = e && e.target;
+            const file = input && input.files && input.files[0];
+            if (input) input.value = '';
+            if (!file) return;
+            const name = file.name || '';
+            const mime = String(file.type || '').toLowerCase();
+            const isPdf = mime === 'application/pdf' || /\.pdf$/i.test(name);
+            const isJpeg = mime === 'image/jpeg' || mime === 'image/jpg' || /\.jpe?g$/i.test(name);
+            if (!isPdf && !isJpeg) {
+                showToast('Format tidak didukung. Hanya foto kamera (JPEG) atau berkas PDF/JPEG yang diizinkan.', 'error');
+                return;
+            }
+            if (isPdf && file.size > LO_MAX_PDF_BYTES) {
+                showToast('Ukuran PDF maksimal 5,5 MB. Perkecil PDF terlebih dahulu.', 'error');
+                return;
+            }
+            const seq = ++loOcrJobSeq;
+            LO_STATE.fileKind = isPdf ? 'pdf' : 'image';
+            LO_STATE.pendingName = name || (isPdf ? 'loading-order.pdf' : 'foto-loading-order.jpg');
+            LO_STATE.pendingMime = isPdf ? 'application/pdf' : 'image/jpeg';
+            LO_STATE.pendingDataUrl = '';
+            loShowError('');
+            loRenderPreview({ name: LO_STATE.pendingName, kind: LO_STATE.fileKind, meta: (isPdf ? 'PDF' : 'Foto') + ' · ' + loFmtBytes(file.size) });
+            loSetOcrBadge('pending', 'Menyiapkan berkas...');
+            loSetOcrProgress(2, 'Membaca berkas...');
+            loSetOcrBusy(true);
+            const jobActive = () => seq === loOcrJobSeq;
+            try {
+                let dataUrl = await loReadFileAsDataUrl(file);
+                if (!jobActive()) return;
+                if (isPdf) {
+                    if (dataUrl.length > 7.9 * 1024 * 1024) throw new Error('Ukuran PDF terlalu besar untuk diunggah (maks. 5,5 MB).');
+                    LO_STATE.pendingDataUrl = dataUrl;
+                    loRenderPreview({ name: LO_STATE.pendingName, kind: 'pdf', meta: 'PDF · ' + loFmtBytes(file.size) });
+                } else {
+                    loSetOcrProgress(6, 'Menyiapkan foto...');
+                    const img = await loLoadImage(dataUrl);
+                    if (!jobActive()) return;
+                    const jpg = loCompressImageForUpload(img);
+                    if (!jobActive()) return;
+                    LO_STATE.pendingDataUrl = jpg;
+                    LO_STATE.pendingMime = 'image/jpeg';
+                    dataUrl = jpg;
+                    const bytes = Math.round((jpg.length - jpg.indexOf(',') - 1) * 0.75);
+                    loRenderPreview({ name: LO_STATE.pendingName, kind: 'image', src: jpg, meta: 'Foto JPEG · ' + loFmtBytes(bytes) });
+                }
+                loSetOcrBadge('pending', isPdf ? 'Memproses PDF...' : 'Menjalankan OCR...');
+                let result;
+                try {
+                    result = isPdf ? await loOcrPdf(dataUrl, seq, jobActive) : await loOcrImage(dataUrl, seq, jobActive);
+                } catch (ocrErr) {
+                    if (!jobActive()) return;
+                    if (String(ocrErr && ocrErr.message) === 'Dibatalkan') return;
+                    console.error('Loading Order OCR gagal:', ocrErr);
+                    const prog = document.getElementById('loOcrProgress'); if (prog) prog.classList.add('hide');
+                    loSetOcrBadge('fail', 'OCR gagal — isi manual');
+                    loShowError('OCR otomatis gagal: ' + ((ocrErr && ocrErr.message) || 'berkas tidak dapat dibaca') + '. Anda tetap dapat mengisi form secara manual lalu menyimpan; lampiran tetap tersimpan.');
+                    showToast('OCR gagal, silakan isi data secara manual. Lampiran tetap dapat disimpan.', 'error');
+                    return;
+                }
+                if (!jobActive()) return;
+                const text = String((result && result.text) || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+                LO_STATE.ocrText = text;
+                loRenderOcrBox(text);
+                const prog = document.getElementById('loOcrProgress'); if (prog) prog.classList.add('hide');
+                if (!text) {
+                    loSetOcrBadge('fail', 'Teks tidak terbaca — isi manual');
+                    loShowError('Teks tidak terbaca dari berkas ini. Isi form secara manual; lampiran tetap tersimpan.');
+                    showToast('Teks tidak terbaca oleh OCR. Silakan isi form secara manual.', 'info');
+                    return;
+                }
+                loApplyParsed(loParseOcrText(text));
+                const conf = result && typeof result.confidence === 'number' ? Math.round(result.confidence) : null;
+                if (result && result.direct) loSetOcrBadge('direct', 'Teks PDF terbaca langsung');
+                else loSetOcrBadge('ok', 'OCR selesai' + (conf !== null ? ' · keyakinan ' + conf + '%' : ''));
+                showToast('OCR selesai. Periksa dan sesuaikan data sebelum menyimpan.', 'success');
+            } catch (err) {
+                if (!jobActive()) return;
+                console.error('Loading Order berkas gagal:', err);
+                const prog = document.getElementById('loOcrProgress'); if (prog) prog.classList.add('hide');
+                LO_STATE.pendingDataUrl = '';
+                LO_STATE.pendingName = '';
+                loSetOcrBadge('fail', 'Berkas gagal diproses');
+                loShowError((err && err.message) || 'Berkas gagal diproses.');
+                showToast((err && err.message) || 'Berkas gagal diproses.', 'error');
+            } finally {
+                if (jobActive()) loSetOcrBusy(false);
+            }
+        }
+        function loClearPendingFile() {
+            if (!LO_STATE.pendingDataUrl && !LO_STATE.pendingName) return;
+            loOcrJobSeq++;
+            LO_STATE.pendingDataUrl = ''; LO_STATE.pendingName = ''; LO_STATE.pendingMime = ''; LO_STATE.fileKind = '';
+            LO_STATE.activeLogger = null;
+            loSetOcrBusy(false);
+            loShowError('');
+            const prog = document.getElementById('loOcrProgress'); if (prog) prog.classList.add('hide');
+            if (LO_STATE.editId) {
+                const r = WH_LOADING.find(x => x.id === LO_STATE.editId);
+                LO_STATE.ocrText = r ? (r.ocrText || '') : '';
+                const att = r ? String(r.attachmentPath || '') : '';
+                if (att) {
+                    const isPdf = /\.pdf($|\?)/i.test(att);
+                    loRenderPreview({ name: att.split('/').pop(), kind: isPdf ? 'pdf' : 'image', src: att, meta: (isPdf ? 'PDF' : 'Foto') + ' tersimpan' });
+                    loSetOcrBadge('saved', 'Lampiran tersimpan');
+                } else {
+                    loHidePreview();
+                }
+                loRenderOcrBox(LO_STATE.ocrText);
+            } else {
+                loResetForm();
+            }
+        }
+        function loResetForm() {
+            loOcrJobSeq++;
+            LO_STATE.editId = null;
+            LO_STATE.pendingDataUrl = ''; LO_STATE.pendingName = ''; LO_STATE.pendingMime = ''; LO_STATE.fileKind = '';
+            LO_STATE.existingPath = ''; LO_STATE.ocrText = ''; LO_STATE.activeLogger = null; LO_STATE.saving = false;
+            const f = document.getElementById('formLoadingOrder');
+            if (f) f.reset();
+            const idEl = document.getElementById('loId'); if (idEl) idEl.value = '';
+            const dateEl = document.getElementById('loDate'); if (dateEl) dateEl.value = whToday();
+            const unitEl = document.getElementById('loQtyUnit'); if (unitEl) unitEl.value = 'L';
+            const badge = document.getElementById('loModeBadge');
+            if (badge) { badge.textContent = 'Baru'; badge.className = 'shrink-0 text-[10px] font-bold px-2 py-1 rounded-full bg-slate-100 text-slate-500'; }
+            const cancel = document.getElementById('loBtnCancelEdit'); if (cancel) cancel.classList.add('hide');
+            const saveBtn = document.getElementById('loBtnSave');
+            if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-floppy-disk mr-2"></i> Simpan Loading Order';
+            loSetOcrBusy(false);
+            loHidePreview();
+            const badgeOcr = document.getElementById('loBtnClearFile'); if (badgeOcr) badgeOcr.classList.add('hide');
+            loRefreshCurahMatch();
+        }
+        function loEdit(id) {
+            const r = WH_LOADING.find(x => x.id === id);
+            if (!r) { showToast('Data Loading Order tidak ditemukan.', 'error'); return; }
+            loOcrJobSeq++;
+            loSetOcrBusy(false);
+            LO_STATE.editId = r.id;
+            LO_STATE.pendingDataUrl = ''; LO_STATE.pendingName = ''; LO_STATE.pendingMime = ''; LO_STATE.fileKind = '';
+            LO_STATE.existingPath = r.attachmentPath || '';
+            LO_STATE.ocrText = r.ocrText || '';
+            LO_STATE.saving = false;
+            const setV = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = (v === null || v === undefined) ? '' : String(v); };
+            setV('loId', r.id);
+            setV('loDate', /^\d{4}-\d{2}-\d{2}/.test(String(r.date || '')) ? String(r.date).slice(0, 10) : '');
+            setV('loOrderNo', r.orderNo || '');
+            setV('loDriverName', r.driverName || '');
+            setV('loVehicleNumber', r.vehicleNumber || '');
+            setV('loFillingPoint', r.fillingPoint || '');
+            setV('loSealNumber', r.sealNumber || '');
+            setV('loSealBottom', r.sealBottom || '');
+            setV('loCurahName', r.curahName || '');
+            setV('loBatchNo', r.batchNo || '');
+            const qn = Number(r.qty);
+            setV('loQty', (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qn)) ? '' : qn);
+            setV('loQtyUnit', r.qtyUnit || 'L');
+            const badge = document.getElementById('loModeBadge');
+            if (badge) { badge.textContent = 'Edit'; badge.className = 'shrink-0 text-[10px] font-bold px-2 py-1 rounded-full bg-amber-100 text-amber-700'; }
+            const cancel = document.getElementById('loBtnCancelEdit'); if (cancel) cancel.classList.remove('hide');
+            const saveBtn = document.getElementById('loBtnSave');
+            if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-floppy-disk mr-2"></i> Simpan Perubahan';
+            loShowError('');
+            const prog = document.getElementById('loOcrProgress'); if (prog) prog.classList.add('hide');
+            const att = String(r.attachmentPath || '');
+            if (att) {
+                const isPdf = /\.pdf($|\?)/i.test(att);
+                loRenderPreview({ name: att.split('/').pop(), kind: isPdf ? 'pdf' : 'image', src: att, meta: (isPdf ? 'PDF' : 'Foto') + ' tersimpan' });
+                loSetOcrBadge('saved', 'Lampiran tersimpan');
+            } else {
+                loHidePreview();
+            }
+            loRenderOcrBox(LO_STATE.ocrText);
+            loRefreshCurahMatch();
+            const view = document.getElementById('view-wh-loading-order');
+            if (view && view.scrollIntoView) view.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        async function loSave(e) {
+            if (e) e.preventDefault();
+            if (LO_STATE.saving) return;
+            if (LO_STATE.ocrBusy) { showToast('Tunggu proses OCR selesai terlebih dahulu...', 'info'); return; }
+            const id = whVal('loId').trim();
+            const editRec = id ? WH_LOADING.find(x => x.id === id) : null;
+            const date = whVal('loDate').trim();
+            if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) { showToast('Format tanggal tidak valid.', 'error'); return; }
+            const orderNo = sanitizeInput(whVal('loOrderNo')).trim().toUpperCase();
+            const driverName = sanitizeInput(whVal('loDriverName')).trim();
+            const vehicleNumber = sanitizeInput(whVal('loVehicleNumber')).trim().toUpperCase();
+            const fillingPoint = sanitizeInput(whVal('loFillingPoint')).trim();
+            const sealNumber = sanitizeInput(whVal('loSealNumber')).trim();
+            const sealBottom = sanitizeInput(whVal('loSealBottom')).trim();
+            const curahName = sanitizeInput(whVal('loCurahName')).trim();
+            const batchNo = sanitizeInput(whVal('loBatchNo')).trim().toUpperCase();
+            const qtyRaw = whVal('loQty').trim();
+            const qtyUnit = (sanitizeInput(whVal('loQtyUnit')).trim() || 'L').toUpperCase();
+            if (qtyRaw !== '' && (!Number.isFinite(Number(qtyRaw)) || Number(qtyRaw) < 0)) { showToast('Qty harus berupa angka 0 atau lebih.', 'error'); return; }
+            if (!LO_STATE.pendingDataUrl && !(editRec && editRec.attachmentPath)) {
+                showToast('Ambil foto atau unggah berkas PDF/JPEG Loading Order terlebih dahulu!', 'error'); return;
+            }
+            if (!orderNo && !driverName && !curahName) {
+                showToast('Isi minimal No. Order, Nama Driver, atau Nama Curah.', 'error'); return;
+            }
+            const btn = document.getElementById('loBtnSave');
+            const oldHtml = btn ? btn.innerHTML : '';
+            let savedOk = false;
+            LO_STATE.saving = true;
+            if (btn) { btn.disabled = true; btn.classList.add('opacity-60', 'cursor-wait'); btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...'; }
+            try {
+                let attachmentPath = editRec ? String(editRec.attachmentPath || '') : '';
+                if (LO_STATE.pendingDataUrl) {
+                    attachmentPath = await loUploadAttachment(LO_STATE.pendingDataUrl);
+                }
+                if (!attachmentPath) throw new Error('Lampiran belum tersimpan.');
+                const match = loMatchCurah(curahName);
+                const rec = {
+                    id: editRec ? editRec.id : `LO-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    date,
+                    orderNo,
+                    driverName,
+                    vehicleNumber,
+                    fillingPoint,
+                    sealNumber,
+                    sealBottom,
+                    curahId: match.master ? (match.master.curahId || '') : '',
+                    curahName,
+                    batchNo,
+                    qty: qtyRaw === '' ? '' : Number(qtyRaw),
+                    qtyUnit,
+                    attachmentPath,
+                    ocrText: LO_STATE.ocrText || (editRec && editRec.ocrText) || '',
+                    pic: editRec && editRec.pic ? editRec.pic : ((APP_STATE.currentUser || {}).name || 'User'),
+                    createdAt: editRec && editRec.createdAt ? editRec.createdAt : new Date().toISOString()
+                };
+                const ok = await syncToSheet('WhLoading', rec);
+                if (!ok) return;   // toast error sudah ditampilkan syncToSheet
+                if (editRec) WH_LOADING = WH_LOADING.map(x => x.id === rec.id ? rec : x);
+                else WH_LOADING.unshift(rec);
+                persistData();
+                const wasEdit = !!editRec;
+                savedOk = true;
+                loResetForm();
+                renderLoadingOrders();
+                showToast(wasEdit ? 'Loading Order berhasil diperbarui.' : 'Loading Order berhasil disimpan.', 'success');
+            } catch (err) {
+                console.error('Simpan Loading Order gagal:', err);
+                if (String(err && err.message) !== 'SESSION_EXPIRED') showToast('Gagal menyimpan Loading Order: ' + ((err && err.message) || 'coba lagi.'), 'error');
+            } finally {
+                LO_STATE.saving = false;
+                if (btn) {
+                    btn.disabled = LO_STATE.ocrBusy;
+                    btn.classList.remove('opacity-60', 'cursor-wait');
+                    if (!savedOk) btn.innerHTML = oldHtml;   // saat sukses, loResetForm sudah mengembalikan label tombol
+                }
+            }
+        }
+        function renderLoadingOrders() {
+            const view = document.getElementById('view-wh-loading-order');
+            if (!view) return;
+            loFillCurahList();
+            const list = Array.isArray(WH_LOADING) ? WH_LOADING : [];
+            const today = whToday();
+            const month = today.slice(0, 7);
+            const countToday = list.filter(r => String(r.date || '').slice(0, 10) === today).length;
+            const countMonth = list.filter(r => String(r.date || '').slice(0, 7) === month).length;
+            const matched = list.filter(r => r.curahId).length;
+            const stat = (icon, color, label, value) => `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center ${color}"><i class="fas ${icon}"></i></div>
+                    <div><div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">${label}</div><div class="text-lg font-extrabold text-slate-800">${value}</div></div>
+                </div>`;
+            const statsEl = document.getElementById('loStats');
+            if (statsEl) statsEl.innerHTML =
+                stat('fa-clipboard-list', 'bg-teal-50 text-teal-600', 'Total Loading Order', whFmt(list.length)) +
+                stat('fa-calendar-day', 'bg-blue-50 text-blue-600', 'Tanggal Hari Ini', whFmt(countToday)) +
+                stat('fa-calendar-days', 'bg-indigo-50 text-indigo-600', 'Bulan Ini', whFmt(countMonth)) +
+                stat('fa-link', 'bg-emerald-50 text-emerald-600', 'Cocok Master Curah', whFmt(matched));
+            const q = ((document.getElementById('loSearch') || {}).value || '').trim().toLowerCase();
+            const rows = list.filter(r => !q || [r.orderNo, r.driverName, r.vehicleNumber, r.fillingPoint, r.sealNumber, r.sealBottom, r.curahName, r.batchNo, r.curahId, r.pic].some(v => String(v || '').toLowerCase().includes(q)))
+                .slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+            const badge = document.getElementById('loCountBadge'); if (badge) badge.textContent = String(rows.length);
+            const body = document.getElementById('loHistoryBody');
+            if (!body) return;
+            const canDel = bolehHapusData();
+            body.innerHTML = rows.length ? rows.map(r => {
+                const att = String(r.attachmentPath || '');
+                const isPdf = /\.pdf($|\?)/i.test(att);
+                const attLink = att
+                    ? `<a href="${escapeHTML(att)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg ${isPdf ? 'bg-rose-50 text-rose-600 hover:bg-rose-100' : 'bg-blue-50 text-blue-600 hover:bg-blue-100'} text-[10px] font-bold" title="Buka lampiran asli"><i class="fas ${isPdf ? 'fa-file-pdf' : 'fa-image'}"></i> ${isPdf ? 'PDF' : 'Foto'}</a>`
+                    : '<span class="text-slate-300">-</span>';
+                const curahBadge = r.curahId ? `<span class="inline-block mt-0.5 text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded">${escapeHTML(r.curahId)}</span>` : '';
+                const qtyNum = Number(r.qty);
+                const qtyTxt = (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qtyNum)) ? '-' : qtyNum.toLocaleString('id-ID', { maximumFractionDigits: 3 });
+                return `<tr class="hover:bg-slate-50 align-top">
+                    <td class="px-3 py-2 whitespace-nowrap">
+                        <div class="font-mono font-bold text-slate-700">${escapeHTML(r.date ? whDateDisp(r.date) : '-')}</div>
+                        <div class="font-mono text-[11px] text-slate-500">${escapeHTML(r.orderNo || '-')}</div>
+                    </td>
+                    <td class="px-3 py-2">
+                        <div class="font-bold text-slate-700">${escapeHTML(r.driverName || '-')}</div>
+                        <div class="font-mono text-[11px] text-slate-500">${escapeHTML(r.vehicleNumber || '-')}</div>
+                    </td>
+                    <td class="px-3 py-2 text-slate-600">${escapeHTML(r.fillingPoint || '-')}</td>
+                    <td class="px-3 py-2 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                        <div><span class="text-[9px] font-sans font-bold uppercase text-slate-400">Atas</span> ${escapeHTML(r.sealNumber || '-')}</div>
+                        <div><span class="text-[9px] font-sans font-bold uppercase text-slate-400">Bawah</span> ${escapeHTML(r.sealBottom || '-')}</div>
+                    </td>
+                    <td class="px-3 py-2">
+                        <div class="font-semibold text-slate-700 max-w-[220px]">${escapeHTML(r.curahName || '-')}</div>
+                        <div class="text-[10px] text-slate-500 font-mono">Batch: ${escapeHTML(r.batchNo || '-')}</div>
+                        ${curahBadge}
+                    </td>
+                    <td class="px-3 py-2 text-right font-mono font-bold text-slate-700 whitespace-nowrap">${escapeHTML(qtyTxt)} <span class="text-[10px] text-slate-400 font-sans">${escapeHTML(r.qtyUnit || '')}</span></td>
+                    <td class="px-3 py-2 text-center">${attLink}</td>
+                    <td class="px-3 py-2 text-center whitespace-nowrap">
+                        <button type="button" onclick="loEdit('${jsStr(r.id)}')" class="text-teal-600 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 p-1.5 rounded-lg" title="Edit"><i class="fas fa-pen"></i></button>
+                        ${canDel ? `<button type="button" onclick="triggerDelete('wh-loading', '${jsStr(r.id)}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 p-1.5 rounded-lg ml-1" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
+                    </td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="8" class="px-3 py-8 text-center text-slate-400 font-semibold">Belum ada Loading Order. Ambil foto atau unggah berkas PDF/JPEG di atas.</td></tr>`;
         }
 
         function whPrintWindow(title, pageCss, bodyHtml) {
@@ -12837,7 +13937,7 @@
             document.getElementById('uId').value = '';
             setPasswordHidden('uPassword', 'eyeIconUser');
             
-            ['permTicket', 'permAsset', 'permGemba', 'permGembaQc', 'permDocument', 'permQcAudit', 'permQcLab', 'permQcPatrol', 'permQcOutgoing', 'permQcReceiving', 'permQcRcvBoard', 'permQcGrReport', 'permQcScan', 'permRsSupplier', 'permEmpProfile', 'permWarehouse', 'permWhTransaksi', 'permWhLedger', 'permWhPrintdn', 'permWhStockreport'].forEach(cb => document.getElementById(cb).checked = false);
+            ['permTicket', 'permAsset', 'permGemba', 'permGembaQc', 'permDocument', 'permQcAudit', 'permQcLab', 'permQcPatrol', 'permQcOutgoing', 'permQcReceiving', 'permQcRcvBoard', 'permQcGrReport', 'permQcScan', 'permRsSupplier', 'permEmpProfile', 'permWarehouse', 'permWhTransaksi', 'permWhLedger', 'permWhPrintdn', 'permWhStockreport', 'permWhLoadingOrder'].forEach(cb => document.getElementById(cb).checked = false);
             document.getElementById('qcSubPermsBox').classList.add('hide');
             document.getElementById('whSubPermsBox').classList.add('hide');
 
@@ -12885,7 +13985,7 @@
                     const adaQcSub = Object.keys(qcSubIds).some(t => perms.includes(t));
                     Object.keys(qcSubIds).forEach(t => document.getElementById(qcSubIds[t]).checked = adaQcSub ? perms.includes(t) : true);
                     if (u.role === 'superadmin' || perms.includes('warehouse')) document.getElementById('permWarehouse').checked = true;
-                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport' };
+                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-loading-order': 'permWhLoadingOrder' };
                     const adaWhSub = Object.keys(whSubIds).some(t => perms.includes(t));
                     Object.keys(whSubIds).forEach(t => document.getElementById(whSubIds[t]).checked = adaWhSub ? perms.includes(t) : true);
                     loadMfaSettings(u.id);   // muat setting Verifikasi 2 Langkah user ini
@@ -12939,7 +14039,7 @@
                 }
                 if(document.getElementById('permWarehouse').checked) {
                     permissions.push('warehouse');
-                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport' };
+                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-loading-order': 'permWhLoadingOrder' };
                     const whIds = Object.keys(whSubIds);
                     const whChecked = whIds.filter(t => document.getElementById(whSubIds[t]).checked);
                     if (whChecked.length > 0 && whChecked.length < whIds.length) whChecked.forEach(t => permissions.push(t));
@@ -13612,7 +14712,7 @@
                 } else if (type === 'material') {
                     for (const tid of ids) await deleteMaterialFromServer(tid);
                 } else {
-                    const peta = { ticket: 'Tickets', asset: 'Assets', gemba: 'Gemba', 'gemba-qc': 'GembaQc', document: 'Documents', user: 'Users', qc: 'Qc', produk: 'Products', customer: 'Customers', supplier: 'Suppliers', curah: 'Curahs', 'wh-tx': 'WhTx' };
+                    const peta = { ticket: 'Tickets', asset: 'Assets', gemba: 'Gemba', 'gemba-qc': 'GembaQc', document: 'Documents', user: 'Users', qc: 'Qc', produk: 'Products', customer: 'Customers', supplier: 'Suppliers', curah: 'Curahs', 'wh-tx': 'WhTx', 'wh-loading': 'WhLoading' };
                     for (const tid of ids) await deleteFromSheet(peta[type], tid);
                 }
             } catch (err) {
@@ -13642,6 +14742,7 @@
             if (type === 'curah') MCU_DATA = MCU_DATA.filter(x => x.id !== id);
             if (type === 'material') MMT_DATA = MMT_DATA.filter(x => x.id !== id);
             if (type === 'wh-tx') WH_DATA = WH_DATA.filter(x => x.id !== id);
+            if (type === 'wh-loading') WH_LOADING = WH_LOADING.filter(x => x.id !== id);
             if (type === 'customer') {
                 // Kaskade (mirror QMS): produk yang memakai customer ini -> customerName dikosongkan
                 const c = MC_DATA.find(x => x.id === id);
@@ -13676,6 +14777,7 @@
             if (type === 'curah') renderMasterCurahs();
             if (type === 'material') renderMasterMaterials();
             if (type === 'wh-tx') { renderWhLedger(); renderWhTransaksi(); renderWhStockReport(); }
+            if (type === 'wh-loading') { loResetForm(); renderLoadingOrders(); }
             renderDashboard();
         }
 
