@@ -1969,6 +1969,21 @@
 
         <!-- ===== WAREHOUSE: Loading Order (OCR kamera/PDF lokal di browser) ===== -->
         <section id="view-wh-loading-order" class="p-3 md:p-5 space-y-4 hide">
+            <!-- FILTER PERIODE DATA LOADING ORDER -->
+            <div class="bg-white p-2.5 px-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500"><i class="fas fa-calendar-range mr-1.5 text-brand-600"></i>Periode Data</span>
+                <select id="loPeriodMonth" onchange="onLoPeriodChange()" class="w-32 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-brand-500">
+                    <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+                    <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+                    <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+                    <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+                </select>
+                <select id="loPeriodYear" onchange="onLoPeriodChange()" class="w-20 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-brand-500"></select>
+                <button id="loBtnAllTime" type="button" onclick="toggleLoAllTime()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition-all">
+                    <i class="fas fa-infinity mr-1"></i>Semua Waktu
+                </button>
+                <span id="loPeriodInfo" class="text-[10px] text-slate-400 font-semibold ml-auto shrink-0"></span>
+            </div>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="loStats"></div>
 
             <div class="grid grid-cols-1 xl:grid-cols-5 gap-4">
@@ -9318,6 +9333,74 @@
         /* ---------- Paging Riwayat Loading Order (Show 10 / 20 / 50 / 100 per halaman) ---------- */
         const LO_PAGING = { page: 1, perPage: 10 };
 
+        /* ---------- Filter Periode Data Loading Order (bulan / tahun / semua waktu) ---------- */
+        const LO_PERIOD = { mode: 'month', month: new Date().getMonth() + 1, year: new Date().getFullYear() };
+
+        function initLoPeriodFilter() {
+            const monthEl = document.getElementById('loPeriodMonth');
+            const yearEl = document.getElementById('loPeriodYear');
+            if (!monthEl || !yearEl) return;
+            monthEl.value = String(LO_PERIOD.month);
+            const yNow = new Date().getFullYear();
+            if (yearEl.options.length === 0) {
+                for (let y = Math.min(2024, yNow); y <= yNow + 1; y++) {
+                    const opt = document.createElement('option');
+                    opt.value = String(y); opt.textContent = String(y);
+                    yearEl.appendChild(opt);
+                }
+            }
+            if (![...yearEl.options].some(o => o.value === String(LO_PERIOD.year))) {
+                const opt = document.createElement('option');
+                opt.value = String(LO_PERIOD.year); opt.textContent = String(LO_PERIOD.year);
+                yearEl.appendChild(opt);
+                [...yearEl.options].sort((a, b) => Number(a.value) - Number(b.value)).forEach(o => yearEl.appendChild(o));
+            }
+            yearEl.value = String(LO_PERIOD.year);
+            updateLoPeriodUI();
+        }
+
+        function updateLoPeriodUI() {
+            const isAll = LO_PERIOD.mode === 'all';
+            const monthEl = document.getElementById('loPeriodMonth');
+            const yearEl = document.getElementById('loPeriodYear');
+            const btn = document.getElementById('loBtnAllTime');
+            const info = document.getElementById('loPeriodInfo');
+            if (!monthEl || !yearEl || !btn || !info) return;
+            monthEl.disabled = isAll;
+            yearEl.disabled = isAll;
+            monthEl.classList.toggle('opacity-40', isAll);
+            yearEl.classList.toggle('opacity-40', isAll);
+            if (isAll) {
+                btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-700 border border-brand-600 transition-all";
+                info.textContent = 'Menampilkan semua data';
+            } else {
+                btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition-all";
+                info.textContent = `Data : ${NAMA_BULAN[LO_PERIOD.month - 1]} ${LO_PERIOD.year}`;
+            }
+        }
+
+        function onLoPeriodChange() {
+            LO_PERIOD.mode = 'month';
+            LO_PERIOD.month = Number(document.getElementById('loPeriodMonth').value);
+            LO_PERIOD.year = Number(document.getElementById('loPeriodYear').value);
+            LO_PAGING.page = 1;
+            updateLoPeriodUI();
+            renderLoadingOrders();
+        }
+
+        function toggleLoAllTime() {
+            LO_PERIOD.mode = LO_PERIOD.mode === 'all' ? 'month' : 'all';
+            LO_PAGING.page = 1;
+            updateLoPeriodUI();
+            renderLoadingOrders();
+        }
+
+        function isOrderInLoPeriod(r) {
+            if (LO_PERIOD.mode === 'all') return true;
+            const m = /^(\d{4})-(\d{2})/.exec(String((r && r.date) || '').trim());
+            return !!m && Number(m[1]) === LO_PERIOD.year && Number(m[2]) === LO_PERIOD.month;
+        }
+
         function loSearchChanged() {
             LO_PAGING.page = 1;
             renderLoadingOrders();
@@ -9363,8 +9446,10 @@
         function renderLoadingOrders() {
             const view = document.getElementById('view-wh-loading-order');
             if (!view) return;
+            initLoPeriodFilter();
             loFillCurahList();
-            const list = Array.isArray(WH_LOADING) ? WH_LOADING : [];
+            const allList = Array.isArray(WH_LOADING) ? WH_LOADING : [];
+            const list = allList.filter(isOrderInLoPeriod);
             const today = whToday();
             const month = today.slice(0, 7);
             const countToday = list.filter(r => String(r.date || '').slice(0, 10) === today).length;
@@ -9393,6 +9478,11 @@
             const startIdx = (LO_PAGING.page - 1) * LO_PAGING.perPage;
             const pageRows = rows.slice(startIdx, startIdx + LO_PAGING.perPage);
             loRenderPager(total, totalPages, startIdx, pageRows.length);
+            const emptyMsg = !allList.length
+                ? 'Belum ada Loading Order. Ambil foto atau unggah berkas PDF/JPEG di atas.'
+                : !list.length
+                    ? (LO_PERIOD.mode === 'all' ? 'Tidak ada Loading Order.' : `Tidak ada Loading Order pada periode ${NAMA_BULAN[LO_PERIOD.month - 1]} ${LO_PERIOD.year}.`)
+                    : 'Tidak ada Loading Order yang cocok dengan pencarian.';
             const canDel = bolehHapusData();
             body.innerHTML = pageRows.length ? pageRows.map(r => {
                 const att = String(r.attachmentPath || '');
@@ -9429,7 +9519,7 @@
                         ${canDel ? `<button type="button" onclick="triggerDelete('wh-loading', '${jsStr(r.id)}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 p-1.5 rounded-lg ml-1" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
                     </td>
                 </tr>`;
-            }).join('') : `<tr><td colspan="8" class="px-3 py-8 text-center text-slate-400 font-semibold">Belum ada Loading Order. Ambil foto atau unggah berkas PDF/JPEG di atas.</td></tr>`;
+            }).join('') : `<tr><td colspan="8" class="px-3 py-8 text-center text-slate-400 font-semibold">${emptyMsg}</td></tr>`;
         }
 
         function whPrintWindow(title, pageCss, bodyHtml) {
