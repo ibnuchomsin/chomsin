@@ -2094,7 +2094,7 @@
             </div>
 
             <!-- Riwayat Loading Order -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div id="loHistoryCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                 <div class="px-4 py-3 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <div class="bg-slate-100 p-1.5 rounded-lg text-slate-600"><i class="fas fa-clock-rotate-left text-sm"></i></div>
@@ -2103,8 +2103,18 @@
                     </div>
                     <div class="relative w-full md:w-64">
                         <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" id="loSearch" oninput="renderLoadingOrders()" placeholder="Cari driver, mobil, order, batch..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:bg-white focus:border-teal-500">
+                        <input type="text" id="loSearch" oninput="loSearchChanged()" placeholder="Cari driver, mobil, order, batch..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:bg-white focus:border-teal-500">
                     </div>
+                </div>
+                <div class="px-4 py-2.5 border-b border-slate-100 flex items-center gap-2 text-[11px] font-semibold text-slate-500">
+                    <span>Show</span>
+                    <select id="loPerPage" onchange="loPerPageChange(this.value)" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold focus:bg-white focus:border-teal-500 outline-none" title="Jumlah data per halaman">
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    <span>entries</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
@@ -2122,6 +2132,10 @@
                         </thead>
                         <tbody id="loHistoryBody" class="divide-y divide-slate-100"></tbody>
                     </table>
+                </div>
+                <div class="px-4 py-2.5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2">
+                    <div id="loPageSummary" class="text-[11px] font-semibold text-slate-500"></div>
+                    <div id="loPager" class="flex flex-wrap items-center justify-center sm:justify-end gap-1"></div>
                 </div>
             </div>
         </section>
@@ -9286,6 +9300,7 @@
                 const wasEdit = !!editRec;
                 savedOk = true;
                 loResetForm();
+                if (!wasEdit) LO_PAGING.page = 1;
                 renderLoadingOrders();
                 showToast(wasEdit ? 'Loading Order berhasil diperbarui.' : 'Loading Order berhasil disimpan.', 'success');
             } catch (err) {
@@ -9300,6 +9315,51 @@
                 }
             }
         }
+        /* ---------- Paging Riwayat Loading Order (Show 10 / 20 / 50 / 100 per halaman) ---------- */
+        const LO_PAGING = { page: 1, perPage: 10 };
+
+        function loSearchChanged() {
+            LO_PAGING.page = 1;
+            renderLoadingOrders();
+        }
+
+        function loPerPageChange(v) {
+            const n = parseInt(v, 10);
+            LO_PAGING.perPage = [10, 20, 50, 100].includes(n) ? n : 10;
+            LO_PAGING.page = 1;
+            renderLoadingOrders();
+        }
+
+        function loGotoPage(page) {
+            LO_PAGING.page = Math.max(1, parseInt(page, 10) || 1);
+            renderLoadingOrders();
+            const card = document.getElementById('loHistoryCard');
+            if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function loRenderPager(total, totalPages, startIdx, shown) {
+            const sum = document.getElementById('loPageSummary');
+            if (sum) sum.textContent = total ? `Menampilkan ${startIdx + 1}-${startIdx + shown} dari ${total} data` : 'Tidak ada data';
+            const box = document.getElementById('loPager');
+            if (!box) return;
+            if (!total) { box.innerHTML = ''; return; }
+            const cur = LO_PAGING.page;
+            const btn = (label, page, opts = {}) => `<button type="button" ${opts.disabled ? 'disabled' : `onclick="loGotoPage(${page})"`} ${opts.active ? 'aria-current="page"' : ''} class="min-w-[30px] h-8 px-2.5 rounded-lg border text-[11px] font-bold transition-colors ${opts.active ? 'bg-teal-600 border-teal-600 text-white shadow-sm' : opts.disabled ? 'bg-slate-50 border-slate-200 text-slate-300 cursor-not-allowed' : 'bg-white border-slate-200 text-slate-600 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-700'}">${label}</button>`;
+            const parts = [btn('Previous', cur - 1, { disabled: cur <= 1 })];
+            const pages = [];
+            for (let p = 1; p <= totalPages; p++) {
+                if (p === 1 || p === totalPages || Math.abs(p - cur) <= 1) pages.push(p);
+            }
+            let prev = 0;
+            pages.forEach(p => {
+                if (prev && p - prev > 1) parts.push('<span class="px-0.5 text-[11px] font-bold text-slate-400 select-none">...</span>');
+                parts.push(btn(String(p), p, { active: p === cur }));
+                prev = p;
+            });
+            parts.push(btn('Next', cur + 1, { disabled: cur >= totalPages }));
+            box.innerHTML = parts.join('');
+        }
+
         function renderLoadingOrders() {
             const view = document.getElementById('view-wh-loading-order');
             if (!view) return;
@@ -9327,8 +9387,14 @@
             const badge = document.getElementById('loCountBadge'); if (badge) badge.textContent = String(rows.length);
             const body = document.getElementById('loHistoryBody');
             if (!body) return;
+            const total = rows.length;
+            const totalPages = Math.max(1, Math.ceil(total / LO_PAGING.perPage));
+            LO_PAGING.page = Math.min(Math.max(1, LO_PAGING.page || 1), totalPages);
+            const startIdx = (LO_PAGING.page - 1) * LO_PAGING.perPage;
+            const pageRows = rows.slice(startIdx, startIdx + LO_PAGING.perPage);
+            loRenderPager(total, totalPages, startIdx, pageRows.length);
             const canDel = bolehHapusData();
-            body.innerHTML = rows.length ? rows.map(r => {
+            body.innerHTML = pageRows.length ? pageRows.map(r => {
                 const att = String(r.attachmentPath || '');
                 const isPdf = /\.pdf($|\?)/i.test(att);
                 const attLink = att
