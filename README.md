@@ -26,9 +26,9 @@ Portal operasional internal (Helpdesk IT, Aset IT, Gemba HSE 5R, Gemba QC, Arsip
 
 ## 2. Akun Login
 
-- Akun dikelola dari menu **Manajemen User** (khusus superadmin/admin) dengan **hak akses per modul**: Helpdesk, Aset IT, Gemba HSE, Gemba QC, Arsip.
+- Akun dikelola dari menu **Manajemen User** (khusus superadmin/admin) dengan **hak akses per modul**: Helpdesk, Aset IT, Gemba HSE, Quality (sub-menu: Audit Gemba QC, QC Lab, QC Patrol, QC Outgoing, QC Receiving, Material Receipt, Report Material Receipt, Scan Barcode & QR, Report Supplier, Employee Profile), Warehouse, Arsip.
 - Password akun disimpan sebagai hash bcrypt; tidak pernah dikirim balik ke aplikasi.
-- Tiap user dapat mengganti sandinya sendiri: klik **chip nama (pojok kanan-atas) → Ganti Password**, atau tombol ganti password di sidebar.
+- Tiap user dapat mengganti sandinya sendiri: klik **chip nama (pojok kanan-atas) → Ganti Password**, atau panah bawah di kartu user sidebar → **Ganti Password**.
 - Password superadmin direset ke sandi kuat pada **24 Okt 2026** — ganti berkala.
 
 ---
@@ -40,7 +40,7 @@ Portal operasional internal (Helpdesk IT, Aset IT, Gemba HSE 5R, Gemba QC, Arsip
 - **Helpdesk & Tiket IT** — tiket keluhan + foto before/after, status alur (Open → Proses → Selesai → Closed), penugasan teknisi.
 - **Pendataan Aset IT** — aset + S/N, tanggal beli, biaya servis, foto.
 - **Gemba HSE (5R)** — temuan dengan **Kategori** wajib, PIC, divisi, due date, foto before/after.
-- **Gemba QC** — temuan deviasi produksi (alur serupa).
+- **Quality** — Audit Gemba QC (temuan deviasi produksi) + sub-menu QC: QC Lab, QC Patrol, QC Outgoing, QC Receiving, Material Receipt, Report Material Receipt, Scan Barcode & QR, Report Supplier, Employee Profile.
 - **Arsip Dokumen** — folder berwarna + unggah berkas (pdf/office/gambar, maks 6MB/berkas), fisik tersimpan di `uploads/`.
 - **Laporan** — Excel/CSV/PDF-cetak per periode; foto disisipkan OTOMATIS ke dalam file .xlsx.
 - **Manajemen User** — buat/edit user, role (superadmin/admin/user), status Aktif/Non-aktif, hak akses per modul.

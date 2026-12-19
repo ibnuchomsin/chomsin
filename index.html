@@ -3531,10 +3531,11 @@
                         </label>
                         <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
                             <input type="checkbox" id="permGembaQc" value="gemba-qc" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" onchange="document.getElementById('qcSubPermsBox').classList.toggle('hide', !this.checked)">
-                            <span>Gemba Quality (QC)</span>
+                            <span>Quality</span>
                         </label>
                         <div id="qcSubPermsBox" class="hide pl-6 ml-3 border-l-2 border-slate-200 space-y-1.5 py-1">
                             <p class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Sub-menu Quality yang boleh tampil:</p>
+                            <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permQcAudit" value="gemba-qc-audit" class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500"><span>Audit Gemba QC</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permQcLab" value="qc-lab" class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500"><span>QC Lab</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permQcPatrol" value="qc-patrol" class="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500"><span>QC Patrol</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permQcOutgoing" value="qc-outgoing" class="w-3.5 h-3.5 rounded text-sky-600 focus:ring-sky-500"><span>QC Outgoing</span></label>
@@ -3544,7 +3545,7 @@
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permQcScan" value="qc-scan" class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500"><span>Scan Barcode &amp; QR</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permRsSupplier" value="report-supplier" class="w-3.5 h-3.5 rounded text-rose-600 focus:ring-rose-500"><span>Report Supplier</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permEmpProfile" value="emp-profile" class="w-3.5 h-3.5 rounded text-teal-600 focus:ring-teal-500"><span>Employee Profile</span></label>
-                            <p class="text-[9px] text-slate-400 italic">* Semua dicentang / kosong semua = seluruh sub-menu tampil. "Audit Gemba QC" selalu ikut modul Quality.</p>
+                            <p class="text-[9px] text-slate-400 italic">* Semua dicentang / kosong semua = seluruh sub-menu Quality tampil.</p>
                         </div>
                         <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
                             <input type="checkbox" id="permWarehouse" value="warehouse" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" onchange="document.getElementById('whSubPermsBox').classList.toggle('hide', !this.checked)">
@@ -4489,7 +4490,7 @@
                     ? (u.role === 'superadmin' || u.role === 'admin')
                     : (u.role === 'superadmin' || (normalizePermissions(u.permissions, u.role) || []).includes(r.perm)));
             // Sub-menu Quality granular: hash #/qc-.../#/report-supplier/... ikut izin sub-menu
-            if (boleh && r.tab !== 'gemba-qc' && QC_TABS.includes(r.tab)) {
+            if (boleh && (r.tab === 'gemba-qc' || QC_TABS.includes(r.tab))) {
                 boleh = qcChildAllowed(normalizePermissions(u.permissions, u.role), r.tab);
             }
             if (!boleh) { history.replaceState(null, '', location.pathname + location.search); return; }
@@ -4640,7 +4641,7 @@
                 if (initialTab === 'assets' && !perms.includes('assets')) initialTab = 'dashboard';
                 if (initialTab === 'gemba' && !perms.includes('gemba')) initialTab = 'dashboard';
                 if ((initialTab === 'gemba-qc' || QC_TABS.includes(initialTab)) && !perms.includes('gemba-qc')) initialTab = 'dashboard';
-                if (initialTab !== 'gemba-qc' && QC_TABS.includes(initialTab) && !qcChildAllowed(perms, initialTab)) initialTab = 'dashboard';
+                if ((initialTab === 'gemba-qc' || QC_TABS.includes(initialTab)) && !qcChildAllowed(perms, initialTab)) initialTab = 'dashboard';
                 if (WH_TABS.includes(initialTab) && !whChildAllowed(perms, initialTab)) initialTab = 'dashboard';
                 if (initialTab === 'documents' && !perms.includes('documents')) initialTab = 'dashboard';
                 if (initialTab === 'reports' || initialTab === 'users') initialTab = 'dashboard';
@@ -4974,7 +4975,7 @@
                     });
                     // Seluruh keluarga QC diizinkan lewat izin 'gemba-qc'
                     if ((initialTab === 'gemba-qc' || QC_TABS.includes(initialTab)) && !perms.includes('gemba-qc')) initialTab = 'dashboard';
-                if (initialTab !== 'gemba-qc' && QC_TABS.includes(initialTab) && !qcChildAllowed(perms, initialTab)) initialTab = 'dashboard';
+                if ((initialTab === 'gemba-qc' || QC_TABS.includes(initialTab)) && !qcChildAllowed(perms, initialTab)) initialTab = 'dashboard';
                 if (WH_TABS.includes(initialTab) && !whChildAllowed(perms, initialTab)) initialTab = 'dashboard';
                 if (['master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].includes(initialTab) && user.role !== 'admin') initialTab = 'dashboard';
                 }
@@ -5118,7 +5119,7 @@
                 if (tabId === 'assets' && !perms.includes('assets')) { showToast('Anda tidak memiliki akses ke menu Pendataan Aset IT!', 'error'); return; }
                 if (tabId === 'gemba' && !perms.includes('gemba')) { showToast('Anda tidak memiliki akses ke menu Gemba HSE!', 'error'); return; }
                 if ((tabId === 'gemba-qc' || QC_TABS.includes(tabId)) && !perms.includes('gemba-qc')) { showToast('Anda tidak memiliki akses ke menu Quality!', 'error'); return; }
-                if (tabId !== 'gemba-qc' && QC_TABS.includes(tabId) && !qcChildAllowed(perms, tabId)) { showToast('Sub-menu Quality ini tidak diberikan ke akun Anda!', 'error'); return; }
+                if ((tabId === 'gemba-qc' || QC_TABS.includes(tabId)) && !qcChildAllowed(perms, tabId)) { showToast('Sub-menu Quality ini tidak diberikan ke akun Anda!', 'error'); return; }
                 if (WH_TABS.includes(tabId) && !whChildAllowed(perms, tabId)) { showToast('Anda tidak memiliki akses ke menu Warehouse ini!', 'error'); return; }
                 if (tabId === 'documents' && !perms.includes('documents')) { showToast('Anda tidak memiliki akses ke menu Arsip Dokumen!', 'error'); return; }
                 if (tabId === 'reports') { showToast('Akses Ditolak! Hanya Superadmin.', 'error'); return; }
@@ -5516,6 +5517,7 @@
             // Sub-menu Quality granular: anak disembunyikan per izin sub-menu
             const hasQc = isSuperadmin || perms.includes('gemba-qc');
             QC_TABS.forEach(t => toggleVis(`nav-${t}`, hasQc && qcChildAllowed(perms, t)));
+            toggleVis('nav-qc-audit', hasQc && qcChildAllowed(perms, 'gemba-qc'));   // Audit Gemba QC (sub-menu Quality)
             // Employee Profile kini berupa grup (tombol + 4 sub-tab): sembunyikan seluruh wadah
             toggleVis('nav-emp-wrap', hasQc && qcChildAllowed(perms, 'emp-profile'));
 
@@ -6894,22 +6896,28 @@
            — arsitektur identik qcData QMS. Label/kolom/badge dijiplak dari QMS.
            ===================================================================== */
         const QC_TABS = ['qc-lab','qc-patrol','qc-outgoing','qc-receiving','qc-rcv-board','qc-gr-report','qc-scan','report-supplier','emp-profile'];
+        // Sub-perm Audit Gemba QC (tab 'gemba-qc'); dipisah dari izin induk modul 'gemba-qc'.
+        const QC_AUDIT_PERM = 'gemba-qc-audit';
+        const QC_SUB_PERMS = [QC_AUDIT_PERM, ...QC_TABS];
 
         /* Hak akses sub-menu Quality granular:
-           - izin 'gemba-qc' = saklar induk modul (Audit Gemba QC selalu ikut)
-           - bila ada sub-perm QC pada akun -> hanya sub itu yang tampil
+           - izin 'gemba-qc' = saklar induk modul Quality
+           - bila ada sub-perm QC pada akun -> hanya sub itu yang tampil (termasuk Audit Gemba QC)
            - tanpa sub-perm sama sekali -> semua anak tampil (kompatibel data lama) */
+        function qcHasSubPerm(perms) {
+            const p = perms || [];
+            return QC_SUB_PERMS.some(t => p.includes(t));
+        }
         function qcChildAllowed(perms, tabId) {
-            if (tabId === 'gemba-qc') return true;
+            const p = perms || [];
+            const adaSub = qcHasSubPerm(p);
+            if (tabId === 'gemba-qc') return adaSub ? p.includes(QC_AUDIT_PERM) : true;   // Audit Gemba QC
             // Material Receipt: sub-perm lama 'qc-receiving' tetap mencakupnya (data user lama),
             // sementara checklist baru bisa memberikan akses Material Receipt saja.
             if (tabId === 'qc-rcv-board') {
-                const p = perms || [];
-                if (!QC_TABS.some(t => p.includes(t))) return true;
+                if (!adaSub) return true;
                 return p.includes('qc-rcv-board') || p.includes('qc-receiving');
             }
-            const p = perms || [];
-            const adaSub = QC_TABS.some(t => p.includes(t));
             return adaSub ? p.includes(tabId) : true;
         }
         const QC_CFG = {
@@ -7625,10 +7633,9 @@
             const u = APP_STATE.currentUser || {};
             const isSuper = u.role === 'superadmin';
             const perms = normalizePermissions(u.permissions, u.role) || [];
-            // Hanya tampilkan sub-menu yang berizin (induk gemba-qc wajib; Audit Gemba QC selalu ikut)
+            // Hanya tampilkan sub-menu yang berizin (induk gemba-qc wajib)
             const tampil = QC_MOBILE_ITEMS.filter(item => {
                 if (isSuper) return true;
-                if (item.tab === 'gemba-qc') return perms.includes('gemba-qc');
                 return perms.includes('gemba-qc') && qcChildAllowed(perms, item.tab);
             });
             list.innerHTML = tampil.map(item => `
@@ -12776,8 +12783,8 @@
                     if (u.role === 'superadmin') {
                         permissionsHtml = `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold border text-emerald-700 bg-emerald-50 border-emerald-200">Full Access (Semua Modul)</span>`;
                     } else if (perms.length > 0) {
-                        const permMap = {'tickets':'Helpdesk', 'assets':'Aset IT', 'gemba':'HSE (5R)', 'gemba-qc':'QC', 'documents':'Arsip'};
-                        const colorMap = {'tickets':'text-amber-700 bg-amber-50 border-amber-200', 'assets':'text-blue-700 bg-blue-50 border-blue-200', 'gemba':'text-rose-700 bg-rose-50 border-rose-200', 'gemba-qc':'text-indigo-700 bg-indigo-50 border-indigo-200', 'documents':'text-teal-700 bg-teal-50 border-teal-200'};
+                        const permMap = {'tickets':'Helpdesk', 'assets':'Aset IT', 'gemba':'HSE (5R)', 'gemba-qc':'Quality', 'gemba-qc-audit':'Audit Gemba QC', 'documents':'Arsip'};
+                        const colorMap = {'tickets':'text-amber-700 bg-amber-50 border-amber-200', 'assets':'text-blue-700 bg-blue-50 border-blue-200', 'gemba':'text-rose-700 bg-rose-50 border-rose-200', 'gemba-qc':'text-indigo-700 bg-indigo-50 border-indigo-200', 'gemba-qc-audit':'text-indigo-700 bg-indigo-50 border-indigo-200', 'documents':'text-teal-700 bg-teal-50 border-teal-200'};
                         permissionsHtml = perms.map(p => 
                             `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold border ${colorMap[p] || 'text-slate-600 bg-slate-50 border-slate-200'}">${escapeHTML(permMap[p] || p)}</span>`
                         ).join('');
@@ -12830,7 +12837,7 @@
             document.getElementById('uId').value = '';
             setPasswordHidden('uPassword', 'eyeIconUser');
             
-            ['permTicket', 'permAsset', 'permGemba', 'permGembaQc', 'permDocument', 'permQcLab', 'permQcPatrol', 'permQcOutgoing', 'permQcReceiving', 'permQcRcvBoard', 'permQcGrReport', 'permQcScan', 'permRsSupplier', 'permEmpProfile', 'permWarehouse', 'permWhTransaksi', 'permWhLedger', 'permWhPrintdn', 'permWhStockreport'].forEach(cb => document.getElementById(cb).checked = false);
+            ['permTicket', 'permAsset', 'permGemba', 'permGembaQc', 'permDocument', 'permQcAudit', 'permQcLab', 'permQcPatrol', 'permQcOutgoing', 'permQcReceiving', 'permQcRcvBoard', 'permQcGrReport', 'permQcScan', 'permRsSupplier', 'permEmpProfile', 'permWarehouse', 'permWhTransaksi', 'permWhLedger', 'permWhPrintdn', 'permWhStockreport'].forEach(cb => document.getElementById(cb).checked = false);
             document.getElementById('qcSubPermsBox').classList.add('hide');
             document.getElementById('whSubPermsBox').classList.add('hide');
 
@@ -12874,7 +12881,7 @@
                     if(perms.includes('documents')) document.getElementById('permDocument').checked = true;
                     // Sub-menu Quality: bila akun punya sub-perm -> centang sesuai data;
                     // tanpa sub-perm sama sekali -> semua dicentang (artinya semua sub tampil)
-                    const qcSubIds = { 'qc-lab': 'permQcLab', 'qc-patrol': 'permQcPatrol', 'qc-outgoing': 'permQcOutgoing', 'qc-receiving': 'permQcReceiving', 'qc-rcv-board': 'permQcRcvBoard', 'qc-gr-report': 'permQcGrReport', 'qc-scan': 'permQcScan', 'report-supplier': 'permRsSupplier', 'emp-profile': 'permEmpProfile' };
+                    const qcSubIds = { 'gemba-qc-audit': 'permQcAudit', 'qc-lab': 'permQcLab', 'qc-patrol': 'permQcPatrol', 'qc-outgoing': 'permQcOutgoing', 'qc-receiving': 'permQcReceiving', 'qc-rcv-board': 'permQcRcvBoard', 'qc-gr-report': 'permQcGrReport', 'qc-scan': 'permQcScan', 'report-supplier': 'permRsSupplier', 'emp-profile': 'permEmpProfile' };
                     const adaQcSub = Object.keys(qcSubIds).some(t => perms.includes(t));
                     Object.keys(qcSubIds).forEach(t => document.getElementById(qcSubIds[t]).checked = adaQcSub ? perms.includes(t) : true);
                     if (u.role === 'superadmin' || perms.includes('warehouse')) document.getElementById('permWarehouse').checked = true;
@@ -12925,7 +12932,7 @@
                     permissions.push('gemba-qc');
                     // Sub-menu Quality granular: bila hanya SEBAGIAN yang dicentang -> simpan sub-perm;
                     // semua dicentang / kosong semua -> cukup 'gemba-qc' (semua anak tampil)
-                    const qcSubIds = { 'qc-lab': 'permQcLab', 'qc-patrol': 'permQcPatrol', 'qc-outgoing': 'permQcOutgoing', 'qc-receiving': 'permQcReceiving', 'qc-rcv-board': 'permQcRcvBoard', 'qc-gr-report': 'permQcGrReport', 'qc-scan': 'permQcScan', 'report-supplier': 'permRsSupplier', 'emp-profile': 'permEmpProfile' };
+                    const qcSubIds = { 'gemba-qc-audit': 'permQcAudit', 'qc-lab': 'permQcLab', 'qc-patrol': 'permQcPatrol', 'qc-outgoing': 'permQcOutgoing', 'qc-receiving': 'permQcReceiving', 'qc-rcv-board': 'permQcRcvBoard', 'qc-gr-report': 'permQcGrReport', 'qc-scan': 'permQcScan', 'report-supplier': 'permRsSupplier', 'emp-profile': 'permEmpProfile' };
                     const ids = Object.keys(qcSubIds);
                     const checked = ids.filter(t => document.getElementById(qcSubIds[t]).checked);
                     if (checked.length > 0 && checked.length < ids.length) checked.forEach(t => permissions.push(t));
