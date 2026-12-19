@@ -9315,9 +9315,14 @@
                 const wasEdit = !!editRec;
                 savedOk = true;
                 loResetForm();
-                if (!wasEdit) LO_PAGING.page = 1;
+                const periodChanged = loRevealSavedRecord(rec, !wasEdit);
                 renderLoadingOrders();
                 showToast(wasEdit ? 'Loading Order berhasil diperbarui.' : 'Loading Order berhasil disimpan.', 'success');
+                if (periodChanged) {
+                    showToast(LO_PERIOD.mode === 'all'
+                        ? 'Periode data diubah ke Semua Waktu agar data tersimpan terlihat.'
+                        : `Periode data disesuaikan ke ${NAMA_BULAN[LO_PERIOD.month - 1]} ${LO_PERIOD.year} agar data tersimpan terlihat.`, 'info');
+                }
             } catch (err) {
                 console.error('Simpan Loading Order gagal:', err);
                 if (String(err && err.message) !== 'SESSION_EXPIRED') showToast('Gagal menyimpan Loading Order: ' + ((err && err.message) || 'coba lagi.'), 'error');
@@ -9401,6 +9406,34 @@
             return !!m && Number(m[1]) === LO_PERIOD.year && Number(m[2]) === LO_PERIOD.month;
         }
 
+        /* Pastikan data yang baru disimpan langsung terlihat (sesuaikan periode + halaman). */
+        function loRevealSavedRecord(rec, isNew) {
+            let periodChanged = false;
+            if (LO_PERIOD.mode !== 'all') {
+                const m = /^(\d{4})-(\d{2})/.exec(String((rec && rec.date) || '').trim());
+                if (m) {
+                    const y = Number(m[1]), mo = Number(m[2]);
+                    if (LO_PERIOD.year !== y || LO_PERIOD.month !== mo) {
+                        LO_PERIOD.year = y;
+                        LO_PERIOD.month = mo;
+                        periodChanged = true;
+                    }
+                } else {
+                    // Tanpa tanggal tidak bisa masuk filter bulan; tampilkan semua agar data tetap terlihat.
+                    LO_PERIOD.mode = 'all';
+                    periodChanged = true;
+                }
+            }
+            if (isNew) {
+                const searchEl = document.getElementById('loSearch');
+                if (searchEl) searchEl.value = '';
+                LO_PAGING.page = 1;
+            } else if (periodChanged) {
+                LO_PAGING.page = 1;
+            }
+            return periodChanged;
+        }
+
         function loSearchChanged() {
             LO_PAGING.page = 1;
             renderLoadingOrders();
@@ -9481,7 +9514,9 @@
             const emptyMsg = !allList.length
                 ? 'Belum ada Loading Order. Ambil foto atau unggah berkas PDF/JPEG di atas.'
                 : !list.length
-                    ? (LO_PERIOD.mode === 'all' ? 'Tidak ada Loading Order.' : `Tidak ada Loading Order pada periode ${NAMA_BULAN[LO_PERIOD.month - 1]} ${LO_PERIOD.year}.`)
+                    ? (LO_PERIOD.mode === 'all'
+                        ? 'Tidak ada Loading Order.'
+                        : `Tidak ada Loading Order pada periode ${NAMA_BULAN[LO_PERIOD.month - 1]} ${LO_PERIOD.year}.` + (allList.length ? ` Ada ${allList.length} data di periode lain — pilih Semua Waktu untuk melihatnya.` : ''))
                     : 'Tidak ada Loading Order yang cocok dengan pencarian.';
             const canDel = bolehHapusData();
             body.innerHTML = pageRows.length ? pageRows.map(r => {
