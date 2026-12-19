@@ -151,6 +151,7 @@
         #sidebar.side-mini #btnFocusMode { display: none; }
         #sidebar.side-mini #sidebarUserCard { flex-direction: column; align-items: center; gap: 6px; padding-left: 6px; padding-right: 6px; }
         #sidebar.side-mini #sidebarUserCard .userNameBox { display: none; }   /* nama + badge user */
+        #sidebar.side-mini #sidebarUserMenu { left: calc(100% + 20px); right: auto; top: 2px; margin-top: 0; }   /* dropdown keluar ke kanan saat sidebar mini (kartu ber-margin 12px) */
         #sidebar.side-mini #sysFooterRow { justify-content: center; }
         #sidebar.side-mini #sysFooterLabel, #sidebar.side-mini #sysFooterBar, #sidebar.side-mini #sysFooterBrand { display: none; }
         #sidebar.side-mini #sysFooterBox { padding: 10px 6px; }
@@ -350,7 +351,7 @@
                 </button>
             </div>
 
-            <div class="p-4 mx-3 my-4 bg-slate-800/60 rounded-2xl border border-slate-700/50 flex items-center justify-between shrink-0" id="sidebarUserCard">
+            <div class="relative p-4 mx-3 my-4 bg-slate-800/60 rounded-2xl border border-slate-700/50 flex items-center justify-between shrink-0" id="sidebarUserCard">
                 <div class="flex items-center gap-3 min-w-0">
                     <div id="userAvatar" class="w-9 h-9 rounded-full bg-brand-600 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow">SA</div>
                     <div class="min-w-0 userNameBox">
@@ -358,12 +359,18 @@
                         <span id="userBadge" class="inline-block text-[9px] font-extrabold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-800 uppercase">Superadmin</span>
                     </div>
                 </div>
-                <button onclick="openChangePasswordModal()" class="text-slate-400 hover:text-brand-300 transition-colors p-1.5 rounded-lg hover:bg-slate-700/50" title="Ganti Password">
-                    <i class="fas fa-key text-xs"></i>
+                <button type="button" id="sidebarUserMenuBtn" onclick="toggleSidebarUserMenu(event)" class="text-slate-400 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-slate-700/50 shrink-0" title="Menu akun" aria-haspopup="true" aria-expanded="false" aria-label="Menu akun">
+                    <i id="sidebarUserMenuCaret" class="fas fa-chevron-down text-[10px] transition-transform duration-200"></i>
                 </button>
-                <button onclick="logout()" class="text-slate-400 hover:text-rose-400 transition-colors p-1.5 rounded-lg hover:bg-slate-700/50" title="Keluar / Logout">
-                    <i class="fas fa-right-from-bracket text-xs"></i>
-                </button>
+                <div id="sidebarUserMenu" role="menu" class="hide absolute right-0 top-full mt-1 w-44 bg-[#2b241c] border border-[#4a3f31] rounded-xl shadow-xl shadow-black/40 py-1 z-50 overflow-hidden">
+                    <button type="button" role="menuitem" onclick="sidebarUserMenuAction('password')" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-[11px] font-bold text-slate-200 hover:bg-white/5 transition-colors">
+                        <i class="fas fa-key text-amber-400 w-4 text-center"></i> Ganti Password
+                    </button>
+                    <div class="h-px bg-[#4a3f31] mx-2"></div>
+                    <button type="button" role="menuitem" onclick="sidebarUserMenuAction('logout')" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-[11px] font-bold text-rose-300 hover:bg-rose-500/10 transition-colors">
+                        <i class="fas fa-right-from-bracket w-4 text-center"></i> Keluar / Logout
+                    </button>
+                </div>
             </div>
 
             <nav id="sidebarNav" class="sidebar-scroll px-3 pb-3 space-y-1 flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
@@ -5011,6 +5018,46 @@
 
         function userMenuAction(type) {
             closeUserMenu();
+            if (type === 'password') openChangePasswordModal();
+            if (type === 'logout') logout();
+        }
+
+        /* ===== MENU AKUN SIDEBAR (panah bawah: Ganti Password / Keluar) ===== */
+        function toggleSidebarUserMenu(e) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('sidebarUserMenu');
+            const caret = document.getElementById('sidebarUserMenuCaret');
+            const btn = document.getElementById('sidebarUserMenuBtn');
+            if (!menu) return;
+            if (menu.classList.contains('hide')) {
+                closeUserMenu();   // tutup menu chip topbar bila sedang terbuka
+                menu.classList.remove('hide');
+                if (caret) caret.classList.add('rotate-180');
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+                setTimeout(() => document.addEventListener('click', sidebarUserMenuClickAway, true), 0);
+            } else {
+                closeSidebarUserMenu();
+            }
+        }
+
+        function sidebarUserMenuClickAway(e) {
+            if (e.target.closest('#sidebarUserMenu') || e.target.closest('#sidebarUserMenuBtn')) return;
+            closeSidebarUserMenu();
+        }
+
+        function closeSidebarUserMenu() {
+            const menu = document.getElementById('sidebarUserMenu');
+            const caret = document.getElementById('sidebarUserMenuCaret');
+            const btn = document.getElementById('sidebarUserMenuBtn');
+            if (!menu || menu.classList.contains('hide')) return;
+            menu.classList.add('hide');
+            if (caret) caret.classList.remove('rotate-180');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+            document.removeEventListener('click', sidebarUserMenuClickAway, true);
+        }
+
+        function sidebarUserMenuAction(type) {
+            closeSidebarUserMenu();
             if (type === 'password') openChangePasswordModal();
             if (type === 'logout') logout();
         }
