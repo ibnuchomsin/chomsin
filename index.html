@@ -2131,11 +2131,8 @@
                                 <option value="50">50</option>
                                 <option value="100">100</option>
                             </select>
-                            <span>entries</span>
                         </div>
-                        <span class="hidden sm:inline text-slate-300">|</span>
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="inline-flex items-center gap-1 font-bold text-slate-500"><i class="fas fa-calendar-days text-brand-600"></i>Filter</span>
                             <select id="loHistMonth" onchange="onLoHistPeriodChange()" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 focus:bg-white focus:border-brand-500 outline-none" title="Filter bulan">
                                 <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
                                 <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
@@ -2144,7 +2141,6 @@
                             </select>
                             <select id="loHistYear" onchange="onLoHistPeriodChange()" class="w-20 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 focus:bg-white focus:border-brand-500 outline-none" title="Filter tahun"></select>
                             <button id="loHistBtnAll" type="button" onclick="toggleLoAllTime()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition-all" title="Tampilkan semua bulan dan tahun"><i class="fas fa-infinity mr-1"></i>Semua</button>
-                            <span id="loHistPeriodInfo" class="text-[10px] text-slate-400 font-semibold"></span>
                         </div>
                     </div>
                     <div id="loExportWrap" class="relative shrink-0 self-start lg:self-auto">
@@ -9694,7 +9690,6 @@
             const hMonth = document.getElementById('loHistMonth');
             const hYear = document.getElementById('loHistYear');
             const hBtn = document.getElementById('loHistBtnAll');
-            const hInfo = document.getElementById('loHistPeriodInfo');
             if (monthEl) {
                 monthEl.value = String(LO_PERIOD.month);
                 monthEl.disabled = isAll;
@@ -9727,7 +9722,6 @@
             }
             const periodTxt = `${NAMA_BULAN[LO_PERIOD.month - 1]} ${LO_PERIOD.year}`;
             if (info) info.textContent = isAll ? 'Menampilkan semua data' : `Data : ${periodTxt}`;
-            if (hInfo) hInfo.textContent = isAll ? 'Semua waktu' : periodTxt;
         }
 
         function onLoPeriodChange() {
