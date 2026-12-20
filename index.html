@@ -8818,11 +8818,68 @@
             if (/\b(?:ship|shipping|shlp|shin|from|ftom|fom|frcm|fron|to|sales|upj|customer|reference|order|vehicle|number|driver|date|qty|quantity|seal|segel|atas|bawah|batch|filling|loading|plan|pian|gi|delivery|conditions?|standard|fob|bulk|mobil|tanggal|pt|jl|jalan|jakarta|indonesia|pertamina|tgmo|tmo|sae|api|lubricant|curah|material|description|address|alamat)\b/i.test(s)) return false;
             return s.split(/\s+/).filter(Boolean).length <= 5;
         }
+        /* Daftar nama driver umum (ejaan baku + varian) untuk mengoreksi salah baca OCR
+           satu karakter pada nama yang berawalan sama, mis. "Fojar" -> "Fajar". */
+        const LO_DRIVER_NAMES = [
+            'Fajar', 'Budi', 'Agus', 'Andi', 'Asep', 'Ujang', 'Dedi', 'Dedy', 'Eko', 'Joko', 'Rudi', 'Rudy',
+            'Slamet', 'Wahyu', 'Bambang', 'Hendra', 'Heri', 'Hery', 'Hari', 'Iwan', 'Dodi', 'Dody', 'Yoga',
+            'Rizky', 'Rizki', 'Riski', 'Dimas', 'Arif', 'Arief', 'Ahmad', 'Muhammad', 'Mochamad', 'Abdul',
+            'Agung', 'Adi', 'Ade', 'Aan', 'Aceng', 'Aep', 'Darmawan', 'Darmadi', 'Darto', 'Endang', 'Engkos',
+            'Encep', 'Fauzi', 'Fauzy', 'Fauzan', 'Firmansyah', 'Gilang', 'Gunawan', 'Hasan', 'Husin', 'Ibrahim',
+            'Imam', 'Indra', 'Irfan', 'Ismail', 'Iskandar', 'Jajang', 'Jaka', 'Jaya', 'Kamal', 'Kamil',
+            'Kurnia', 'Kurniawan', 'Lukman', 'Maman', 'Mansur', 'Maulana', 'Mulyadi', 'Nana', 'Nanda', 'Nur',
+            'Nurdin', 'Oman', 'Otong', 'Pandi', 'Parman', 'Rahmat', 'Rahman', 'Rama', 'Rangga', 'Saepudin',
+            'Sandi', 'Sanusi', 'Saparudin', 'Sarman', 'Sodiq', 'Soleh', 'Sopiyan', 'Sudirman', 'Sugeng',
+            'Suharto', 'Sukirman', 'Sulaeman', 'Suryana', 'Sutisna', 'Tatang', 'Taufik', 'Taufiq', 'Tedi',
+            'Tedy', 'Tono', 'Udin', 'Usman', 'Wawan', 'Yayan', 'Yudi', 'Yudy', 'Yusuf', 'Zaki', 'Zaenal', 'Zainal'
+        ];
+        /* true bila dua string sama panjangnya dan berbeda tepat satu karakter. */
+        function loOneCharDiff(a, b) {
+            if (a.length !== b.length) return false;
+            let diff = 0;
+            for (let i = 0; i < a.length; i++) {
+                if (a[i] !== b[i]) { diff++; if (diff > 1) return false; }
+            }
+            return diff === 1;
+        }
+        function loFixDriverName(v) {
+            const s = String(v || '').replace(/\s+/g, ' ').trim();
+            if (!s) return '';
+            const staticMap = new Map();
+            LO_DRIVER_NAMES.forEach(n => { const k = n.toUpperCase(); if (!staticMap.has(k)) staticMap.set(k, n); });
+            const dynList = [];
+            try {
+                (WH_LOADING || []).forEach(r => {
+                    String((r && r.driverName) || '').split(/\s+/).forEach(t => {
+                        const c = t.replace(/[^A-Za-z]/g, '');
+                        if (c.length >= 4) dynList.push(c);
+                    });
+                });
+            } catch (e) {}
+            return s.split(' ').map(tok => {
+                const core = tok.replace(/[^A-Za-z]/g, '');
+                if (core.length < 4) return tok;
+                const up = core.toUpperCase();
+                const suffix = tok.slice(tok.indexOf(core) + core.length);
+                if (staticMap.has(up)) return tok;
+                const c0 = up[0];
+                for (const [k, canon] of staticMap) {
+                    if (k[0] === c0 && loOneCharDiff(up, k)) return canon + suffix;
+                }
+                if (dynList.some(d => d.toUpperCase() === up)) return tok;
+                for (const d of dynList) {
+                    const k = d.toUpperCase();
+                    if (k[0] === c0 && loOneCharDiff(up, k)) return d + suffix;
+                }
+                return tok;
+            }).join(' ');
+        }
         function loSanitizeDriver(v) {
             let s = String(v || '').replace(/[:\-=*\u2022|]/g, ' ');
             s = s.replace(/\b(?:ship(?:ping)?|shlp|shin|from|ftom|fom|frcm|fron|to|sales|upj|customer|reference|order|vehicle|driver|number|no|date|qty|quantity|seal|segel|atas|bawah|batch|filling|point|loading|plan|pian|gi|delivery|conditions?|standard|fob|bulk|mobil|tanggal|pt|jl|jalan|jakarta|indonesia|pertamina|tgmo|tmo|sae|api|lubricant|curah|material|description|address|alamat)\b\.?/gi, ' ');
             s = s.replace(/[^A-Za-z .,'\-]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.,'\-]+|[\s.,'\-]+$/g, '').trim();
-            return loLooksLikeDriver(s) ? s : '';
+            if (!loLooksLikeDriver(s)) return '';
+            return loFixDriverName(s);
         }
         function loLooksLikePlace(v) {
             const s = String(v || '').trim();
@@ -9048,7 +9105,7 @@
                     break;
                 }
             }
-            if (found.driverName) { const d = loCleanText(found.driverName); if (loLooksLikeDriver(d)) out.driverName = d; }
+            if (found.driverName) { const d = loFixDriverName(loCleanText(found.driverName)); if (loLooksLikeDriver(d)) out.driverName = d; }
             if (found.vehicleNumber) out.vehicleNumber = loNormPlate(found.vehicleNumber);
             if (found.fillingPoint) { const fp = loCleanText(found.fillingPoint); if (loLooksLikePlace(fp)) out.fillingPoint = fp; }
             if (found.sealNumber) out.sealNumber = loNormalizeSeal(loCleanSeal(found.sealNumber));
