@@ -2121,15 +2121,42 @@
                         <input type="text" id="loSearch" oninput="loSearchChanged()" placeholder="Cari driver, mobil, order, batch..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:bg-white focus:border-teal-500">
                     </div>
                 </div>
-                <div class="px-4 py-2.5 border-b border-slate-100 flex items-center gap-2 text-[11px] font-semibold text-slate-500">
-                    <span>Show</span>
-                    <select id="loPerPage" onchange="loPerPageChange(this.value)" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold focus:bg-white focus:border-teal-500 outline-none" title="Jumlah data per halaman">
-                        <option value="10">10</option>
-                        <option value="20">20</option>
-                        <option value="50">50</option>
-                        <option value="100">100</option>
-                    </select>
-                    <span>entries</span>
+                <div class="px-4 py-2.5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <span>Show</span>
+                            <select id="loPerPage" onchange="loPerPageChange(this.value)" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold focus:bg-white focus:border-teal-500 outline-none" title="Jumlah data per halaman">
+                                <option value="10">10</option>
+                                <option value="20">20</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                            <span>entries</span>
+                        </div>
+                        <span class="hidden sm:inline text-slate-300">|</span>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="inline-flex items-center gap-1 font-bold text-slate-500"><i class="fas fa-calendar-days text-brand-600"></i>Filter</span>
+                            <select id="loHistMonth" onchange="onLoHistPeriodChange()" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 focus:bg-white focus:border-brand-500 outline-none" title="Filter bulan">
+                                <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+                                <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+                                <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+                                <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+                            </select>
+                            <select id="loHistYear" onchange="onLoHistPeriodChange()" class="w-20 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 focus:bg-white focus:border-brand-500 outline-none" title="Filter tahun"></select>
+                            <button id="loHistBtnAll" type="button" onclick="toggleLoAllTime()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition-all" title="Tampilkan semua bulan dan tahun"><i class="fas fa-infinity mr-1"></i>Semua</button>
+                            <span id="loHistPeriodInfo" class="text-[10px] text-slate-400 font-semibold"></span>
+                        </div>
+                    </div>
+                    <div id="loExportWrap" class="relative shrink-0 self-start lg:self-auto">
+                        <button type="button" id="loExportBtn" onclick="loExportToggle(event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all" aria-haspopup="true" aria-expanded="false" title="Export Riwayat Loading Order">
+                            <i class="fas fa-file-export"></i> Export <i class="fas fa-chevron-down text-[9px]"></i>
+                        </button>
+                        <div id="loExportMenu" class="hide absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded-xl shadow-xl z-30 overflow-hidden">
+                            <button type="button" onclick="loExportPick('xlsx')" class="w-full text-left px-3 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2"><i class="fas fa-file-excel w-4 text-center"></i> Excel (.xlsx)</button>
+                            <button type="button" onclick="loExportPick('csv')" class="w-full text-left px-3 py-2.5 text-xs font-bold text-blue-700 hover:bg-blue-50 flex items-center gap-2 border-t border-slate-100"><i class="fas fa-file-csv w-4 text-center"></i> CSV (.csv)</button>
+                            <button type="button" onclick="loExportPick('pdf')" class="w-full text-left px-3 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50 flex items-center gap-2 border-t border-slate-100"><i class="fas fa-file-pdf w-4 text-center"></i> PDF (.pdf)</button>
+                        </div>
+                    </div>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
@@ -9627,27 +9654,35 @@
         /* ---------- Filter Periode Data Loading Order (bulan / tahun / semua waktu) ---------- */
         const LO_PERIOD = { mode: 'month', month: new Date().getMonth() + 1, year: new Date().getFullYear() };
 
-        function initLoPeriodFilter() {
-            const monthEl = document.getElementById('loPeriodMonth');
-            const yearEl = document.getElementById('loPeriodYear');
-            if (!monthEl || !yearEl) return;
-            monthEl.value = String(LO_PERIOD.month);
+        function loFillYearSelect(el) {
+            if (!el) return;
             const yNow = new Date().getFullYear();
-            if (yearEl.options.length === 0) {
+            if (el.options.length === 0) {
                 for (let y = Math.min(2024, yNow); y <= yNow + 1; y++) {
                     const opt = document.createElement('option');
                     opt.value = String(y); opt.textContent = String(y);
-                    yearEl.appendChild(opt);
+                    el.appendChild(opt);
                 }
             }
-            if (![...yearEl.options].some(o => o.value === String(LO_PERIOD.year))) {
+            if (![...el.options].some(o => o.value === String(LO_PERIOD.year))) {
                 const opt = document.createElement('option');
                 opt.value = String(LO_PERIOD.year); opt.textContent = String(LO_PERIOD.year);
-                yearEl.appendChild(opt);
-                [...yearEl.options].sort((a, b) => Number(a.value) - Number(b.value)).forEach(o => yearEl.appendChild(o));
+                el.appendChild(opt);
+                [...el.options].sort((a, b) => Number(a.value) - Number(b.value)).forEach(o => el.appendChild(o));
             }
-            yearEl.value = String(LO_PERIOD.year);
-            updateLoPeriodUI();
+            el.value = String(LO_PERIOD.year);
+        }
+
+        function initLoPeriodFilter() {
+            const monthEl = document.getElementById('loPeriodMonth');
+            const yearEl = document.getElementById('loPeriodYear');
+            const hMonth = document.getElementById('loHistMonth');
+            const hYear = document.getElementById('loHistYear');
+            if (monthEl) monthEl.value = String(LO_PERIOD.month);
+            loFillYearSelect(yearEl);
+            if (hMonth) hMonth.value = String(LO_PERIOD.month);
+            loFillYearSelect(hYear);
+            if (monthEl && yearEl) updateLoPeriodUI();
         }
 
         function updateLoPeriodUI() {
@@ -9656,24 +9691,61 @@
             const yearEl = document.getElementById('loPeriodYear');
             const btn = document.getElementById('loBtnAllTime');
             const info = document.getElementById('loPeriodInfo');
-            if (!monthEl || !yearEl || !btn || !info) return;
-            monthEl.disabled = isAll;
-            yearEl.disabled = isAll;
-            monthEl.classList.toggle('opacity-40', isAll);
-            yearEl.classList.toggle('opacity-40', isAll);
-            if (isAll) {
-                btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-700 border border-brand-600 transition-all";
-                info.textContent = 'Menampilkan semua data';
-            } else {
-                btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition-all";
-                info.textContent = `Data : ${NAMA_BULAN[LO_PERIOD.month - 1]} ${LO_PERIOD.year}`;
+            const hMonth = document.getElementById('loHistMonth');
+            const hYear = document.getElementById('loHistYear');
+            const hBtn = document.getElementById('loHistBtnAll');
+            const hInfo = document.getElementById('loHistPeriodInfo');
+            if (monthEl) {
+                monthEl.value = String(LO_PERIOD.month);
+                monthEl.disabled = isAll;
+                monthEl.classList.toggle('opacity-40', isAll);
             }
+            if (yearEl) {
+                yearEl.value = String(LO_PERIOD.year);
+                yearEl.disabled = isAll;
+                yearEl.classList.toggle('opacity-40', isAll);
+            }
+            if (hMonth) {
+                hMonth.value = String(LO_PERIOD.month);
+                hMonth.disabled = isAll;
+                hMonth.classList.toggle('opacity-40', isAll);
+            }
+            if (hYear) {
+                hYear.value = String(LO_PERIOD.year);
+                hYear.disabled = isAll;
+                hYear.classList.toggle('opacity-40', isAll);
+            }
+            if (btn) {
+                btn.className = isAll
+                    ? "px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-700 border border-brand-600 transition-all"
+                    : "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition-all";
+            }
+            if (hBtn) {
+                hBtn.className = isAll
+                    ? "px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-brand-600 text-white hover:bg-brand-700 border border-brand-600 transition-all"
+                    : "px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition-all";
+            }
+            const periodTxt = `${NAMA_BULAN[LO_PERIOD.month - 1]} ${LO_PERIOD.year}`;
+            if (info) info.textContent = isAll ? 'Menampilkan semua data' : `Data : ${periodTxt}`;
+            if (hInfo) hInfo.textContent = isAll ? 'Semua waktu' : periodTxt;
         }
 
         function onLoPeriodChange() {
             LO_PERIOD.mode = 'month';
             LO_PERIOD.month = Number(document.getElementById('loPeriodMonth').value);
             LO_PERIOD.year = Number(document.getElementById('loPeriodYear').value);
+            LO_PAGING.page = 1;
+            updateLoPeriodUI();
+            renderLoadingOrders();
+        }
+
+        function onLoHistPeriodChange() {
+            const mEl = document.getElementById('loHistMonth');
+            const yEl = document.getElementById('loHistYear');
+            if (!mEl || !yEl) return;
+            LO_PERIOD.mode = 'month';
+            LO_PERIOD.month = Number(mEl.value) || LO_PERIOD.month;
+            LO_PERIOD.year = Number(yEl.value) || LO_PERIOD.year;
             LO_PAGING.page = 1;
             updateLoPeriodUI();
             renderLoadingOrders();
@@ -9690,6 +9762,16 @@
             if (LO_PERIOD.mode === 'all') return true;
             const m = /^(\d{4})-(\d{2})/.exec(String((r && r.date) || '').trim());
             return !!m && Number(m[1]) === LO_PERIOD.year && Number(m[2]) === LO_PERIOD.month;
+        }
+
+        /* Data riwayat sesuai filter periode (bulan/tahun) + pencarian, urut terbaru. */
+        function loHistoryFiltered() {
+            const allList = Array.isArray(WH_LOADING) ? WH_LOADING : [];
+            const list = allList.filter(isOrderInLoPeriod);
+            const q = ((document.getElementById('loSearch') || {}).value || '').trim().toLowerCase();
+            const rows = list.filter(r => !q || [r.orderNo, r.driverName, r.vehicleNumber, r.fillingPoint, r.sealNumber, r.sealBottom, r.curahName, r.batchNo, r.curahId, r.pic].some(v => String(v || '').toLowerCase().includes(q)))
+                .slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+            return { allList, list, rows, q };
         }
 
         /* Pastikan data yang baru disimpan langsung terlihat (sesuaikan periode + halaman). */
@@ -9767,8 +9849,7 @@
             if (!view) return;
             initLoPeriodFilter();
             loFillCurahList();
-            const allList = Array.isArray(WH_LOADING) ? WH_LOADING : [];
-            const list = allList.filter(isOrderInLoPeriod);
+            const { allList, list, rows } = loHistoryFiltered();
             const today = whToday();
             const month = today.slice(0, 7);
             const countToday = list.filter(r => String(r.date || '').slice(0, 10) === today).length;
@@ -9785,9 +9866,6 @@
                 stat('fa-calendar-day', 'bg-blue-50 text-blue-600', 'Tanggal Hari Ini', whFmt(countToday)) +
                 stat('fa-calendar-days', 'bg-indigo-50 text-indigo-600', 'Bulan Ini', whFmt(countMonth)) +
                 stat('fa-link', 'bg-emerald-50 text-emerald-600', 'Cocok Master Curah', whFmt(matched));
-            const q = ((document.getElementById('loSearch') || {}).value || '').trim().toLowerCase();
-            const rows = list.filter(r => !q || [r.orderNo, r.driverName, r.vehicleNumber, r.fillingPoint, r.sealNumber, r.sealBottom, r.curahName, r.batchNo, r.curahId, r.pic].some(v => String(v || '').toLowerCase().includes(q)))
-                .slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(b.id || '').localeCompare(String(a.id || '')));
             const badge = document.getElementById('loCountBadge'); if (badge) badge.textContent = String(rows.length);
             const body = document.getElementById('loHistoryBody');
             if (!body) return;
@@ -9841,6 +9919,164 @@
                     </td>
                 </tr>`;
             }).join('') : `<tr><td colspan="8" class="px-3 py-8 text-center text-slate-400 font-semibold">${emptyMsg}</td></tr>`;
+        }
+
+        /* ---------- Export Riwayat Loading Order (Excel XLSX / CSV / PDF) ---------- */
+        function loExportPeriodLabel() {
+            return LO_PERIOD.mode === 'all' ? 'Semua Waktu' : `${NAMA_BULAN[LO_PERIOD.month - 1]} ${LO_PERIOD.year}`;
+        }
+
+        function loExportFileBase() {
+            return 'Riwayat_Loading_Order_' + (LO_PERIOD.mode === 'all' ? 'Semua_Waktu' : `${LO_PERIOD.month}-${LO_PERIOD.year}`);
+        }
+
+        function loExportHeader() {
+            return ['No', 'Tanggal', 'No. Order', 'Nama Driver', 'Nomor Mobil', 'Filling Point', 'Seal Number', 'Segel Bawah', 'Nama Curah', 'Kode Curah', 'No. Batch', 'Qty', 'Satuan', 'Lampiran', 'Dibuat'];
+        }
+
+        function loExportDataRows(rows) {
+            return rows.map((r, i) => {
+                const qtyNum = Number(r.qty);
+                return [
+                    i + 1,
+                    r.date ? whDateDisp(r.date) : '-',
+                    r.orderNo || '-',
+                    r.driverName || '-',
+                    r.vehicleNumber || '-',
+                    r.fillingPoint || '-',
+                    r.sealNumber || '-',
+                    r.sealBottom || '-',
+                    r.curahName || '-',
+                    r.curahId || '-',
+                    r.batchNo || '-',
+                    (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qtyNum)) ? '' : qtyNum,
+                    r.qtyUnit || '',
+                    r.attachmentPath || '-',
+                    String(r.createdAt || '').replace('T', ' ').slice(0, 16)
+                ];
+            });
+        }
+
+        function loExportToastEmpty() {
+            showToast('Tidak ada data Riwayat Loading Order untuk diekspor pada filter ini.', 'error');
+        }
+
+        function loExportToggle(ev) {
+            if (ev) ev.stopPropagation();
+            const menu = document.getElementById('loExportMenu');
+            const btn = document.getElementById('loExportBtn');
+            if (!menu) return;
+            const nowHidden = menu.classList.toggle('hide');
+            if (btn) btn.setAttribute('aria-expanded', nowHidden ? 'false' : 'true');
+        }
+
+        function loExportPick(kind) {
+            const menu = document.getElementById('loExportMenu');
+            if (menu) menu.classList.add('hide');
+            const btn = document.getElementById('loExportBtn');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+            if (kind === 'xlsx') loExportExcel();
+            else if (kind === 'csv') loExportCSV();
+            else if (kind === 'pdf') loExportPdf();
+        }
+
+        document.addEventListener('click', ev => {
+            const menu = document.getElementById('loExportMenu');
+            if (!menu || menu.classList.contains('hide')) return;
+            const wrap = document.getElementById('loExportWrap');
+            if (wrap && wrap.contains(ev.target)) return;
+            menu.classList.add('hide');
+            const btn = document.getElementById('loExportBtn');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+
+        async function loExportExcel() {
+            if (typeof ExcelJS === 'undefined') { showToast('Module Excel belum dimuat.', 'error'); return; }
+            const { rows } = loHistoryFiltered();
+            if (!rows.length) { loExportToastEmpty(); return; }
+            showToast('Menyiapkan Excel Riwayat Loading Order...', 'info');
+            try {
+                const wb = new ExcelJS.Workbook();
+                const ws = wb.addWorksheet('Riwayat Loading Order', { views: [{ state: 'frozen', ySplit: 3 }] });
+                const header = loExportHeader();
+                ws.columns = [5, 12, 14, 18, 14, 18, 22, 14, 38, 10, 14, 14, 7, 34, 18].map(w => ({ width: w }));
+                const title = ws.addRow([`RIWAYAT LOADING ORDER - ${loExportPeriodLabel().toUpperCase()}`]);
+                ws.mergeCells(title.number, 1, title.number, header.length);
+                title.font = { bold: true, size: 13, color: { argb: 'FF0F766E' } };
+                title.alignment = { vertical: 'middle' };
+                title.height = 22;
+                const { q } = loHistoryFiltered();
+                const sub = ws.addRow([`Periode: ${loExportPeriodLabel()}${q ? ' | Pencarian: ' + q : ''} | Total: ${rows.length} data | Dicetak: ${whToday()}`]);
+                ws.mergeCells(sub.number, 1, sub.number, header.length);
+                sub.font = { italic: true, size: 10, color: { argb: 'FF64748B' } };
+                const thin = { style: 'thin', color: { argb: 'FF94A3B8' } };
+                const border = { top: thin, left: thin, bottom: thin, right: thin };
+                const head = ws.addRow(header);
+                head.height = 22;
+                head.eachCell(cell => {
+                    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0D9488' } };
+                    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                    cell.border = border;
+                });
+                loExportDataRows(rows).forEach(vals => {
+                    const row = ws.addRow(vals);
+                    row.eachCell({ includeEmpty: true }, (cell, col) => {
+                        cell.border = border;
+                        cell.alignment = {
+                            vertical: 'top',
+                            wrapText: [4, 6, 7, 8, 9, 14].includes(col),
+                            horizontal: col === 12 ? 'right' : ([1, 2, 10, 13].includes(col) ? 'center' : 'left')
+                        };
+                        if (col === 12 && typeof cell.value === 'number') cell.numFmt = '#,##0.###';
+                    });
+                });
+                ws.autoFilter = { from: { row: head.number, column: 1 }, to: { row: head.number, column: header.length } };
+                const buffer = await wb.xlsx.writeBuffer();
+                saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), loExportFileBase() + '.xlsx');
+                showToast(`Excel Riwayat Loading Order berhasil diunduh (${rows.length} data)`, 'success');
+            } catch (err) {
+                console.error('Export Excel Riwayat Loading Order gagal:', err);
+                showToast('Gagal membuat Excel Riwayat: ' + (err && err.message ? err.message : err), 'error');
+            }
+        }
+
+        function loExportCSV() {
+            const { rows } = loHistoryFiltered();
+            if (!rows.length) { loExportToastEmpty(); return; }
+            const out = [loExportHeader().map(escapeCSVField)];
+            loExportDataRows(rows).forEach(vals => {
+                out.push(vals.map(v => escapeCSVField(String(v === null || v === undefined ? '' : v))));
+            });
+            exportToCSV(loExportFileBase() + '.csv', out);
+        }
+
+        function loExportPdf() {
+            const { rows, q } = loHistoryFiltered();
+            if (!rows.length) { loExportToastEmpty(); return; }
+            const period = loExportPeriodLabel();
+            const c = 'border:1px solid #64748b;padding:3px 5px;';
+            const th = c + 'background:#ccfbf1;font-weight:700;text-align:left;';
+            const body = loExportDataRows(rows).map(vals => `<tr>${vals.map((v, i) => {
+                const align = ([1, 2, 11, 12].includes(i) ? 'text-align:center;' : '') + ([2, 3, 11, 14].includes(i) ? 'white-space:nowrap;' : '');
+                return `<td style="${c}${align}">${escapeHTML(String(v === null || v === undefined ? '' : v))}</td>`;
+            }).join('')}</tr>`).join('');
+            const bodyHtml = `
+                <div style="font-size:10px">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.5px solid #0f172a;padding-bottom:4px;margin-bottom:8px">
+                        <div>
+                            <div style="font-size:16px;font-weight:800;color:#0f766e">RIWAYAT LOADING ORDER</div>
+                            <div style="font-weight:600">Periode: ${escapeHTML(period)}${q ? ` &middot; Pencarian: ${escapeHTML(q)}` : ''}</div>
+                        </div>
+                        <div style="text-align:right">Total: <b>${rows.length}</b> data<br>Dicetak: ${escapeHTML(whDateDisp(whToday()))}</div>
+                    </div>
+                    <table style="width:100%;border-collapse:collapse;font-size:8.5px">
+                        <thead><tr>${loExportHeader().map(h => `<th style="${th}">${escapeHTML(h)}</th>`).join('')}</tr></thead>
+                        <tbody>${body}</tbody>
+                    </table>
+                </div>`;
+            whPrintWindow('Riwayat Loading Order - ' + period, '@page { size: A4 landscape; margin: 8mm; }', bodyHtml);
+            showToast('Dialog cetak PDF dibuka - pilih Simpan sebagai PDF.', 'info');
         }
 
         function whPrintWindow(title, pageCss, bodyHtml) {
