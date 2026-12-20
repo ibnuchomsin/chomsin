@@ -8690,25 +8690,29 @@
         }
 
         /* ---------- Parser teks OCR -> field Loading Order ---------- */
+        /* OCR sering salah baca label ("Driver" -> "Orver", "Seal" -> "Seat",
+           "Vehicle" -> "Vehiclo") dan kadang menaruh teks kolom kiri sebelum
+           labelnya. Karena itu label dicocokkan toleran dan boleh di tengah baris. */
         const LO_LABELS = [
-            { key: 'sealBottom', re: /^(?:segel\s*bawah|bottom\s*seal|seal\s*bottom|lower\s*seal)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
-            { key: 'driverName', re: /^(?:vehicle\s*[-–—]?\s*driver|driver(?:\s*name)?|nama\s*driver|nama\s*pengemudi)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
-            { key: 'vehicleNumber', re: /^(?:vehicle\s*(?:number|no\.?|reg(?:istration)?(?:\s*(?:number|no\.?))?|plate)|nomor\s*(?:mobil|kendaraan|polisi)|no\.?\s*(?:mobil|kendaraan|polisi)|plat\s*(?:nomor|no\.?)?|nopol)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
-            { key: 'sealNumber', re: /^(?:seal\s*(?:number|no\.?|num(?:ber)?)|no\.?\s*seal|nomor\s*seal|segel\s*(?:atas|number|no\.?))(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
-            { key: 'batchNo', re: /^(?:no\.?\s*batch(?:\s*\/?\s*lot)?|batch\s*(?:number|no\.?)?|nomor\s*batch|lot\s*(?:number|no\.?))(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
-            { key: 'curahName', re: /^(?:material(?:\s*(?:name|description))?|nama\s*curah|curah|produk|product(?:\s*name)?|item(?:\s*description)?|deskripsi|description)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
-            { key: 'orderNo', re: /^(?:order\s*(?:number|no\.?)?\s*(?:\/\s*date)?|no\.?\s*order(?:\s*\/\s*(?:date|tanggal))?|nomor\s*order|order\s*id|no\.?\s*(?:lo|loading\s*order)|loading\s*order(?:\s*(?:no\.?|number))?)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
-            { key: 'fillingPoint', re: /^(?:filling\s*(?:point|station)|loading\s*point|titik\s*pengisian|lokasi\s*pengisian|terminal|depot|plant)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
-            { key: 'qty', re: /^(?:qty|quantity|jumlah|volume|kuantitas)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i },
-            { key: 'date', re: /^(?:tanggal|tgl\.?|date)(?=\s|[:=\-]|$)\s*[:=\-]?\s*(.*)$/i }
+            { key: 'sealBottom', re: /(?:segel\s*bawah|bottom\s*seal|seal\s*bottom|lower\s*seal)(?=\s|[:=\-]|$)\s*[:=\-]?\s*/i },
+            { key: 'driverName', re: /(?:vehicl\w*\s*[-\u2013\u2014]?\s*(?:driver|orver|onver|arver|drver|driv\w*)|nama\s*(?:driver|pengemudi)|driver(?:\s*name)?|pengemudi|orver)(?=\s|[:=\-]|$)\s*[:=\-]?\s*/i },
+            { key: 'vehicleNumber', re: /(?:vehicle\s*(?:number|no\.?|reg(?:istration)?(?:\s*(?:number|no\.?))?|plate)|nomor\s*(?:mobil|kendaraan|polisi)|no\.?\s*(?:mobil|kendaraan|polisi)|plat\s*(?:nomor|no\.?)?|nopol)(?=\s|[:=\-]|$)\s*[:=\-]?\s*/i },
+            { key: 'sealNumber', re: /(?:sea[lt]\s*(?:number|no\.?|num(?:ber)?)|no\.?\s*(?:sea[lt]|segel)|nomor\s*(?:sea[lt]|segel)|segel\s*(?:atas|number|no\.?))(?=\s|[:=\-]|$)\s*[:=\-]?\s*/i },
+            { key: 'batchNo', re: /(?:no\.?\s*batch(?:\s*\/?\s*lot)?|batch\s*(?:number|no\.?)?|nomor\s*batch|lot\s*(?:number|no\.?))(?=\s|[:=\-]|$)\s*[:=\-]?\s*/i },
+            { key: 'curahName', re: /(?:material(?:\s*(?:name|description))?|nama\s*curah|curah\s*name|produk|product(?:\s*name)?|item(?:\s*description)?|deskripsi|description)(?=\s|[:=\-]|$)\s*[:=\-]?\s*/i },
+            { key: 'orderNo', re: /(?:order\s*(?:number|no\.?)?\s*(?:\/\s*date)?|no\.?\s*order(?:\s*\/\s*(?:date|tanggal))?|nomor\s*order|order\s*id|no\.?\s*(?:lo|loading\s*order)|loading\s*order(?:\s*(?:no\.?|number))?)(?=\s|[:=\-]|$)\s*[:=\-]?\s*/i },
+            { key: 'deliveryNote', re: /(?:delivery\s*note\s*(?:number|no\.?)?\s*(?:[\/\\|iIl]?\s*date)?|no\.?\s*(?:delivery\s*note|dn|sj)|nomor\s*(?:delivery\s*note|dn|sj)|surat\s*jalan(?:\s*(?:number|no\.?))?)(?=\s|[:=\-]|$)\s*[:=\-]?\s*/i },
+            { key: 'fillingPoint', re: /(?:filling\s*(?:point|station)|loading\s*point|titik\s*pengisian|lokasi\s*pengisian|terminal|depot|plant)(?=\s|[:=\-]|$)\s*[:=\-]?\s*/i },
+            { key: 'qty', re: /(?:qty|quantity|jumlah|volume|kuantitas)(?=\s|[:=\-]|$)\s*[:=\-]?\s*/i },
+            { key: 'date', re: /(?:tanggal|tgl\.?|date)(?=\s|[:=\-]|$)\s*[:=\-]?\s*/i }
         ];
-        const LO_HEAD_RE = /\b(?:vehicle\s*[-–—]\s*driver|vehicle\s*(?:number|no\.?(?!\w)|plate|reg(?:istration)?\b)|seal\s*(?:number|no\.?(?!\w)|num(?:ber)?\b|bottom)|bottom\s*seal|lower\s*seal|segel\s*(?:bawah|atas|number|no\.?(?!\w))|no\.?\s*batch(?:\s*\/?\s*lot)?|batch\s*(?:number|no\.?(?!\w))?|material\b|nama\s*curah|order\s*(?:number|no\.?(?!\w))?\s*(?:\/\s*date)?|no\.?\s*order(?:\s*\/\s*(?:date|tanggal))?|nomor\s*order|no\.?\s*(?:lo|loading\s*order)\b|loading\s*order\b|filling\s*(?:point|station)|loading\s*point|titik\s*pengisian|lokasi\s*pengisian|qty\b|quantity\b|jumlah\b|volume\b|tanggal\b|tgl\.?(?!\w)|date\b|nama\s*driver|driver(?:\s*name)?\b|nomor\s*(?:mobil|kendaraan|polisi|seal|batch)|plat\s*(?:nomor|no\.?(?!\w))?)/gi;
-        const LO_TRIM_RE = /\s\b(?:vehicle\s*[-–—]\s*driver|vehicle\s*(?:number|no\.?(?!\w)|plate|reg(?:istration)?\b)|seal\s*(?:number|no\.?(?!\w)|num(?:ber)?\b|bottom)|bottom\s*seal|segel\s*(?:bawah|atas|number|no\.?(?!\w))|no\.?\s*batch|batch\s*(?:number|no\.?(?!\w))\b|material\b|nama\s*curah|order\s*(?:number|no\.?(?!\w))\b|no\.?\s*order|filling\s*(?:point|station)|loading\s*point|qty\b|quantity\b|tanggal\b|date\b|nama\s*driver|driver\s*name\b|nomor\s*(?:mobil|kendaraan|polisi|seal|batch))/i;
+        const LO_HEAD_RE = /\b(?:vehicl\w*\s*[-\u2013\u2014]?\s*(?:driver|orver|onver|arver|drver)|vehicle\s*(?:number|no\.?(?!\w)|plate|reg(?:istration)?\b)|sea[lt]\s*(?:number|no\.?(?!\w)|num(?:ber)?\b|bottom)|bottom\s*seal|lower\s*seal|segel\s*(?:bawah|atas|number|no\.?(?!\w))|no\.?\s*batch(?:\s*\/?\s*lot)?|batch\s*(?:number|no\.?(?!\w))?|material\b|nama\s*curah|delivery\s*note(?:\s*(?:number|no\.?))?(?:\s*[\/\\|iIl]?\s*date)?|order\s*(?:number|no\.?(?!\w))?\s*(?:\/\s*date)?|no\.?\s*order(?:\s*\/\s*(?:date|tanggal))?|nomor\s*order|no\.?\s*(?:lo|loading\s*order)\b|loading\s*order\b|filling\s*(?:point|station)|loading\s*point|titik\s*pengisian|lokasi\s*pengisian|qty\b|quantity\b|jumlah\b|volume\b|tanggal\b|tgl\.?(?!\w)|date\b|nama\s*driver|driver(?:\s*name)?\b|nomor\s*(?:mobil|kendaraan|polisi|seal|batch)|plat\s*(?:nomor|no\.?(?!\w))?)/gi;
+        const LO_TRIM_RE = /\s\b(?:vehicl\w*\s*[-\u2013\u2014]?\s*(?:driver|orver|onver|arver|drver)|vehicle\s*(?:number|no\.?(?!\w)|plate|reg(?:istration)?\b)|sea[lt]\s*(?:number|no\.?(?!\w)|num(?:ber)?\b|bottom)|bottom\s*seal|segel\s*(?:bawah|atas|number|no\.?(?!\w))|no\.?\s*batch|batch\s*(?:number|no\.?(?!\w))\b|material\b|nama\s*curah|delivery\s*note(?:\s*(?:number|no\.?))?|order\s*(?:number|no\.?(?!\w))\b|no\.?\s*order|filling\s*(?:point|station)|loading\s*point|qty\b|quantity\b|tanggal\b|date\b|nama\s*driver|driver\s*name\b|nomor\s*(?:mobil|kendaraan|polisi|seal|batch))/i;
 
         function loSplitSegments(lines) {
             const out = [];
             lines.forEach(line => {
-                const clean = line.replace(/[–—]/g, '-');
+                const clean = line.replace(/[--]/g, '-');
                 const idx = [];
                 LO_HEAD_RE.lastIndex = 0;
                 let m;
@@ -8750,6 +8754,26 @@
         function loNormalizeSeal(v) {
             return String(v || '').split(/\s*,\s*/).map(loFixDigitToken).filter(Boolean).join(', ');
         }
+        /* Buang teks stempel/lokasi yang ikut terbaca, mis. "0141902 & AG JAKARTA". */
+        function loCleanSeal(v) {
+            let s = String(v || '').replace(/[©®™]/g, ' ').trim();
+            s = s.split(/\s*[&|]\s*/)[0];
+            s = s.replace(/\b(?:KELUAR|MASUK|JAKARTA|TANGGAL|JAM|PERTAMINA|PENGESAHAN)\b[\s\S]*$/i, ' ').trim();
+            const m = s.match(/\d[\d\s.,\-\/]*\d|\d+/);
+            if (m) s = m[0];
+            return s.replace(/\s+/g, ' ').replace(/^[\s.,\-\/]+|[\s.,\-\/]+$/g, '').trim();
+        }
+        /* Buang noise non-alfanumerik, mis. "08669261 ©". */
+        function loCleanBatch(v) {
+            const s = String(v || '').replace(/[©®™]/g, ' ').trim();
+            const m = s.match(/[A-Za-z0-9][A-Za-z0-9\-\/.]{2,}/);
+            return m ? loFixDigitToken(m[0].replace(/[.\/]+$/, '')) : '';
+        }
+        function loLooksLikeCurah(v) {
+            const s = String(v || '').trim();
+            if (s.length < 6) return false;
+            return /[A-Za-z]{3,}/.test(s);
+        }
         function loNormUnit(u) {
             const s = String(u || '').toUpperCase().replace(/[^A-Z]/g, '');
             if (!s) return '';
@@ -8758,10 +8782,19 @@
             return s.slice(0, 10);
         }
         function loParseQty(raw) {
-            const m = String(raw || '').match(/(\d[\d.,]*)\s*([A-Za-z]{1,10})?/);
-            if (!m) return { qty: '', unit: '' };
-            const num = m[1];
-            const unit = loNormUnit(m[2] || '');
+            const s = String(raw || '').replace(/\s+/g, ' ').trim();
+            if (!s) return { qty: '', unit: '' };
+            // Dukung pemisah ribuan spasi ("24 000,000 L") dan utamakan angka yang punya satuan.
+            const re = /(\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*([A-Za-z]{1,10})?/g;
+            let withUnit = null, first = null, m;
+            while ((m = re.exec(s)) !== null) {
+                const cand = { num: m[1], unit: loNormUnit(m[2] || '') };
+                if (!first) first = cand;
+                if (cand.unit) { withUnit = cand; break; }
+            }
+            const pick = withUnit || first;
+            if (!pick) return { qty: '', unit: '' };
+            const num = String(pick.num).replace(/\s/g, '');
             const lastDot = num.lastIndexOf('.');
             const lastComma = num.lastIndexOf(',');
             let normalized = num;
@@ -8778,7 +8811,7 @@
                 else if (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3) normalized = num.replace(/\./g, '');
             }
             const n = Number(normalized);
-            return { qty: Number.isFinite(n) ? String(n) : '', unit };
+            return { qty: Number.isFinite(n) ? String(n) : '', unit: pick.unit };
         }
         function loParseDate(value) {
             let s = String(value || '').trim();
@@ -8837,28 +8870,39 @@
             const cleanText = String(text || '').replace(/\r/g, '\n').replace(/\|/g, ' ');
             const rawLines = cleanText.split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean);
             const lines = loSplitSegments(rawLines);
-            const isLabelLine = ln => { const s = ln.replace(/[–—]/g, '-'); return LO_LABELS.some(L => L.re.test(s)); };
+            const isLabelLine = ln => { const s = ln.replace(/[--]/g, '-'); return LO_LABELS.some(L => L.re.test(s)); };
             const found = {};
             const used = new Set();
             for (let i = 0; i < lines.length; i++) {
                 if (used.has(i)) continue;
-                const line = lines[i].replace(/[–—]/g, '-');
+                const line = lines[i].replace(/[--]/g, '-');
                 for (const lab of LO_LABELS) {
                     const lm = line.match(lab.re);
                     if (!lm) continue;
-                    let rest = String(lm[1] || '').trim().replace(/^[:\-=]\s*/, '').trim();
-                    if (/^(?:number|no\.?|name|code|id|date|description|lot)\s*[:=]?$/i.test(rest)) rest = '';
+                    // "number/date" bukan label tanggal (tanggalnya milik nomor dokumen).
+                    if (lab.key === 'date' && /(?:\/|-|number\w*)\s*$/i.test(line.slice(0, lm.index))) continue;
+                    let rest = line.slice(lm.index + lm[0].length).trim().replace(/^[:\-=]\s*/, '').trim();
+                    // "Driver number ..." bukan nama driver.
+                    if (/^(?:number|no\.?|name|code|id|date|description|lot)\b/i.test(rest)) rest = '';
+                    const isSeal = lab.key === 'sealNumber' || lab.key === 'sealBottom';
+                    const restRaw = isSeal ? loCleanSeal(rest) : '';
                     rest = loTrimAtNextLabel(rest);
                     let value = rest;
                     if (!value) {
                         // Nilai di baris berikutnya HANYA bila baris itu bukan label lain.
-                        // (judul dokumen seperti "LOADING ORDER" tidak boleh mengambil nilai dari baris jauh.)
                         const j = i + 1;
                         if (j < lines.length && !used.has(j) && !isLabelLine(lines[j])) { value = lines[j].trim(); used.add(j); }
                     }
+                    // Untuk segel, ambil angka langsung dari sisa baris (mis. label ganda
+                    // "Seal number A SEAT NUMBER 0141975, 0141991") sebelum dipotong label lain.
+                    if (restRaw && /\d/.test(restRaw)) value = restRaw;
                     if (value) {
                         value = value.replace(/\s+/g, ' ').trim().replace(/^[:\-=]\s*/, '').trim();
-                        if (value) found[lab.key] = found[lab.key] || value;
+                        if (isSeal && !/\d/.test(value)) value = '';
+                        if (value) {
+                            const prev = found[lab.key];
+                            if (!prev || (isSeal && !/\d/.test(prev))) found[lab.key] = value;
+                        }
                     }
                     used.add(i);
                     break;
@@ -8867,20 +8911,41 @@
             if (found.driverName) out.driverName = loCleanText(found.driverName);
             if (found.vehicleNumber) out.vehicleNumber = String(found.vehicleNumber).toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
             if (found.fillingPoint) out.fillingPoint = loCleanText(found.fillingPoint);
-            if (found.sealNumber) out.sealNumber = loNormalizeSeal(found.sealNumber);
-            if (found.sealBottom) out.sealBottom = loNormalizeSeal(found.sealBottom);
-            if (found.batchNo) out.batchNo = loFixDigitToken(found.batchNo);
-            if (found.curahName) out.curahName = loCleanText(found.curahName);
+            if (found.sealNumber) out.sealNumber = loNormalizeSeal(loCleanSeal(found.sealNumber));
+            if (found.sealBottom) out.sealBottom = loNormalizeSeal(loCleanSeal(found.sealBottom));
+            if (found.batchNo) out.batchNo = loCleanBatch(found.batchNo);
+            if (found.curahName) {
+                const c = loCleanText(found.curahName);
+                if (loLooksLikeCurah(c)) out.curahName = c;
+            }
+            // Cadangan: cari baris yang paling cocok dengan Master Curah (mis. baris material).
+            if (!out.curahName) {
+                let best = null, bestScore = 0;
+                rawLines.forEach(ln => {
+                    const s = String(ln || '').trim();
+                    if (s.length < 8) return;
+                    if (/^(?:segel|seal|batch|qty|quantity|jumlah|volume|tanggal|date|no\.?|reference|order|customer|delivery|vehicle|driver|filling|loading|shipping|material|description|plan)\b/i.test(s)) return;
+                    const mm = loMatchCurah(s);
+                    if (mm.master && mm.score > bestScore) { bestScore = mm.score; best = mm.master; }
+                });
+                if (best && bestScore >= 0.8) out.curahName = best.name || '';
+            }
+            if (out.curahName) {
+                const mm2 = loMatchCurah(out.curahName);
+                if (mm2.master && mm2.score >= 0.9) out.curahName = mm2.master.name || out.curahName;
+            }
 
-            const od = loParseOrderDate(found.orderNo || '');
-            out.orderNo = od.orderNo || String(found.orderNo || '').trim().toUpperCase();
-            out.date = od.date || loParseDate(found.date || '') || loFindDateInText(cleanText);
+            const odOrder = loParseOrderDate(found.orderNo || '');
+            const odDelivery = loParseOrderDate(found.deliveryNote || '');
+            // Field "No. Order" memakai nomor order; delivery note hanya cadangan.
+            out.orderNo = odOrder.orderNo || odDelivery.orderNo || '';
+            out.date = loParseDate(found.date || '') || loFindDateInText(cleanText) || odDelivery.date || odOrder.date;
 
             const q = loParseQty(found.qty || '');
             out.qty = q.qty;
             out.qtyUnit = q.unit;
             if (!out.qty) {
-                const fm = cleanText.match(/\b(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(LITER|LTR|L|KG|PCS)\b/i);
+                const fm = cleanText.match(/\b(\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(LITER|LTR|LITRE|LITERS|L|KG|KGS|PCS)\b/i);
                 if (fm) {
                     const qq = loParseQty(fm[0]);
                     out.qty = qq.qty;
@@ -8892,20 +8957,6 @@
                 for (const ln of rawLines) {
                     const pm = ln.toUpperCase().match(/\b([A-Z]{1,2})\s?(\d{1,4})\s?([A-Z]{1,3})\b/);
                     if (pm) { out.vehicleNumber = `${pm[1]} ${pm[2]} ${pm[3]}`; break; }
-                }
-            }
-            if (!out.fillingPoint) {
-                for (const ln of rawLines) {
-                    const km = ln.match(/\bKELUAR\s+(.+)$/i);
-                    if (km) {
-                        const v = km[1]
-                            .replace(/\b\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}\b/g, ' ')
-                            .replace(/\b\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\b/g, ' ')
-                            .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
-                            .replace(/[^A-Za-z0-9 .&\/\-]+/g, ' ')
-                            .replace(/\s+/g, ' ').trim();
-                        if (v) { out.fillingPoint = v; break; }
-                    }
                 }
             }
             return out;
