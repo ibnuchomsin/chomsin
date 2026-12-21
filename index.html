@@ -3593,7 +3593,7 @@
                             <div><label class="block text-[10px] font-bold text-amber-700 mb-1">Viscosity 2 (cSt)</label><input type="number" step="any" id="haV2" placeholder="Tengah" oninput="haViscAvgUpdate()" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs"></div>
                             <div><label class="block text-[10px] font-bold text-amber-700 mb-1">Viscosity 3 (cSt)</label><input type="number" step="any" id="haV3" placeholder="Bawah" oninput="haViscAvgUpdate()" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs"></div>
                         </div>
-                        <div class="text-[10px] text-slate-400">Rata-rata Viscosity 1, 2, 3 otomatis mengisi kolom SADIKUN.</div>
+                        <div class="text-[10px] text-slate-400">Rata-rata Viscosity 1, 2, 3 otomatis mengisi kolom SADIKUN (tetap dihitung bila hanya 1 atau 2 nilai terisi).</div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
@@ -14303,20 +14303,26 @@
         const LAB_REPRO_VISC = '0.6';
         const LAB_REPRO_DENS = '0.0012';
 
-        function haViscAvgCalc() { // rata-rata Viscosity 1, 2, 3 (2 desimal) bila ketiganya terisi
-            const vals = [1, 2, 3].map(i => String((document.getElementById('haV' + i) || {}).value || '').trim());
-            if (vals.some(v => v === '')) return '';
-            const nums = vals.map(Number);
-            if (nums.some(x => !isFinite(x))) return '';
-            return (nums.reduce((a, b) => a + b, 0) / 3).toFixed(2);
+        function haViscAvgValue(list) { // rata-rata Viscosity (2 desimal) dari nilai yang terisi; cukup 1 atau 2 nilai tetap dihitung
+            const nums = (Array.isArray(list) ? list : [])
+                .map(v => String(v === undefined || v === null ? '' : v).trim())
+                .filter(v => v !== '')
+                .map(Number)
+                .filter(x => isFinite(x));
+            if (!nums.length) return '';
+            const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+            return (Math.round((avg + Number.EPSILON) * 100) / 100).toFixed(2);   // pembulatan 2 desimal yang konsisten
         }
-        function haViscAvgUpdate() { // saat Viscosity 1/2/3 diisi -> kolom SADIKUN otomatis terisi rata-rata
+        function haViscAvgCalc() { // rata-rata Viscosity 1, 2, 3 dari kolom yang terisi
+            return haViscAvgValue([1, 2, 3].map(i => (document.getElementById('haV' + i) || {}).value));
+        }
+        function haViscAvgUpdate() { // saat Viscosity 1/2/3 diisi -> kolom SADIKUN langsung terisi rata-rata nilai yang terisi
             if (labDocType !== 'ha') return;
             const sad = document.getElementById('labViscSad');
             if (!sad) return;
             sad.value = haViscAvgCalc();
         }
-        function haViscAvgSyncSaved() { // saat edit: pakai rata-rata bila 3 nilai valid; selain itu pertahankan nilai SADIKUN tersimpan
+        function haViscAvgSyncSaved() { // saat edit: pakai rata-rata dari nilai yang terisi (1/2/3); bila tidak ada yang valid pertahankan nilai SADIKUN tersimpan
             if (labDocType !== 'ha') return;
             const sad = document.getElementById('labViscSad');
             if (!sad) return;
@@ -14338,7 +14344,7 @@
             const viscSad = document.getElementById('labViscSad');
             if (viscSad) {
                 viscSad.readOnly = ha;
-                viscSad.title = ha ? 'Otomatis dari rata-rata Viscosity 1, 2, 3' : '';
+                viscSad.title = ha ? 'Otomatis dari rata-rata Viscosity 1, 2, 3 (nilai yang terisi)' : '';
             }
             // No. Batch Produksi, Holding Tanki, Line Production hanya dipakai Release Note
             const rowRn = document.getElementById('labRnProductionRow');
@@ -14562,7 +14568,7 @@
             [1, 2, 3].forEach(i => { document.getElementById('haS' + i).value = ha ? haKode(smp[i - 1]) : (smp[i - 1] || ''); document.getElementById('haV' + i).value = vis[i - 1] ?? ''; });
             document.getElementById('haNo').value = d.haNo || '';
             haSampleSuffixRefresh(); // nomor sample angka saja -> lengkapi otomatis saat edit
-            haViscAvgSyncSaved(); // kolom SADIKUN terisi rata-rata bila Viscosity 1-3 lengkap
+            haViscAvgSyncSaved(); // kolom SADIKUN terisi rata-rata dari nilai Viscosity yang terisi (1/2/3)
             ['Dibuat', 'Diperiksa', 'Diketahui'].forEach(k => {
                 const val = rec['sign' + k] || '';
                 document.getElementById('labSign' + k).value = val;
@@ -14779,8 +14785,7 @@
                 ? [0, 1, 2].map(k => haSampleFull(String(smpRaw[k] || '').trim(), r.labAnalysisDate || r.date || ''))
                 : (r.labNumberSample ? [haSampleFull(String(r.labNumberSample).trim(), r.labAnalysisDate || r.date || '')] : []);
             const vis = Array.isArray(r.haVisc) ? r.haVisc : [];
-            const nums = vis.map(Number).filter((x, k) => vis[k] !== '' && isFinite(x));
-            const avg = nums.length === 3 ? (nums.reduce((a, b) => a + b, 0) / 3).toFixed(2) : (r.labViscSad || '-');
+            const avg = haViscAvgValue(vis) || (r.labViscSad || '-');
             const lbl = ['Atas', 'Tengah', 'Bawah'], pre = x => (String(x || '').match(/^\s*(\d+)/) || [])[1] || '-';
             // semua isi kolom angka & Result rata tengah (mengikuti format cetak QMS)
             const tdNum = (v, extra = '') => `<td style="text-align:center;padding:3px 6px;${extra}">${e(v === undefined || v === null || v === '' ? '-' : v)}</td>`;
