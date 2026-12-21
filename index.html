@@ -3364,13 +3364,79 @@
 
     <!-- MODAL CHART PIE REPORT MATERIAL RECEIPT: persentase total qty per supplier -->
     <div id="rcvReportPieModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="if (event.target === this) closeRcvReportPie();">
-        <div class="bg-white max-w-6xl w-full rounded-2xl overflow-hidden shadow-2xl modal-animate max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
-            <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-start gap-3 bg-slate-50 shrink-0">
-                <div class="min-w-0">
+        <div class="bg-white max-w-6xl w-full rounded-2xl overflow-hidden shadow-2xl modal-animate max-h-[92vh] flex flex-col" onclick="event.stopPropagation(); rcvPieDismissPanels(event)">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50 shrink-0 rounded-t-2xl">
+                <div class="min-w-0 lg:flex-1">
                     <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2"><i class="fas fa-chart-pie text-violet-600"></i> Persentase Total Qty Material per Supplier</h3>
                     <p id="rcvReportPieSub" class="text-[10px] font-bold text-slate-500 mt-0.5 leading-snug"></p>
                 </div>
-                <button type="button" onclick="closeRcvReportPie()" class="text-slate-400 hover:text-red-500 transition-colors shrink-0" aria-label="Tutup"><i class="fas fa-times text-lg"></i></button>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <!-- Filter Supplier (pie) -->
+                    <div id="rcvPieSupplierWrap" class="relative min-w-0">
+                        <button type="button" id="rcvPieSupplierBtn" onclick="rcvReportFilterToggle('supplier', event, 'pie')" class="w-full min-w-[150px] px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-slate-50 focus:border-amber-500 outline-none flex items-center gap-2" title="Filter Supplier (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
+                            <span id="rcvPieSupplierLabel" class="truncate flex-1">Semua Supplier</span>
+                            <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
+                        </button>
+                        <div id="rcvPieSupplierPanel" class="hide absolute left-0 mt-1 w-[260px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                            <div class="p-2 border-b border-slate-100">
+                                <input type="text" id="rcvPieSupplierSearch" oninput="rcvReportFilterSearch('supplier', 'pie')" placeholder="Cari supplier..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-amber-500">
+                            </div>
+                            <div id="rcvPieSupplierList" class="max-h-56 overflow-y-auto p-1"></div>
+                            <div class="flex items-center gap-2 border-t border-slate-100 p-2">
+                                <button type="button" onclick="rcvReportFilterAll('supplier', true)" class="text-[10px] font-bold text-amber-700 hover:underline">Pilih semua</button>
+                                <button type="button" onclick="rcvReportFilterAll('supplier', false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
+                                <button type="button" onclick="rcvReportFilterClose('supplier', 'pie')" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Filter Material (pie) -->
+                    <div id="rcvPieMaterialWrap" class="relative min-w-0">
+                        <button type="button" id="rcvPieMaterialBtn" onclick="rcvReportFilterToggle('material', event, 'pie')" class="w-full min-w-[150px] px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-slate-50 focus:border-amber-500 outline-none flex items-center gap-2" title="Filter Material (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
+                            <span id="rcvPieMaterialLabel" class="truncate flex-1">Semua Material</span>
+                            <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
+                        </button>
+                        <div id="rcvPieMaterialPanel" class="hide absolute left-0 mt-1 w-[260px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                            <div class="p-2 border-b border-slate-100">
+                                <input type="text" id="rcvPieMaterialSearch" oninput="rcvReportFilterSearch('material', 'pie')" placeholder="Cari material..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-amber-500">
+                            </div>
+                            <div id="rcvPieMaterialList" class="max-h-56 overflow-y-auto p-1"></div>
+                            <div class="flex items-center gap-2 border-t border-slate-100 p-2">
+                                <button type="button" onclick="rcvReportFilterAll('material', true)" class="text-[10px] font-bold text-amber-700 hover:underline">Pilih semua</button>
+                                <button type="button" onclick="rcvReportFilterAll('material', false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
+                                <button type="button" onclick="rcvReportFilterClose('material', 'pie')" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Filter Tanggal (pie) -->
+                    <div id="rcvPiePeriodWrap" class="relative shrink-0">
+                        <button type="button" id="rcvPiePeriodBtn" onclick="rcvReportPeriodToggle(event, 'pie')" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold hover:bg-slate-50 focus:border-amber-500 outline-none flex items-center gap-2" title="Pilih rentang tanggal (dd-mm-yyyy)" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-calendar-days text-slate-400 text-[11px]"></i>
+                            <span id="rcvPiePeriodLabel">Pilih tanggal</span>
+                            <i class="fas fa-chevron-down text-[9px] text-slate-400"></i>
+                        </button>
+                        <div id="rcvPiePeriodPanel" class="hide absolute right-0 mt-1 w-[286px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-3 space-y-2.5">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Dari</label>
+                                    <input type="date" id="rcvPieFrom" onchange="rcvReportPeriodApply(false, 'pie')" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Sampai</label>
+                                    <input type="date" id="rcvPieTo" onchange="rcvReportPeriodApply(false, 'pie')" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-amber-500">
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="rcvReportPeriodPreset('today', 'pie')" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold hover:bg-amber-100">Hari ini</button>
+                                <button type="button" onclick="rcvReportPeriodPreset('month', 'pie')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">Bulan ini</button>
+                                <button type="button" onclick="rcvReportPeriodPreset('last', 'pie')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">Bulan lalu</button>
+                                <button type="button" onclick="rcvReportPeriodPreset('7', 'pie')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">7 hari</button>
+                                <button type="button" onclick="rcvReportPeriodPreset('all', 'pie')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">Semua</button>
+                            </div>
+                            <button type="button" onclick="rcvReportPeriodClose('pie')" class="w-full py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold hover:bg-slate-900 transition-colors">Tutup</button>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeRcvReportPie()" class="text-slate-400 hover:text-red-500 transition-colors shrink-0 ml-1" aria-label="Tutup"><i class="fas fa-times text-lg"></i></button>
+                </div>
             </div>
             <div class="p-4 sm:p-5 overflow-y-auto flex-1">
                 <div id="rcvReportPieEmpty" class="hide text-center text-xs text-slate-400 font-semibold py-10">Belum ada kedatangan material pada periode ini.</div>
@@ -3383,7 +3449,7 @@
                 </div>
                 <div id="rcvReportPieFoot" class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500"></div>
             </div>
-            <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0">
+            <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0 rounded-b-2xl">
                 <button type="button" onclick="closeRcvReportPie()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Tutup</button>
             </div>
         </div>
@@ -11449,51 +11515,55 @@
         const RCV_REPORT_FILTER = { supplier: null, material: null };
         const RCV_REPORT_OPTIONS = { supplier: [], material: [] };
 
-        function rcvReportFilterEls(kind) {
+        /* scope: 'main' (kartu Report Material Receipt) atau 'pie' (modal pie chart).
+           State filter & periode tetap satu (dipakai bersama kedua tampilan). */
+        function rcvReportFilterEls(kind, scope) {
             const cap = kind === 'supplier' ? 'Supplier' : 'Material';
+            const p = scope === 'pie' ? 'rcvPie' : 'rcvReport';
             return {
-                wrap: document.getElementById('rcvReport' + cap + 'Wrap'),
-                panel: document.getElementById('rcvReport' + cap + 'Panel'),
-                list: document.getElementById('rcvReport' + cap + 'List'),
-                label: document.getElementById('rcvReport' + cap + 'Label'),
-                search: document.getElementById('rcvReport' + cap + 'Search'),
-                btn: document.getElementById('rcvReport' + cap + 'Btn')
+                wrap: document.getElementById(p + cap + 'Wrap'),
+                panel: document.getElementById(p + cap + 'Panel'),
+                list: document.getElementById(p + cap + 'List'),
+                label: document.getElementById(p + cap + 'Label'),
+                search: document.getElementById(p + cap + 'Search'),
+                btn: document.getElementById(p + cap + 'Btn')
             };
         }
 
-        function rcvReportFilterToggle(kind, ev) {
+        function rcvReportFilterToggle(kind, ev, scope) {
             if (ev) ev.stopPropagation();
-            const e = rcvReportFilterEls(kind);
+            const sc = scope === 'pie' ? 'pie' : 'main';
+            const e = rcvReportFilterEls(kind, sc);
             if (!e.panel) return;
             const buka = e.panel.classList.contains('hide');
-            ['supplier', 'material'].forEach(k => {
-                if (k === kind) return;
-                const o = rcvReportFilterEls(k);
-                if (o.panel) o.panel.classList.add('hide');
-                if (o.btn) o.btn.setAttribute('aria-expanded', 'false');
+            ['main', 'pie'].forEach(s => {
+                ['supplier', 'material'].forEach(k => {
+                    if (s === sc && k === kind) return;
+                    rcvReportFilterClose(k, s);
+                });
+                const period = rcvPeriodEls(s).panel;
+                if (period) period.classList.add('hide');
             });
+            const exportMenu = document.getElementById('rcvReportExportMenu');
+            if (exportMenu) exportMenu.classList.add('hide');
             e.panel.classList.toggle('hide', !buka);
             if (e.btn) e.btn.setAttribute('aria-expanded', buka ? 'true' : 'false');
-            if (buka) {
-                const period = document.getElementById('rcvReportPeriodPanel');
-                if (period) period.classList.add('hide');
-                const exportMenu = document.getElementById('rcvReportExportMenu');
-                if (exportMenu) exportMenu.classList.add('hide');
-                if (e.search) {
-                    e.search.value = '';
-                    rcvReportFilterSearch(kind);
-                }
+            if (buka && e.search) {
+                e.search.value = '';
+                rcvReportFilterSearch(kind, sc);
             }
         }
 
-        function rcvReportFilterClose(kind) {
-            const e = rcvReportFilterEls(kind);
-            if (e.panel) e.panel.classList.add('hide');
-            if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+        function rcvReportFilterClose(kind, scope) {
+            (scope ? [scope] : ['main', 'pie']).forEach(sc => {
+                const e = rcvReportFilterEls(kind, sc);
+                if (e.panel) e.panel.classList.add('hide');
+                if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+            });
         }
 
-        function rcvReportFilterSearch(kind) {
-            const e = rcvReportFilterEls(kind);
+        function rcvReportFilterSearch(kind, scope) {
+            const e = rcvReportFilterEls(kind, scope === 'pie' ? 'pie' : 'main');
             const term = String((e.search && e.search.value) || '').trim().toLowerCase();
             if (!e.list) return;
             e.list.querySelectorAll('label[data-opt]').forEach(lbl => {
@@ -11503,8 +11573,6 @@
         }
 
         function rcvReportFilterUpdateLabel(kind) {
-            const e = rcvReportFilterEls(kind);
-            if (!e.label) return;
             const set = RCV_REPORT_FILTER[kind];
             const nama = kind === 'supplier' ? 'Supplier' : 'Material';
             let teks;
@@ -11512,17 +11580,24 @@
             else if (set.size === 0) teks = 'Tidak ada dipilih';
             else if (set.size === 1) teks = [...set][0];
             else teks = `${set.size} ${nama.toLowerCase()} dipilih`;
-            e.label.textContent = teks;
-            e.label.title = teks;
-            e.label.classList.toggle('text-amber-700', set !== null);
+            ['main', 'pie'].forEach(scope => {
+                const e = rcvReportFilterEls(kind, scope);
+                if (!e.label) return;
+                e.label.textContent = teks;
+                e.label.title = teks;
+                e.label.classList.toggle('text-amber-700', set !== null);
+            });
         }
 
         function rcvReportFilterAll(kind, semua) {
             RCV_REPORT_FILTER[kind] = semua ? null : new Set();
             if (kind === 'supplier') RCV_REPORT_FILTER.material = null;
-            const e = rcvReportFilterEls(kind);
-            if (e.list) e.list.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = !!semua; });
+            ['main', 'pie'].forEach(scope => {
+                const e = rcvReportFilterEls(kind, scope);
+                if (e.list) e.list.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = !!semua; });
+            });
             rcvReportFilterUpdateLabel(kind);
+            if (kind === 'supplier') rcvReportFilterUpdateLabel('material');
             renderRcvReport();
         }
 
@@ -11534,7 +11609,15 @@
             if (opsi.length && set.size === opsi.length) set = null; // semua tercentang = tanpa filter
             RCV_REPORT_FILTER[kind] = set;
             if (kind === 'supplier') RCV_REPORT_FILTER.material = null; // material mengikuti supplier
+            ['main', 'pie'].forEach(scope => {
+                const e = rcvReportFilterEls(kind, scope);
+                if (!e.list) return;
+                e.list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                    cb.checked = RCV_REPORT_FILTER[kind] === null || RCV_REPORT_FILTER[kind].has(cb.value);
+                });
+            });
             rcvReportFilterUpdateLabel(kind);
+            if (kind === 'supplier') rcvReportFilterUpdateLabel('material');
             renderRcvReport();
         }
 
@@ -11543,28 +11626,41 @@
             return cocok ? `${cocok[3]}-${cocok[2]}-${cocok[1]}` : String(iso || '-');
         }
 
-        function rcvReportPeriodLabel() {
-            const dari = document.getElementById('rcvReportFrom');
-            const sampai = document.getElementById('rcvReportTo');
-            const label = document.getElementById('rcvReportPeriodLabel');
-            if (!dari || !sampai || !label) return;
-            if (!dari.value || !sampai.value) { label.textContent = 'Pilih tanggal'; return; }
-            // Di HP tahun dipendekkan (dd/mm/yy) agar tombol periode tidak melebihi kartu.
-            const pendek = window.innerWidth < 640;
+        function rcvPeriodEls(scope) {
+            const pie = scope === 'pie';
+            const p = pie ? 'rcvPie' : 'rcvReport';
+            return {
+                pie: pie,
+                from: document.getElementById(p + 'From'),
+                to: document.getElementById(p + 'To'),
+                label: document.getElementById(p + 'PeriodLabel'),
+                panel: document.getElementById(p + 'PeriodPanel'),
+                wrap: document.getElementById(p + 'PeriodWrap'),
+                btn: document.getElementById(p + 'PeriodBtn')
+            };
+        }
+
+        function rcvReportPeriodLabel(scope) {
+            const e = rcvPeriodEls(scope);
+            if (!e.from || !e.to || !e.label) return;
+            if (!e.from.value || !e.to.value) { e.label.textContent = 'Pilih tanggal'; return; }
+            // Di HP kartu utama tahun dipendekkan (dd/mm/yy); di modal pie tetap dd-mm-yyyy.
+            const pendek = !e.pie && window.innerWidth < 640;
             const fmt = v => {
                 const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
                 if (!m) return v;
                 return pendek ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : `${m[3]}-${m[2]}-${m[1]}`;
             };
-            label.textContent = dari.value === sampai.value
-                ? fmt(dari.value)
-                : `${fmt(dari.value)} s.d. ${fmt(sampai.value)}`;
+            e.label.textContent = e.from.value === e.to.value
+                ? fmt(e.from.value)
+                : `${fmt(e.from.value)} s.d. ${fmt(e.to.value)}`;
         }
 
         /* Nilai awal: tanggal 1 bulan berjalan s.d. hari ini. */
         function rcvReportPeriodInit() {
-            const dari = document.getElementById('rcvReportFrom');
-            const sampai = document.getElementById('rcvReportTo');
+            const e = rcvPeriodEls('main');
+            const dari = e.from;
+            const sampai = e.to;
             if (!dari || !sampai || dari.dataset.siap === '1') return;
             const hariIni = qcToday();
             dari.max = hariIni;
@@ -11572,31 +11668,55 @@
             dari.value = hariIni.substring(0, 8) + '01';
             sampai.value = hariIni;
             dari.dataset.siap = '1';
-            rcvReportPeriodLabel();
+            rcvReportPeriodLabel('main');
         }
 
-        function rcvReportPeriodToggle(ev) {
+        /* Samakan input tanggal modal pie dengan periode laporan utama. */
+        function rcvPiePeriodSync() {
+            rcvReportPeriodInit();
+            const main = rcvPeriodEls('main');
+            const pie = rcvPeriodEls('pie');
+            if (!pie.from || !pie.to) return;
+            const hariIni = qcToday();
+            pie.from.max = hariIni;
+            pie.to.max = hariIni;
+            pie.from.value = (main.from && main.from.value) || (hariIni.substring(0, 8) + '01');
+            pie.to.value = (main.to && main.to.value) || hariIni;
+            rcvReportPeriodLabel('pie');
+        }
+
+        function rcvReportPeriodToggle(ev, scope) {
             if (ev) ev.stopPropagation();
-            const panel = document.getElementById('rcvReportPeriodPanel');
-            if (!panel) return;
-            const buka = panel.classList.contains('hide');
+            const sc = scope === 'pie' ? 'pie' : 'main';
+            const e = rcvPeriodEls(sc);
+            if (!e.panel) return;
+            const buka = e.panel.classList.contains('hide');
             if (buka) {
                 rcvReportFilterClose('supplier');
                 rcvReportFilterClose('material');
                 const menu = document.getElementById('rcvReportExportMenu');
                 if (menu) menu.classList.add('hide');
             }
-            panel.classList.toggle('hide');
+            const other = rcvPeriodEls(sc === 'pie' ? 'main' : 'pie');
+            if (other.panel) other.panel.classList.add('hide');
+            if (other.btn) other.btn.setAttribute('aria-expanded', 'false');
+            e.panel.classList.toggle('hide');
+            if (e.btn) e.btn.setAttribute('aria-expanded', buka ? 'true' : 'false');
         }
 
-        function rcvReportPeriodClose() {
-            const panel = document.getElementById('rcvReportPeriodPanel');
-            if (panel) panel.classList.add('hide');
+        function rcvReportPeriodClose(scope) {
+            (scope ? [scope === 'pie' ? 'pie' : 'main'] : ['main', 'pie']).forEach(sc => {
+                const e = rcvPeriodEls(sc);
+                if (e.panel) e.panel.classList.add('hide');
+                if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+            });
         }
 
-        function rcvReportPeriodPreset(kind) {
-            const dari = document.getElementById('rcvReportFrom');
-            const sampai = document.getElementById('rcvReportTo');
+        function rcvReportPeriodPreset(kind, scope) {
+            const sc = scope === 'pie' ? 'pie' : 'main';
+            const e = rcvPeriodEls(sc);
+            const dari = e.from;
+            const sampai = e.to;
             if (!dari || !sampai) return;
             const hariIni = qcToday();
             const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -11624,27 +11744,36 @@
                 dari.value = daftar.length ? daftar[0] : hariIni;
                 sampai.value = hariIni;
             }
-            rcvReportPeriodApply(true);
+            rcvReportPeriodApply(true, sc);
         }
 
-        function rcvReportPeriodApply(tutup) {
-            const dari = document.getElementById('rcvReportFrom');
-            const sampai = document.getElementById('rcvReportTo');
-            if (dari && sampai) {
+        function rcvReportPeriodApply(tutup, scope) {
+            const sc = scope === 'pie' ? 'pie' : 'main';
+            const e = rcvPeriodEls(sc);
+            if (e.from && e.to) {
                 const hariIni = qcToday();
-                if (!dari.value) dari.value = hariIni.substring(0, 8) + '01';
-                if (!sampai.value) sampai.value = hariIni;
-                if (dari.value > sampai.value) {
-                    const tukar = dari.value;
-                    dari.value = sampai.value;
-                    sampai.value = tukar;
+                if (!e.from.value) e.from.value = hariIni.substring(0, 8) + '01';
+                if (!e.to.value) e.to.value = hariIni;
+                if (e.from.value > e.to.value) {
+                    const tukar = e.from.value;
+                    e.from.value = e.to.value;
+                    e.to.value = tukar;
                 }
-                if (sampai.value > hariIni) sampai.value = hariIni;
-                if (dari.value > sampai.value) dari.value = sampai.value;
-                rcvReportPeriodLabel();
+                if (e.to.value > hariIni) e.to.value = hariIni;
+                if (e.from.value > e.to.value) e.from.value = e.to.value;
+                // Periode dipakai bersama: salin ke input scope lainnya.
+                const o = rcvPeriodEls(sc === 'pie' ? 'main' : 'pie');
+                if (o.from && o.to) {
+                    o.from.max = hariIni;
+                    o.to.max = hariIni;
+                    o.from.value = e.from.value;
+                    o.to.value = e.to.value;
+                }
             }
+            rcvReportPeriodLabel('main');
+            rcvReportPeriodLabel('pie');
             renderRcvReport();
-            if (tutup) rcvReportPeriodClose();
+            if (tutup) rcvReportPeriodClose(sc);
         }
 
         /* Daftar kolom tanggal dari rentang terpilih (maks. 92 hari). */
@@ -11701,39 +11830,40 @@
         }
 
         function rcvReportFillSuppliers() {
-            const list = document.getElementById('rcvReportSupplierList');
-            if (!list) return;
             const daftar = [...new Set(QC_DATA
                 .filter(r => r.category === 'receiving')
                 .map(r => String(r.ref || '').trim().toUpperCase())
                 .filter(Boolean))].sort((a, b) => a.localeCompare(b));
             RCV_REPORT_OPTIONS.supplier = daftar;
             const tanda = daftar.join('|');
-            const berubah = list.dataset.tanda !== tanda;
+            const listUtama = rcvReportFilterEls('supplier', 'main').list;
+            const berubah = !listUtama || listUtama.dataset.tanda !== tanda;
             if (berubah && RCV_REPORT_FILTER.supplier !== null) {
                 const valid = new Set([...RCV_REPORT_FILTER.supplier].filter(v => daftar.includes(v)));
                 RCV_REPORT_FILTER.supplier = valid.size ? valid : null;
             }
             if (!berubah) { rcvReportFilterUpdateLabel('supplier'); return; }
-            list.dataset.tanda = tanda;
             const set = RCV_REPORT_FILTER.supplier;
-            list.innerHTML = daftar.length
-                ? daftar.map(s => {
-                    const checked = set === null || set.has(s);
-                    return `<label data-opt="${escapeHTML(s)}" class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-amber-50 cursor-pointer">
-                        <input type="checkbox" value="${escapeHTML(s)}" ${checked ? 'checked' : ''} onchange="rcvReportFilterChange('supplier', this.value, this.checked)" class="w-3.5 h-3.5 accent-amber-600 shrink-0">
-                        <span class="text-[11px] font-semibold text-slate-700 truncate">${escapeHTML(s)}</span>
-                    </label>`;
-                }).join('')
-                : '<div class="px-2 py-3 text-[11px] text-slate-400 font-semibold text-center">Tidak ada supplier.</div>';
+            ['main', 'pie'].forEach(scope => {
+                const list = rcvReportFilterEls('supplier', scope).list;
+                if (!list) return;
+                list.dataset.tanda = tanda;
+                list.innerHTML = daftar.length
+                    ? daftar.map(s => {
+                        const checked = set === null || set.has(s);
+                        return `<label data-opt="${escapeHTML(s)}" class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-amber-50 cursor-pointer">
+                            <input type="checkbox" value="${escapeHTML(s)}" ${checked ? 'checked' : ''} onchange="rcvReportFilterChange('supplier', this.value, this.checked)" class="w-3.5 h-3.5 accent-amber-600 shrink-0">
+                            <span class="text-[11px] font-semibold text-slate-700 truncate">${escapeHTML(s)}</span>
+                        </label>`;
+                    }).join('')
+                    : '<div class="px-2 py-3 text-[11px] text-slate-400 font-semibold text-center">Tidak ada supplier.</div>';
+            });
             rcvReportFilterUpdateLabel('supplier');
         }
 
         /* Daftar material mengikuti supplier + rentang tanggal yang sedang dipilih,
            agar pilihan filter tidak pernah menghasilkan laporan kosong. */
         function rcvReportFillMaterials() {
-            const list = document.getElementById('rcvReportMaterialList');
-            if (!list) return;
             const sup = RCV_REPORT_FILTER.supplier;
             const posisi = new Set(rcvReportRangeDays());
             const daftar = [...new Set(QC_DATA
@@ -11744,23 +11874,28 @@
                 .filter(Boolean))].sort((a, b) => a.localeCompare(b));
             RCV_REPORT_OPTIONS.material = daftar;
             const tanda = daftar.join('|') + '|' + (sup === null ? '*' : [...sup].sort().join(','));
-            const berubah = list.dataset.tanda !== tanda;
+            const listUtama = rcvReportFilterEls('material', 'main').list;
+            const berubah = !listUtama || listUtama.dataset.tanda !== tanda;
             if (berubah && RCV_REPORT_FILTER.material !== null) {
                 const valid = new Set([...RCV_REPORT_FILTER.material].filter(v => daftar.includes(v)));
                 RCV_REPORT_FILTER.material = valid.size ? valid : null;
             }
             if (!berubah) { rcvReportFilterUpdateLabel('material'); return; }
-            list.dataset.tanda = tanda;
             const set = RCV_REPORT_FILTER.material;
-            list.innerHTML = daftar.length
-                ? daftar.map(m => {
-                    const checked = set === null || set.has(m);
-                    return `<label data-opt="${escapeHTML(m)}" class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-amber-50 cursor-pointer">
-                        <input type="checkbox" value="${escapeHTML(m)}" ${checked ? 'checked' : ''} onchange="rcvReportFilterChange('material', this.value, this.checked)" class="w-3.5 h-3.5 accent-amber-600 shrink-0">
-                        <span class="text-[11px] font-semibold text-slate-700 truncate">${escapeHTML(m)}</span>
-                    </label>`;
-                }).join('')
-                : '<div class="px-2 py-3 text-[11px] text-slate-400 font-semibold text-center">Tidak ada material.</div>';
+            ['main', 'pie'].forEach(scope => {
+                const list = rcvReportFilterEls('material', scope).list;
+                if (!list) return;
+                list.dataset.tanda = tanda;
+                list.innerHTML = daftar.length
+                    ? daftar.map(m => {
+                        const checked = set === null || set.has(m);
+                        return `<label data-opt="${escapeHTML(m)}" class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-amber-50 cursor-pointer">
+                            <input type="checkbox" value="${escapeHTML(m)}" ${checked ? 'checked' : ''} onchange="rcvReportFilterChange('material', this.value, this.checked)" class="w-3.5 h-3.5 accent-amber-600 shrink-0">
+                            <span class="text-[11px] font-semibold text-slate-700 truncate">${escapeHTML(m)}</span>
+                        </label>`;
+                    }).join('')
+                    : '<div class="px-2 py-3 text-[11px] text-slate-400 font-semibold text-center">Tidak ada material.</div>';
+            });
             rcvReportFilterUpdateLabel('material');
         }
 
@@ -11919,6 +12054,7 @@
 
             if (!data.groups.length) {
                 body.innerHTML = `<tr><td colspan="${data.kolomLabel.length + 4}" class="text-center text-xs text-slate-400 font-semibold py-10">Belum ada kedatangan material pada periode ini.</td></tr>`;
+                rcvPieRefreshIfOpen();
                 return;
             }
 
@@ -11945,6 +12081,7 @@
                         <td class="border border-slate-300 px-1 py-2 text-center text-[9px] font-black text-amber-800 leading-tight">${data.totalText ? escapeHTML(data.totalText) : '&mdash;'}</td>
                      </tr>`;
             body.innerHTML = html;
+            rcvPieRefreshIfOpen();
         }
 
         /* ---------- Chart Pie Report Material Receipt: persentase total qty per supplier ---------- */
@@ -11966,12 +12103,34 @@
 
         let rcvPieState = null;      // { rows, colors, pctOf }
         let rcvPieSelected = -1;
+        let rcvPieRenderSeq = 0;     // pembatal setTimeout chart lama saat filter berubah cepat
 
         function closeRcvReportPie() {
+            rcvPieRenderSeq += 1;
+            rcvReportFilterClose('supplier', 'pie');
+            rcvReportFilterClose('material', 'pie');
+            rcvReportPeriodClose('pie');
             closeModal('rcvReportPieModal');
             if (rcvPieChart) { rcvPieChart.destroy(); rcvPieChart = null; }
             rcvPieState = null;
             rcvPieSelected = -1;
+        }
+
+        /* Klik di area modal pie di luar dropdown: tutup panel filter/periode pie. */
+        function rcvPieDismissPanels(ev) {
+            const target = ev && ev.target;
+            ['supplier', 'material'].forEach(kind => {
+                const e = rcvReportFilterEls(kind, 'pie');
+                if (e.panel && !e.panel.classList.contains('hide') && (!e.wrap || !e.wrap.contains(target))) {
+                    e.panel.classList.add('hide');
+                    if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+            const p = rcvPeriodEls('pie');
+            if (p.panel && !p.panel.classList.contains('hide') && (!p.wrap || !p.wrap.contains(target))) {
+                p.panel.classList.add('hide');
+                if (p.btn) p.btn.setAttribute('aria-expanded', 'false');
+            }
         }
 
         /* Klik irisan pie / baris legenda: tampilkan detail supplier + total qty. */
@@ -12007,8 +12166,26 @@
             }
         }
 
+        function rcvPieModalOpen() {
+            const modal = document.getElementById('rcvReportPieModal');
+            return !!(modal && !modal.classList.contains('hide'));
+        }
+
+        function rcvPieRefreshIfOpen() {
+            if (rcvPieModalOpen()) rcvPieRender();
+        }
+
         function openRcvReportPie() {
             if (typeof Chart === 'undefined') { showToast('Module chart belum dimuat.', 'error'); return; }
+            rcvPiePeriodSync();
+            rcvReportFilterUpdateLabel('supplier');
+            rcvReportFilterUpdateLabel('material');
+            openModal('rcvReportPieModal');
+            rcvPieRender();
+        }
+
+        /* Gambar ulang isi modal pie memakai filter & periode yang sedang aktif. */
+        function rcvPieRender() {
             const data = rcvReportBuild();
             const rows = data.arrivalsBySupplier || [];
             const sub = document.getElementById('rcvReportPieSub');
@@ -12018,6 +12195,7 @@
             const foot = document.getElementById('rcvReportPieFoot');
             const detail = document.getElementById('rcvReportPieDetail');
             const canvas = document.getElementById('rcvReportPieCanvas');
+            const seq = ++rcvPieRenderSeq;
 
             rcvPieSelected = -1;
             rcvPieState = null;
@@ -12028,9 +12206,9 @@
             bagian.push(data.supplier ? `Filter supplier (${RCV_REPORT_FILTER.supplier ? RCV_REPORT_FILTER.supplier.size : 0} dipilih)` : 'Semua supplier');
             if (RCV_REPORT_FILTER.material !== null) bagian.push(`Filter material (${RCV_REPORT_FILTER.material.size} dipilih)`);
             if (sub) sub.textContent = bagian.join(' · ');
+            rcvReportPeriodLabel('pie');
 
             if (rcvPieChart) { rcvPieChart.destroy(); rcvPieChart = null; }
-            openModal('rcvReportPieModal');
 
             if (!rows.length) {
                 if (empty) empty.classList.remove('hide');
@@ -12075,6 +12253,7 @@
                 <span class="text-slate-400">Persen = porsi Total Qty tiap supplier. Klik irisan pie untuk melihat detail.</span>`;
 
             setTimeout(() => {
+                if (seq !== rcvPieRenderSeq) return;
                 const modal = document.getElementById('rcvReportPieModal');
                 if (!canvas || !modal || modal.classList.contains('hide')) return;
                 if (rcvPieChart) { rcvPieChart.destroy(); rcvPieChart = null; }
@@ -12151,17 +12330,20 @@
                 const wrap = document.getElementById('rcvReportExportWrap');
                 if (!wrap || !wrap.contains(ev.target)) menu.classList.add('hide');
             }
-            const panel = document.getElementById('rcvReportPeriodPanel');
-            if (panel && !panel.classList.contains('hide')) {
-                const wrap = document.getElementById('rcvReportPeriodWrap');
+            [['rcvReportPeriodWrap', 'rcvReportPeriodPanel'], ['rcvPiePeriodWrap', 'rcvPiePeriodPanel']].forEach(([wrapId, panelId]) => {
+                const panel = document.getElementById(panelId);
+                if (!panel || panel.classList.contains('hide')) return;
+                const wrap = document.getElementById(wrapId);
                 if (!wrap || !wrap.contains(ev.target)) panel.classList.add('hide');
-            }
+            });
             ['supplier', 'material'].forEach(kind => {
-                const e = rcvReportFilterEls(kind);
-                if (e.panel && !e.panel.classList.contains('hide') && (!e.wrap || !e.wrap.contains(ev.target))) {
-                    e.panel.classList.add('hide');
-                    if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
-                }
+                ['main', 'pie'].forEach(scope => {
+                    const e = rcvReportFilterEls(kind, scope);
+                    if (e.panel && !e.panel.classList.contains('hide') && (!e.wrap || !e.wrap.contains(ev.target))) {
+                        e.panel.classList.add('hide');
+                        if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+                    }
+                });
             });
         });
 
@@ -12171,7 +12353,8 @@
             clearTimeout(rcvReportResizeTimer);
             rcvReportResizeTimer = setTimeout(() => {
                 const view = document.getElementById('view-qc-gr-report');
-                if (view && !view.classList.contains('hide')) { rcvReportPeriodLabel(); renderRcvReport(); }
+                if (view && !view.classList.contains('hide')) { rcvReportPeriodLabel('main'); renderRcvReport(); }
+                if (rcvPieModalOpen()) rcvReportPeriodLabel('pie');
                 const viewLr = document.getElementById('view-wh-loading-report');
                 if (viewLr && !viewLr.classList.contains('hide')) { lrReportPeriodLabel(); renderLoadingReport(); }
             }, 200);
