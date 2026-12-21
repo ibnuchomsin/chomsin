@@ -3589,11 +3589,11 @@
                             <div><label class="block text-[10px] font-bold text-amber-700 mb-1">Sample 3 (Bawah)</label><input type="text" id="haS3" placeholder="No. Sample" onblur="haSampleFill(this)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs"></div>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
-                            <div><label class="block text-[10px] font-bold text-amber-700 mb-1">Viscosity 1 (cSt)</label><input type="number" step="any" id="haV1" placeholder="Atas" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs"></div>
-                            <div><label class="block text-[10px] font-bold text-amber-700 mb-1">Viscosity 2 (cSt)</label><input type="number" step="any" id="haV2" placeholder="Tengah" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs"></div>
-                            <div><label class="block text-[10px] font-bold text-amber-700 mb-1">Viscosity 3 (cSt)</label><input type="number" step="any" id="haV3" placeholder="Bawah" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs"></div>
+                            <div><label class="block text-[10px] font-bold text-amber-700 mb-1">Viscosity 1 (cSt)</label><input type="number" step="any" id="haV1" placeholder="Atas" oninput="haViscAvgUpdate()" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs"></div>
+                            <div><label class="block text-[10px] font-bold text-amber-700 mb-1">Viscosity 2 (cSt)</label><input type="number" step="any" id="haV2" placeholder="Tengah" oninput="haViscAvgUpdate()" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs"></div>
+                            <div><label class="block text-[10px] font-bold text-amber-700 mb-1">Viscosity 3 (cSt)</label><input type="number" step="any" id="haV3" placeholder="Bawah" oninput="haViscAvgUpdate()" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs"></div>
                         </div>
-                        <div class="text-[10px] text-slate-400">Rata-rata viscosity dihitung otomatis saat cetak.</div>
+                        <div class="text-[10px] text-slate-400">Rata-rata Viscosity 1, 2, 3 otomatis mengisi kolom SADIKUN.</div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
@@ -3667,8 +3667,8 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <h4 class="text-xs font-bold text-slate-700 mb-2 uppercase tracking-wide">Reproducibility Result</h4>
-                            <div class="flex gap-2 mb-2"><label class="text-xs font-bold text-slate-600 w-32 pt-1.5">Viscosity 100°C</label><input type="text" id="labReproVisc" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs" placeholder="0.6"></div>
-                            <div class="flex gap-2"><label class="text-xs font-bold text-slate-600 w-32 pt-1.5">Density 15°C</label><input type="text" id="labReproDens" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs" placeholder="0.0012"></div>
+                            <div class="flex gap-2 mb-2"><label class="text-xs font-bold text-slate-600 w-32 pt-1.5">Viscosity 100°C</label><input type="text" id="labReproVisc" value="0.6" readonly title="Nilai tetap standar reproducibility" class="flex-1 px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs text-slate-600" placeholder="0.6"></div>
+                            <div class="flex gap-2"><label class="text-xs font-bold text-slate-600 w-32 pt-1.5">Density 15°C</label><input type="text" id="labReproDens" value="0.0012" readonly title="Nilai tetap standar reproducibility" class="flex-1 px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs text-slate-600" placeholder="0.0012"></div>
                         </div>
                         <div>
                             <h4 class="text-xs font-bold text-slate-700 mb-2 uppercase tracking-wide">Final Status &amp; Signatures</h4>
@@ -14300,6 +14300,30 @@
             };
         }
 
+        const LAB_REPRO_VISC = '0.6';
+        const LAB_REPRO_DENS = '0.0012';
+
+        function haViscAvgCalc() { // rata-rata Viscosity 1, 2, 3 (2 desimal) bila ketiganya terisi
+            const vals = [1, 2, 3].map(i => String((document.getElementById('haV' + i) || {}).value || '').trim());
+            if (vals.some(v => v === '')) return '';
+            const nums = vals.map(Number);
+            if (nums.some(x => !isFinite(x))) return '';
+            return (nums.reduce((a, b) => a + b, 0) / 3).toFixed(2);
+        }
+        function haViscAvgUpdate() { // saat Viscosity 1/2/3 diisi -> kolom SADIKUN otomatis terisi rata-rata
+            if (labDocType !== 'ha') return;
+            const sad = document.getElementById('labViscSad');
+            if (!sad) return;
+            sad.value = haViscAvgCalc();
+        }
+        function haViscAvgSyncSaved() { // saat edit: pakai rata-rata bila 3 nilai valid; selain itu pertahankan nilai SADIKUN tersimpan
+            if (labDocType !== 'ha') return;
+            const sad = document.getElementById('labViscSad');
+            if (!sad) return;
+            const avg = haViscAvgCalc();
+            if (avg) sad.value = avg;
+        }
+
         function labSignUpload(input, key) { // key: Dibuat | Diperiksa | Diketahui
             compressAndSetImage(input, null, 'labSign' + key);
             // Warna tombol diperbarui setelah kompresi (asinkron) selesai
@@ -14316,6 +14340,12 @@
         function labSyncHaUi() {
             const ha = labDocType === 'ha';
             document.getElementById('haExtraFields').classList.toggle('hide', !ha);
+            // Kolom SADIKUN untuk Hasil Analisa terisi otomatis dari rata-rata Viscosity 1, 2, 3
+            const viscSad = document.getElementById('labViscSad');
+            if (viscSad) {
+                viscSad.readOnly = ha;
+                viscSad.title = ha ? 'Otomatis dari rata-rata Viscosity 1, 2, 3' : '';
+            }
             // No. Batch Produksi, Holding Tanki, Line Production hanya dipakai Release Note
             const rowRn = document.getElementById('labRnProductionRow');
             if (rowRn) rowRn.classList.toggle('hide', ha);
@@ -14423,6 +14453,8 @@
             document.getElementById('labPicDibuat').value = (APP_STATE.currentUser || {}).name || '';
             document.getElementById('labPicDiperiksa').value = 'Eko Prasetyo';
             document.getElementById('labPicDiketahui').value = 'Deden Maqsudi';
+            document.getElementById('labReproVisc').value = LAB_REPRO_VISC;
+            document.getElementById('labReproDens').value = LAB_REPRO_DENS;
             ['labViscRes', 'labDensRes', 'labColRes'].forEach(id => document.getElementById(id).value = 'On Spec');
             document.getElementById('labOverallStatus').value = 'PASS';
             ['haNo', 'haS1', 'haS2', 'haS3', 'haV1', 'haV2', 'haV3'].forEach(id => document.getElementById(id).value = '');
@@ -14482,8 +14514,8 @@
             document.getElementById('labColPert').value = d.labColPert || '';
             document.getElementById('labColSad').value = d.labColSad || '';
             document.getElementById('labColRes').value = d.labColRes || 'On Spec';
-            document.getElementById('labReproVisc').value = d.labReproVisc || '';
-            document.getElementById('labReproDens').value = d.labReproDens || '';
+            document.getElementById('labReproVisc').value = LAB_REPRO_VISC;
+            document.getElementById('labReproDens').value = LAB_REPRO_DENS;
             document.getElementById('labOverallStatus').value = rec.status === 'NG' ? 'NG' : 'PASS';
             document.getElementById('labPicDibuat').value = d.labPicDibuat || rec.inspector || '';
             document.getElementById('labPicDiperiksa').value = d.labPicDiperiksa || '';
@@ -14492,6 +14524,7 @@
             [1, 2, 3].forEach(i => { document.getElementById('haS' + i).value = ha ? haKode(smp[i - 1]) : (smp[i - 1] || ''); document.getElementById('haV' + i).value = vis[i - 1] ?? ''; });
             document.getElementById('haNo').value = d.haNo || '';
             haSampleSuffixRefresh(); // nomor sample angka saja -> lengkapi otomatis saat edit
+            haViscAvgSyncSaved(); // kolom SADIKUN terisi rata-rata bila Viscosity 1-3 lengkap
             ['Dibuat', 'Diperiksa', 'Diketahui'].forEach(k => {
                 const val = rec['sign' + k] || '';
                 document.getElementById('labSign' + k).value = val;
@@ -14529,8 +14562,8 @@
                 labColPert: sanitizeInput(document.getElementById('labColPert').value.trim()),
                 labColSad: sanitizeInput(document.getElementById('labColSad').value.trim()),
                 labColRes: document.getElementById('labColRes').value,
-                labReproVisc: sanitizeInput(document.getElementById('labReproVisc').value.trim()),
-                labReproDens: sanitizeInput(document.getElementById('labReproDens').value.trim()),
+                labReproVisc: LAB_REPRO_VISC,
+                labReproDens: LAB_REPRO_DENS,
                 labPicDibuat: sanitizeInput(document.getElementById('labPicDibuat').value.trim()),
                 labPicDiperiksa: sanitizeInput(document.getElementById('labPicDiperiksa').value.trim()),
                 labPicDiketahui: sanitizeInput(document.getElementById('labPicDiketahui').value.trim()),
@@ -14682,8 +14715,8 @@
               </table>
               <table class="bt" style="width:62%;margin-left:auto;margin-bottom:4mm;font-size:10px">
                 <tr style="font-weight:700"><th>Standart Reproducibility</th><th style="width:40mm">Methode</th><th style="width:24mm">Result</th></tr>
-                <tr><td style="text-align:left;padding:4px 8px">Viscosity 100°C</td><td>ASTM D 445-21</td><td>${e(r.labReproVisc || '-')}</td></tr>
-                <tr><td style="text-align:left;padding:4px 8px">Density 15°C</td><td>ASTM D 1298-99 (2005)</td><td>${e(r.labReproDens || '-')}</td></tr>
+                <tr><td style="text-align:left;padding:4px 8px">Viscosity 100°C</td><td>ASTM D 445-21</td><td>${e(r.labReproVisc || LAB_REPRO_VISC)}</td></tr>
+                <tr><td style="text-align:left;padding:4px 8px">Density 15°C</td><td>ASTM D 1298-99 (2005)</td><td>${e(r.labReproDens || LAB_REPRO_DENS)}</td></tr>
               </table>
               <table class="bt" style="width:100%;margin-bottom:3mm;font-size:10.5px">
                 <tr><td style="text-align:left;width:50%">Result yang didapat masuk spec (<b>On Spec</b>)</td><td style="font-weight:700;width:25%;text-align:center">Produksi</td><td style="font-weight:700;width:25%">( ${r.status === 'PASS' ? '....<span style="font-size:14px;font-weight:900">&#10003;</span>....' : '..............'} )</td></tr>
@@ -14737,8 +14770,8 @@
                 <tr style="height:11mm"><td>3</td><td style="text-align:left;padding:3px 6px">Colour ASTM</td><td>-</td><td style="text-align:left;padding:3px 6px">Warna Pelumas</td><td>ASTM D 1500-12 (2017)</td>${tdNum(r.labColPert || '-')}<td colspan="3" style="text-align:center;vertical-align:middle;padding:3px 6px">${e(r.labColSad || '-')}</td>${res(r.labColRes)}</tr>
               </table>
               <table class="bt" style="width:60%;margin:0 0 4mm auto;font-size:8pt"><tr style="font-weight:700"><th>Standart Reproducibility</th><th>Methode</th><th style="width:20mm">Result</th></tr>
-                <tr><td style="text-align:left;padding:3px 6px">Viscosity 100°C</td><td>ASTM D 445-21</td>${tdNum(r.labReproVisc || '-')}</tr>
-                <tr><td style="text-align:left;padding:3px 6px">Density 15°C</td><td>ASTM D 1298-99 (2005)</td>${tdNum(r.labReproDens || '-')}</tr></table>
+                <tr><td style="text-align:left;padding:3px 6px">Viscosity 100°C</td><td>ASTM D 445-21</td>${tdNum(r.labReproVisc || LAB_REPRO_VISC)}</tr>
+                <tr><td style="text-align:left;padding:3px 6px">Density 15°C</td><td>ASTM D 1298-99 (2005)</td>${tdNum(r.labReproDens || LAB_REPRO_DENS)}</tr></table>
               <table class="bt" style="width:100%;margin-bottom:3mm;font-size:10px"><tr><td style="text-align:left;width:50%">Result yang didapat masuk spec (<b>On Spec</b>)</td><td style="font-weight:700">Di terima ( ${r.status === 'PASS' ? '....<span style="font-size:14px;font-weight:900">&#10003;</span>....' : '..............'} )</td></tr>
                 <tr><td style="text-align:left">Result yang didapat tidak masuk spec (<b>Off Spec</b>)</td><td style="font-weight:700">Di Tolak ( ${r.status === 'NG' ? '....<span style="font-size:13px;font-weight:900">X</span>....' : '...............'} )</td></tr></table>
               <div style="font-size:10px;font-weight:700;line-height:1.6">*Beri tanda ( v ) pada kolom jika hasil check LAB OK/Release<br>*Beri tanda ( X ) pada kolom jika hasil check LAB TIDAK OK/Tidak Release</div>
@@ -14757,7 +14790,7 @@
                 labViscPert: get('labViscPert'), labViscSad: get('labViscSad'), labViscRes: document.getElementById('labViscRes').value,
                 labDensPert: get('labDensPert'), labDensSad: get('labDensSad'), labDensRes: document.getElementById('labDensRes').value,
                 labColPert: get('labColPert'), labColSad: get('labColSad'), labColRes: document.getElementById('labColRes').value,
-                labReproVisc: get('labReproVisc'), labReproDens: get('labReproDens'),
+                labReproVisc: LAB_REPRO_VISC, labReproDens: LAB_REPRO_DENS,
                 status: document.getElementById('labOverallStatus').value,
                 labPicDibuat: get('labPicDibuat'), labPicDiperiksa: get('labPicDiperiksa'), labPicDiketahui: get('labPicDiketahui'),
                 signDibuat: document.getElementById('labSignDibuat').value, signDiperiksa: document.getElementById('labSignDiperiksa').value, signDiketahui: document.getElementById('labSignDiketahui').value,
@@ -14781,7 +14814,7 @@
                 labViscPert: d.labViscPert || '', labViscSad: d.labViscSad || '', labViscRes: d.labViscRes || 'On Spec',
                 labDensPert: d.labDensPert || '', labDensSad: d.labDensSad || '', labDensRes: d.labDensRes || 'On Spec',
                 labColPert: d.labColPert || '', labColSad: d.labColSad || '', labColRes: d.labColRes || 'On Spec',
-                labReproVisc: d.labReproVisc || '', labReproDens: d.labReproDens || '',
+                labReproVisc: LAB_REPRO_VISC, labReproDens: LAB_REPRO_DENS,
                 status: rec.status === 'NG' ? 'NG' : 'PASS',
                 labPicDibuat: d.labPicDibuat || rec.inspector || '',
                 labPicDiperiksa: d.labPicDiperiksa || '',
