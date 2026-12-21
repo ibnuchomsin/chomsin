@@ -12591,10 +12591,10 @@
                 const m = (Array.isArray(MCU_DATA) ? MCU_DATA : []).find(x => String(x.curahId || '').trim().toUpperCase() === id);
                 if (m && m.name) masterName = String(m.name).trim();
             }
-            const label = id
-                ? `${id} \u2014 ${(masterName || nama || '(TANPA CURAH)').toUpperCase()}`
-                : (nama ? nama.toUpperCase() : '(TANPA CURAH)');
-            return { key: id ? `ID:${id}` : `NAME:${nama ? nama.toUpperCase() : '(TANPA CURAH)'}`, label: label, id: id };
+            // Tampilan hanya nama material/curah; kode (ID) curah tetap dipakai
+            // sebagai kunci pengelompokan & filter di balik layar.
+            const label = String(masterName || nama || '(TANPA CURAH)').trim().toUpperCase();
+            return { key: id ? `ID:${id}` : `NAME:${label}`, label: label, id: id };
         }
 
         /* Nama material mengikuti nama Master Curah (bila ada), fallback nama curah. */
@@ -13111,13 +13111,9 @@
         }
 
         function lrCurahLabelHtml(g) {
-            const label = String(g.label || '').trim();
-            if (String(g.key || '').startsWith('ID:') && label.includes(' \u2014 ')) {
-                const idx = label.indexOf(' \u2014 ');
-                const id = label.slice(0, idx);
-                const name = label.slice(idx + 3);
-                return `<div class="font-mono text-[10px] font-black text-teal-700">${escapeHTML(id)}</div><div class="text-[10px] font-bold text-slate-700">${escapeHTML(name)}</div>`;
-            }
+            let label = String(g.label || '').trim();
+            // Jaga-jaga data lama berformat "KODE — NAMA": tampilkan nama saja.
+            if (label.includes(' \u2014 ')) label = label.slice(label.indexOf(' \u2014 ') + 3);
             return escapeHTML(label || '-');
         }
 
