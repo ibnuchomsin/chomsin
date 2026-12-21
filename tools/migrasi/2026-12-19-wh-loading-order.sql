@@ -7,6 +7,7 @@
 CREATE TABLE IF NOT EXISTS `wh_loading_orders` (
   `id` varchar(64) NOT NULL,
   `date` date DEFAULT NULL,
+  `delivery_note` varchar(64) DEFAULT NULL,
   `order_no` varchar(64) DEFAULT NULL,
   `driver_name` varchar(120) DEFAULT NULL,
   `vehicle_number` varchar(32) DEFAULT NULL,

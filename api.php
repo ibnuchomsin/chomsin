@@ -105,6 +105,7 @@ $MAP = [
     'supId' => 'sup_id',            'curahId' => 'curah_id',
     // Warehouse: Loading Order (hasil OCR kamera/PDF)
     'orderNo' => 'order_no',        'driverName' => 'driver_name',
+    'deliveryNote' => 'delivery_note',
     'vehicleNumber' => 'vehicle_number', 'fillingPoint' => 'filling_point',
     'sealNumber' => 'seal_number',  'sealBottom' => 'seal_bottom',
     'curahName' => 'curah_name',    'batchNo' => 'batch_no',
@@ -194,7 +195,7 @@ $TABLES = [
     // attachmentPath -> /kaizen/uploads/... (berkas asli), ocrText = teks mentah OCR.
     'WhLoading' => [
         'table' => 'wh_loading_orders',
-        'cols'  => ['id','date','order_no','driver_name','vehicle_number','filling_point','seal_number','seal_bottom','curah_id','curah_name','batch_no','qty','qty_unit','attachment_path','ocr_text','pic','created_at'],
+        'cols'  => ['id','date','delivery_note','order_no','driver_name','vehicle_number','filling_point','seal_number','seal_bottom','curah_id','curah_name','batch_no','qty','qty_unit','attachment_path','ocr_text','pic','created_at'],
         'num'   => ['qty'],
     ],
 ];
