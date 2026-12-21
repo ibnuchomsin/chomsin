@@ -3666,9 +3666,9 @@
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <h4 class="text-xs font-bold text-slate-700 mb-2 uppercase tracking-wide">Reproducibility Result</h4>
-                            <div class="flex gap-2 mb-2"><label class="text-xs font-bold text-slate-600 w-32 pt-1.5">Viscosity 100°C</label><input type="text" id="labReproVisc" value="0.6" readonly title="Nilai tetap standar reproducibility" class="flex-1 px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs text-slate-600" placeholder="0.6"></div>
-                            <div class="flex gap-2"><label class="text-xs font-bold text-slate-600 w-32 pt-1.5">Density 15°C</label><input type="text" id="labReproDens" value="0.0012" readonly title="Nilai tetap standar reproducibility" class="flex-1 px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs text-slate-600" placeholder="0.0012"></div>
+                            <h4 class="text-xs font-bold text-slate-900 mb-2 uppercase tracking-wide">Reproducibility Result</h4>
+                            <div class="flex gap-2 mb-2"><label class="text-xs font-bold text-slate-900 w-32 pt-1.5">Viscosity 100°C</label><input type="text" id="labReproVisc" value="0.6" readonly title="Nilai tetap standar reproducibility" class="flex-1 px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-black" placeholder="0.6"></div>
+                            <div class="flex gap-2"><label class="text-xs font-bold text-slate-900 w-32 pt-1.5">Density 15°C</label><input type="text" id="labReproDens" value="0.0012" readonly title="Nilai tetap standar reproducibility" class="flex-1 px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-black" placeholder="0.0012"></div>
                         </div>
                         <div>
                             <h4 class="text-xs font-bold text-slate-700 mb-2 uppercase tracking-wide">Final Status &amp; Signatures</h4>
@@ -3682,7 +3682,7 @@
                             <div class="flex gap-2 mb-2">
                                 <label class="text-xs font-bold text-slate-600 w-32 pt-1.5">Dibuat Oleh</label>
                                 <div class="flex-1 flex gap-1.5">
-                                    <input type="text" id="labPicDibuat" required oninput="labAuditRefresh()" class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                                    <input type="text" id="labPicDibuat" required oninput="labAuditRefresh(); labSignSyncFromPic('Dibuat')" class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
                                     <button type="button" id="btnSignDibuat" onclick="document.getElementById('fileSignDibuat').click()" class="bg-white border border-slate-200 hover:bg-blue-50 text-blue-600 px-2.5 rounded-lg shadow-sm transition-colors" title="Upload Tanda Tangan"><i class="fas fa-file-signature"></i></button>
                                     <input type="file" id="fileSignDibuat" accept="image/*" class="hidden" onchange="labSignUpload(this,'Dibuat')">
                                     <input type="hidden" id="labSignDibuat">
@@ -3691,7 +3691,7 @@
                             <div class="flex gap-2 mb-2">
                                 <label class="text-xs font-bold text-slate-600 w-32 pt-1.5">Diperiksa Oleh</label>
                                 <div class="flex-1 flex gap-1.5">
-                                    <input type="text" id="labPicDiperiksa" required class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                                    <input type="text" id="labPicDiperiksa" required oninput="labSignSyncFromPic('Diperiksa')" class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
                                     <button type="button" id="btnSignDiperiksa" onclick="document.getElementById('fileSignDiperiksa').click()" class="bg-white border border-slate-200 hover:bg-blue-50 text-blue-600 px-2.5 rounded-lg shadow-sm transition-colors" title="Upload Tanda Tangan"><i class="fas fa-file-signature"></i></button>
                                     <input type="file" id="fileSignDiperiksa" accept="image/*" class="hidden" onchange="labSignUpload(this,'Diperiksa')">
                                     <input type="hidden" id="labSignDiperiksa">
@@ -3700,7 +3700,7 @@
                             <div class="flex gap-2">
                                 <label class="text-xs font-bold text-slate-600 w-32 pt-1.5">Diketahui Oleh</label>
                                 <div class="flex-1 flex gap-1.5">
-                                    <input type="text" id="labPicDiketahui" required class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                                    <input type="text" id="labPicDiketahui" required oninput="labSignSyncFromPic('Diketahui')" class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
                                     <button type="button" id="btnSignDiketahui" onclick="document.getElementById('fileSignDiketahui').click()" class="bg-white border border-slate-200 hover:bg-blue-50 text-blue-600 px-2.5 rounded-lg shadow-sm transition-colors" title="Upload Tanda Tangan"><i class="fas fa-file-signature"></i></button>
                                     <input type="file" id="fileSignDiketahui" accept="image/*" class="hidden" onchange="labSignUpload(this,'Diketahui')">
                                     <input type="hidden" id="labSignDiketahui">
@@ -14324,17 +14324,11 @@
             if (avg) sad.value = avg;
         }
 
-        function labSignUpload(input, key) { // key: Dibuat | Diperiksa | Diketahui
+        function labSignUpload(input, key) { // key: Dibuat | Diperiksa | Diketahui (manual untuk PIC di luar master)
+            if (labMasterSign((document.getElementById('labPic' + key) || {}).value)) { input.value = ''; return; }
             compressAndSetImage(input, null, 'labSign' + key);
             // Warna tombol diperbarui setelah kompresi (asinkron) selesai
-            setTimeout(() => {
-                const btn = document.getElementById('btnSign' + key);
-                if (!btn) return;
-                const ada = (document.getElementById('labSign' + key).value || '').length > 0;
-                btn.className = ada
-                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-600 px-2.5 rounded-lg shadow-sm transition-colors'
-                    : 'bg-white border border-slate-200 hover:bg-blue-50 text-blue-600 px-2.5 rounded-lg shadow-sm transition-colors';
-            }, 900);
+            setTimeout(() => labSignRefreshBtn(key), 900);
         }
 
         function labSyncHaUi() {
@@ -14369,6 +14363,49 @@
 
         const LAB_SIGN_EMPTY = 'bg-white border border-slate-200 hover:bg-blue-50 text-blue-600 px-2.5 rounded-lg shadow-sm transition-colors';
         const LAB_SIGN_FILLED = 'bg-emerald-50 border border-emerald-200 text-emerald-600 px-2.5 rounded-lg shadow-sm transition-colors';
+
+        /* Master tanda tangan tetap QC Lab sesuai nama PIC (tanpa upload manual). */
+        const LAB_TTD_MASTER = {
+            'JAJANG NARDO': { label: 'Jajang Nardo', src: '/kaizen/assets/ttd/jajang-nardo.jpg' },
+            'EKO PRASETYO': { label: 'Eko Prasetyo', src: '/kaizen/assets/ttd/eko-prasetyo.jpg' },
+            'DEDEN MAQSUDI': { label: 'Deden Maqsudi', src: '/kaizen/assets/ttd/deden-maqsudi.jpg' }
+        };
+        function labNormalizePicName(v) {
+            return String(v || '').trim().toUpperCase().replace(/\s+/g, ' ');
+        }
+        function labMasterSign(name) {
+            return LAB_TTD_MASTER[labNormalizePicName(name)] || null;
+        }
+        function labMasterSignSrc(name) {
+            const m = labMasterSign(name);
+            return m ? m.src : '';
+        }
+        function labSignRefreshBtn(key) {
+            const hidden = document.getElementById('labSign' + key);
+            const btn = document.getElementById('btnSign' + key);
+            const file = document.getElementById('fileSign' + key);
+            if (!hidden || !btn) return;
+            const master = labMasterSign((document.getElementById('labPic' + key) || {}).value);
+            const ada = (hidden.value || '').length > 0;
+            btn.className = master
+                ? 'bg-emerald-50 border border-emerald-200 text-emerald-600 px-2.5 rounded-lg shadow-sm transition-colors cursor-default'
+                : (ada ? LAB_SIGN_FILLED : LAB_SIGN_EMPTY);
+            btn.disabled = !!master;
+            btn.title = master ? 'TTD otomatis sesuai PIC: ' + master.label : 'Upload Tanda Tangan';
+            if (file) file.disabled = !!master;
+        }
+        function labSignSyncFromPic(key, keepUnknownStored = false) {
+            const pic = document.getElementById('labPic' + key);
+            const hidden = document.getElementById('labSign' + key);
+            if (!pic || !hidden) return;
+            const master = labMasterSign(pic.value);
+            if (master) hidden.value = master.src;
+            else if (!keepUnknownStored) hidden.value = '';
+            labSignRefreshBtn(key);
+        }
+        function labSignSyncAll(keepUnknownStored = false) {
+            ['Dibuat', 'Diperiksa', 'Diketahui'].forEach(k => labSignSyncFromPic(k, keepUnknownStored));
+        }
 
         /* ---------- Pilihan dropdown + Isi Manual (Product Name / Holding Tanki / Line Production) ----------
            Product Name: sumber opsi mengikuti jenis dokumen — Hasil Analisa dari MASTER CURAH (MCU_DATA),
@@ -14459,6 +14496,7 @@
             document.getElementById('labOverallStatus').value = 'PASS';
             ['haNo', 'haS1', 'haS2', 'haS3', 'haV1', 'haV2', 'haV3'].forEach(id => document.getElementById(id).value = '');
             labSyncHaUi();
+            labSignSyncAll();
             labAuditRefresh();
             openModal('qcLabModal');
         }
@@ -14530,6 +14568,7 @@
                 document.getElementById('labSign' + k).value = val;
                 document.getElementById('btnSign' + k).className = val ? LAB_SIGN_FILLED : LAB_SIGN_EMPTY;
             });
+            labSignSyncAll(true); // TTD master mengikuti PIC; PIC lain mempertahankan TTD tersimpan
             labAuditRefresh();
         }
 
@@ -14582,10 +14621,10 @@
                 pic: sanitizeInput(document.getElementById('labPicDibuat').value.trim()),
                 status: status,
                 note: JSON.stringify(note),
-                // dataURL tanda tangan -> server memindah ke uploads/ (kolom sign_*)
-                signDibuat: document.getElementById('labSignDibuat').value,
-                signDiperiksa: document.getElementById('labSignDiperiksa').value,
-                signDiketahui: document.getElementById('labSignDiketahui').value
+                // TTD master mengikuti PIC (path aset tetap); PIC lain memakai hasil upload manual
+                signDibuat: labMasterSignSrc(document.getElementById('labPicDibuat').value) || document.getElementById('labSignDibuat').value,
+                signDiperiksa: labMasterSignSrc(document.getElementById('labPicDiperiksa').value) || document.getElementById('labSignDiperiksa').value,
+                signDiketahui: labMasterSignSrc(document.getElementById('labPicDiketahui').value) || document.getElementById('labSignDiketahui').value
             };
 
             let rec;
@@ -14623,6 +14662,7 @@
             const s = String(v || '');
             if (/^data:image\/(png|jpe?g|webp);base64,/.test(s)) return s;
             if (/^\/kaizen\/uploads\/[A-Za-z0-9._-]+$/.test(s)) return location.origin + s; // window print = about:blank -> wajib URL absolut
+            if (/^\/kaizen\/assets\/ttd\/[A-Za-z0-9._-]+$/.test(s)) return location.origin + s; // master TTD QC Lab
             return '';
         };
         const labDocName = r => (safeJson(r.note).docType || 'rn') === 'ha' ? 'Hasil Analisa' : 'Release Note';
@@ -14793,7 +14833,9 @@
                 labReproVisc: LAB_REPRO_VISC, labReproDens: LAB_REPRO_DENS,
                 status: document.getElementById('labOverallStatus').value,
                 labPicDibuat: get('labPicDibuat'), labPicDiperiksa: get('labPicDiperiksa'), labPicDiketahui: get('labPicDiketahui'),
-                signDibuat: document.getElementById('labSignDibuat').value, signDiperiksa: document.getElementById('labSignDiperiksa').value, signDiketahui: document.getElementById('labSignDiketahui').value,
+                signDibuat: labMasterSignSrc(get('labPicDibuat')) || document.getElementById('labSignDibuat').value,
+                signDiperiksa: labMasterSignSrc(get('labPicDiperiksa')) || document.getElementById('labSignDiperiksa').value,
+                signDiketahui: labMasterSignSrc(get('labPicDiketahui')) || document.getElementById('labSignDiketahui').value,
                 ...(labDocType === 'ha' ? haCollect() : {})
             };
         }
@@ -14819,7 +14861,9 @@
                 labPicDibuat: d.labPicDibuat || rec.inspector || '',
                 labPicDiperiksa: d.labPicDiperiksa || '',
                 labPicDiketahui: d.labPicDiketahui || '',
-                signDibuat: rec.signDibuat || '', signDiperiksa: rec.signDiperiksa || '', signDiketahui: rec.signDiketahui || '',
+                signDibuat: labMasterSignSrc(d.labPicDibuat || rec.inspector) || rec.signDibuat || '',
+                signDiperiksa: labMasterSignSrc(d.labPicDiperiksa) || rec.signDiperiksa || '',
+                signDiketahui: labMasterSignSrc(d.labPicDiketahui) || rec.signDiketahui || '',
                 haNo: d.haNo || '', haSamples: Array.isArray(d.haSamples) ? d.haSamples : [], haVisc: Array.isArray(d.haVisc) ? d.haVisc : []
             };
         }

@@ -451,6 +451,12 @@ function storeBase64ToUploads($value, string $tablePrefix, string $fieldCol, arr
     $str = (string)$value;
     if ($str === '') return null;                       // kosong -> NULL
     if (preg_match('#^/kaizen/uploads/[A-Za-z0-9._-]+$#', $str)) return $str;   // path round-trip edit
+    if (preg_match('#^/kaizen/assets/ttd/[A-Za-z0-9._-]+$#', $str)) {          // master TTD tetap QC Lab
+        if (!is_file(__DIR__ . '/assets/ttd/' . basename($str))) {
+            fail('Berkas tanda tangan master tidak ditemukan.', 400);
+        }
+        return $str;
+    }
     if (!preg_match('#^data:([a-z0-9/+.-]+);base64,(.+)$#is', $str, $m)) {
         // Nilai bebas (mis. " onerror=...) tidak boleh masuk kolom gambar/berkas
         fail('Nilai berkas tidak valid: hanya data-URL atau path /kaizen/uploads/ yang diizinkan.', 400);
