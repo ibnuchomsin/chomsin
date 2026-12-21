@@ -2195,19 +2195,36 @@
                 </div>
                 <div class="flex w-full flex-wrap items-center gap-2">
                     <div id="lrReportCurahWrap" class="relative min-w-0 flex-1 sm:w-auto sm:flex-none">
-                        <button type="button" id="lrReportCurahBtn" onclick="lrReportFilterToggle(event)" class="w-full min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-white focus:border-teal-500 outline-none flex items-center gap-2 sm:w-[240px]" title="Filter Curah (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
+                        <button type="button" id="lrReportCurahBtn" onclick="lrReportFilterToggle('curah', event)" class="w-full min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-white focus:border-teal-500 outline-none flex items-center gap-2 sm:w-[240px]" title="Filter Curah (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
                             <span id="lrReportCurahLabel" class="truncate flex-1">Semua Curah</span>
                             <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
                         </button>
                         <div id="lrReportCurahPanel" class="hide absolute left-0 mt-1 w-[280px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden">
                             <div class="p-2 border-b border-slate-100">
-                                <input type="text" id="lrReportCurahSearch" oninput="lrReportFilterSearch()" placeholder="Cari curah..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-teal-500">
+                                <input type="text" id="lrReportCurahSearch" oninput="lrReportFilterSearch('curah', 'main')" placeholder="Cari curah..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-teal-500">
                             </div>
                             <div id="lrReportCurahList" class="max-h-56 overflow-y-auto p-1"></div>
                             <div class="flex items-center gap-2 border-t border-slate-100 p-2">
-                                <button type="button" onclick="lrReportFilterAll(true)" class="text-[10px] font-bold text-teal-700 hover:underline">Pilih semua</button>
-                                <button type="button" onclick="lrReportFilterAll(false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
-                                <button type="button" onclick="lrReportFilterClose()" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
+                                <button type="button" onclick="lrReportFilterAll('curah', true)" class="text-[10px] font-bold text-teal-700 hover:underline">Pilih semua</button>
+                                <button type="button" onclick="lrReportFilterAll('curah', false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
+                                <button type="button" onclick="lrReportFilterClose('curah')" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="lrReportMaterialWrap" class="relative min-w-0 flex-1 sm:w-auto sm:flex-none">
+                        <button type="button" id="lrReportMaterialBtn" onclick="lrReportFilterToggle('material', event)" class="w-full min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-white focus:border-teal-500 outline-none flex items-center gap-2 sm:w-[220px]" title="Filter Material (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
+                            <span id="lrReportMaterialLabel" class="truncate flex-1">Semua Material</span>
+                            <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
+                        </button>
+                        <div id="lrReportMaterialPanel" class="hide absolute left-0 mt-1 w-[280px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-40 overflow-hidden">
+                            <div class="p-2 border-b border-slate-100">
+                                <input type="text" id="lrReportMaterialSearch" oninput="lrReportFilterSearch('material', 'main')" placeholder="Cari material..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-teal-500">
+                            </div>
+                            <div id="lrReportMaterialList" class="max-h-56 overflow-y-auto p-1"></div>
+                            <div class="flex items-center gap-2 border-t border-slate-100 p-2">
+                                <button type="button" onclick="lrReportFilterAll('material', true)" class="text-[10px] font-bold text-teal-700 hover:underline">Pilih semua</button>
+                                <button type="button" onclick="lrReportFilterAll('material', false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
+                                <button type="button" onclick="lrReportFilterClose('material')" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
                             </div>
                         </div>
                     </div>
@@ -3457,13 +3474,79 @@
 
     <!-- MODAL CHART PIE REPORT LOADING ORDER: persentase total qty per curah -->
     <div id="lrReportPieModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="if (event.target === this) closeLrReportPie();">
-        <div class="bg-white max-w-6xl w-full rounded-2xl overflow-hidden shadow-2xl modal-animate max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
-            <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-start gap-3 bg-slate-50 shrink-0">
-                <div class="min-w-0">
+        <div class="bg-white max-w-6xl w-full rounded-2xl overflow-hidden shadow-2xl modal-animate max-h-[92vh] flex flex-col" onclick="event.stopPropagation(); lrPieDismissPanels(event)">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50 shrink-0 rounded-t-2xl">
+                <div class="min-w-0 lg:flex-1">
                     <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2"><i class="fas fa-chart-pie text-violet-600"></i> Persentase Total Qty per Curah</h3>
                     <p id="lrReportPieSub" class="text-[10px] font-bold text-slate-500 mt-0.5 leading-snug"></p>
                 </div>
-                <button type="button" onclick="closeLrReportPie()" class="text-slate-400 hover:text-red-500 transition-colors shrink-0" aria-label="Tutup"><i class="fas fa-times text-lg"></i></button>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <!-- Filter Curah (pie) -->
+                    <div id="lrPieCurahWrap" class="relative min-w-0">
+                        <button type="button" id="lrPieCurahBtn" onclick="lrReportFilterToggle('curah', event, 'pie')" class="w-full min-w-[150px] px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-slate-50 focus:border-teal-500 outline-none flex items-center gap-2" title="Filter Curah (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
+                            <span id="lrPieCurahLabel" class="truncate flex-1">Semua Curah</span>
+                            <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
+                        </button>
+                        <div id="lrPieCurahPanel" class="hide absolute left-0 mt-1 w-[260px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                            <div class="p-2 border-b border-slate-100">
+                                <input type="text" id="lrPieCurahSearch" oninput="lrReportFilterSearch('curah', 'pie')" placeholder="Cari curah..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-teal-500">
+                            </div>
+                            <div id="lrPieCurahList" class="max-h-56 overflow-y-auto p-1"></div>
+                            <div class="flex items-center gap-2 border-t border-slate-100 p-2">
+                                <button type="button" onclick="lrReportFilterAll('curah', true)" class="text-[10px] font-bold text-teal-700 hover:underline">Pilih semua</button>
+                                <button type="button" onclick="lrReportFilterAll('curah', false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
+                                <button type="button" onclick="lrReportFilterClose('curah', 'pie')" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Filter Material (pie) -->
+                    <div id="lrPieMaterialWrap" class="relative min-w-0">
+                        <button type="button" id="lrPieMaterialBtn" onclick="lrReportFilterToggle('material', event, 'pie')" class="w-full min-w-[150px] px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-left hover:bg-slate-50 focus:border-teal-500 outline-none flex items-center gap-2" title="Filter Material (bisa pilih banyak)" aria-haspopup="true" aria-expanded="false">
+                            <span id="lrPieMaterialLabel" class="truncate flex-1">Semua Material</span>
+                            <i class="fas fa-chevron-down text-[9px] text-slate-400 shrink-0"></i>
+                        </button>
+                        <div id="lrPieMaterialPanel" class="hide absolute left-0 mt-1 w-[260px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                            <div class="p-2 border-b border-slate-100">
+                                <input type="text" id="lrPieMaterialSearch" oninput="lrReportFilterSearch('material', 'pie')" placeholder="Cari material..." autocomplete="off" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-teal-500">
+                            </div>
+                            <div id="lrPieMaterialList" class="max-h-56 overflow-y-auto p-1"></div>
+                            <div class="flex items-center gap-2 border-t border-slate-100 p-2">
+                                <button type="button" onclick="lrReportFilterAll('material', true)" class="text-[10px] font-bold text-teal-700 hover:underline">Pilih semua</button>
+                                <button type="button" onclick="lrReportFilterAll('material', false)" class="text-[10px] font-bold text-slate-500 hover:underline">Bersihkan</button>
+                                <button type="button" onclick="lrReportFilterClose('material', 'pie')" class="ml-auto px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold hover:bg-slate-900">Tutup</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Filter Tanggal (pie) -->
+                    <div id="lrPiePeriodWrap" class="relative shrink-0">
+                        <button type="button" id="lrPiePeriodBtn" onclick="lrReportPeriodToggle(event, 'pie')" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold hover:bg-slate-50 focus:border-teal-500 outline-none flex items-center gap-2" title="Pilih rentang tanggal (dd-mm-yyyy)" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-calendar-days text-slate-400 text-[11px]"></i>
+                            <span id="lrPiePeriodLabel">Pilih tanggal</span>
+                            <i class="fas fa-chevron-down text-[9px] text-slate-400"></i>
+                        </button>
+                        <div id="lrPiePeriodPanel" class="hide absolute right-0 mt-1 w-[286px] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-3 space-y-2.5">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Dari</label>
+                                    <input type="date" id="lrPieFrom" onchange="lrReportPeriodApply(false, 'pie')" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-teal-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">Sampai</label>
+                                    <input type="date" id="lrPieTo" onchange="lrReportPeriodApply(false, 'pie')" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 outline-none font-semibold focus:border-teal-500">
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="lrReportPeriodPreset('today', 'pie')" class="px-2 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-bold hover:bg-teal-100">Hari ini</button>
+                                <button type="button" onclick="lrReportPeriodPreset('month', 'pie')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">Bulan ini</button>
+                                <button type="button" onclick="lrReportPeriodPreset('last', 'pie')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">Bulan lalu</button>
+                                <button type="button" onclick="lrReportPeriodPreset('7', 'pie')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">7 hari</button>
+                                <button type="button" onclick="lrReportPeriodPreset('all', 'pie')" class="px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-bold hover:bg-slate-100">Semua</button>
+                            </div>
+                            <button type="button" onclick="lrReportPeriodClose('pie')" class="w-full py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold hover:bg-slate-900 transition-colors">Tutup</button>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeLrReportPie()" class="text-slate-400 hover:text-red-500 transition-colors shrink-0" aria-label="Tutup"><i class="fas fa-times text-lg"></i></button>
+                </div>
             </div>
             <div class="p-4 sm:p-5 overflow-y-auto flex-1">
                 <div id="lrReportPieEmpty" class="hide text-center text-xs text-slate-400 font-semibold py-10">Belum ada Loading Order pada periode ini.</div>
@@ -9949,7 +10032,6 @@
                 const attLink = att
                     ? `<a href="${escapeHTML(att)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg ${isPdf ? 'bg-rose-50 text-rose-600 hover:bg-rose-100' : 'bg-blue-50 text-blue-600 hover:bg-blue-100'} text-[10px] font-bold" title="Buka lampiran asli"><i class="fas ${isPdf ? 'fa-file-pdf' : 'fa-image'}"></i> ${isPdf ? 'PDF' : 'Foto'}</a>`
                     : '<span class="text-slate-300">-</span>';
-                const curahBadge = r.curahId ? `<span class="inline-block mt-0.5 text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded">${escapeHTML(r.curahId)}</span>` : '';
                 const qtyNum = Number(r.qty);
                 const qtyTxt = (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qtyNum)) ? '-' : qtyNum.toLocaleString('id-ID', { maximumFractionDigits: 3 });
                 return `<tr class="hover:bg-slate-50 align-top">
@@ -9969,7 +10051,6 @@
                     <td class="px-3 py-2">
                         <div class="font-semibold text-slate-700 max-w-[220px]">${escapeHTML(r.curahName || '-')}</div>
                         <div class="text-[10px] text-slate-500 font-mono">Batch: ${escapeHTML(r.batchNo || '-')}</div>
-                        ${curahBadge}
                     </td>
                     <td class="px-3 py-2 text-right font-mono font-bold text-slate-700 whitespace-nowrap">${escapeHTML(qtyTxt)} <span class="text-[10px] text-slate-400 font-sans">${escapeHTML(r.qtyUnit || '')}</span></td>
                     <td class="px-3 py-2 text-center">${attLink}</td>
@@ -12486,8 +12567,8 @@
            Filter: rentang tanggal (maks. 92 hari terakhir dari rentang) dan
            Curah (multi-pilih). Chart pie = persentase Total Qty per curah. */
         const LR_REPORT_MAX_HARI = 92;
-        const LR_REPORT_FILTER = { curah: null };     // null = semua; Set = key curah dipilih
-        const LR_REPORT_OPTIONS = { curah: [] };      // [{ key, label }]
+        const LR_REPORT_FILTER = { curah: null, material: null };   // null = semua; Set = key dipilih
+        const LR_REPORT_OPTIONS = { curah: [], material: [] };      // [{ key, label }] / [string]
 
         const lrFmtQty = n => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(Number.isFinite(Number(n)) ? Number(n) : 0);
         function lrReportQtyNum(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; }
@@ -12516,42 +12597,72 @@
             return { key: id ? `ID:${id}` : `NAME:${nama ? nama.toUpperCase() : '(TANPA CURAH)'}`, label: label, id: id };
         }
 
-        function lrReportFilterEls() {
+        /* Nama material mengikuti nama Master Curah (bila ada), fallback nama curah. */
+        function lrReportMaterialInfo(r) {
+            const id = String((r && r.curahId) || '').trim().toUpperCase();
+            const nama = String((r && r.curahName) || '').trim();
+            let masterName = '';
+            if (id) {
+                const m = (Array.isArray(MCU_DATA) ? MCU_DATA : []).find(x => String(x.curahId || '').trim().toUpperCase() === id);
+                if (m && m.name) masterName = String(m.name).trim();
+            }
+            const label = String(masterName || nama || '(TANPA MATERIAL)').trim().toUpperCase();
+            return { key: label, label: label };
+        }
+
+        function lrReportFilterEls(kind, scope) {
+            const cap = kind === 'material' ? 'Material' : 'Curah';
+            const p = scope === 'pie' ? 'lrPie' : 'lrReport';
             return {
-                wrap: document.getElementById('lrReportCurahWrap'),
-                panel: document.getElementById('lrReportCurahPanel'),
-                list: document.getElementById('lrReportCurahList'),
-                label: document.getElementById('lrReportCurahLabel'),
-                search: document.getElementById('lrReportCurahSearch'),
-                btn: document.getElementById('lrReportCurahBtn')
+                wrap: document.getElementById(p + cap + 'Wrap'),
+                panel: document.getElementById(p + cap + 'Panel'),
+                list: document.getElementById(p + cap + 'List'),
+                label: document.getElementById(p + cap + 'Label'),
+                search: document.getElementById(p + cap + 'Search'),
+                btn: document.getElementById(p + cap + 'Btn')
             };
         }
 
-        function lrReportFilterToggle(ev) {
+        /* kind: 'curah' | 'material'. scope: 'main' (kartu) | 'pie' (modal pie).
+           State & periode tetap satu (dipakai bersama kedua tampilan). */
+        function lrReportFilterToggle(kind, ev, scope) {
             if (ev) ev.stopPropagation();
-            const e = lrReportFilterEls();
+            const k = kind === 'material' ? 'material' : 'curah';
+            const sc = scope === 'pie' ? 'pie' : 'main';
+            const e = lrReportFilterEls(k, sc);
             if (!e.panel) return;
             const buka = e.panel.classList.contains('hide');
-            const period = document.getElementById('lrReportPeriodPanel');
-            if (period) period.classList.add('hide');
+            ['main', 'pie'].forEach(s => {
+                ['curah', 'material'].forEach(other => {
+                    if (s === sc && other === k) return;
+                    lrReportFilterClose(other, s);
+                });
+                const period = lrPeriodEls(s).panel;
+                if (period) period.classList.add('hide');
+            });
             const exportMenu = document.getElementById('lrReportExportMenu');
             if (exportMenu) exportMenu.classList.add('hide');
             e.panel.classList.toggle('hide', !buka);
             if (e.btn) e.btn.setAttribute('aria-expanded', buka ? 'true' : 'false');
             if (buka && e.search) {
                 e.search.value = '';
-                lrReportFilterSearch();
+                lrReportFilterSearch(k, sc);
             }
         }
 
-        function lrReportFilterClose() {
-            const e = lrReportFilterEls();
-            if (e.panel) e.panel.classList.add('hide');
-            if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+        function lrReportFilterClose(kind, scope) {
+            const kinds = kind ? [kind === 'material' ? 'material' : 'curah'] : ['curah', 'material'];
+            const scopes = scope ? [scope === 'pie' ? 'pie' : 'main'] : ['main', 'pie'];
+            kinds.forEach(k => scopes.forEach(sc => {
+                const e = lrReportFilterEls(k, sc);
+                if (e.panel) e.panel.classList.add('hide');
+                if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+            }));
         }
 
-        function lrReportFilterSearch() {
-            const e = lrReportFilterEls();
+        function lrReportFilterSearch(kind, scope) {
+            const k = kind === 'material' ? 'material' : 'curah';
+            const e = lrReportFilterEls(k, scope === 'pie' ? 'pie' : 'main');
             const term = String((e.search && e.search.value) || '').trim().toLowerCase();
             if (!e.list) return;
             e.list.querySelectorAll('label[data-opt]').forEach(lbl => {
@@ -12560,47 +12671,77 @@
             });
         }
 
-        function lrReportFilterUpdateLabel() {
-            const e = lrReportFilterEls();
-            if (!e.label) return;
-            const set = LR_REPORT_FILTER.curah;
+        function lrReportFilterLabelText(kind) {
+            const set = LR_REPORT_FILTER[kind];
+            const nama = kind === 'material' ? 'Material' : 'Curah';
             let teks;
-            if (set === null) teks = 'Semua Curah';
+            if (set === null) teks = 'Semua ' + nama;
             else if (set.size === 0) teks = 'Tidak ada dipilih';
             else if (set.size === 1) {
                 const key = [...set][0];
-                const opt = (LR_REPORT_OPTIONS.curah || []).find(o => o.key === key);
-                teks = opt ? opt.label : key;
-            } else teks = `${set.size} curah dipilih`;
-            e.label.textContent = teks;
-            e.label.title = teks;
-            e.label.classList.toggle('text-teal-700', set !== null);
+                if (kind === 'material') teks = key;
+                else {
+                    const opt = (LR_REPORT_OPTIONS.curah || []).find(o => o.key === key);
+                    teks = opt ? opt.label : key;
+                }
+            } else teks = `${set.size} ${nama.toLowerCase()} dipilih`;
+            return teks;
         }
 
-        function lrReportFilterAll(semua) {
-            LR_REPORT_FILTER.curah = semua ? null : new Set();
-            const e = lrReportFilterEls();
-            if (e.list) e.list.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = !!semua; });
-            lrReportFilterUpdateLabel();
+        function lrReportFilterUpdateLabel(kind) {
+            const k = kind === 'material' ? 'material' : 'curah';
+            const teks = lrReportFilterLabelText(k);
+            ['main', 'pie'].forEach(sc => {
+                const e = lrReportFilterEls(k, sc);
+                if (!e.label) return;
+                e.label.textContent = teks;
+                e.label.title = teks;
+                e.label.classList.toggle('text-teal-700', LR_REPORT_FILTER[k] !== null);
+            });
+        }
+
+        function lrReportFilterSyncBoxes(kind) {
+            const k = kind === 'material' ? 'material' : 'curah';
+            const set = LR_REPORT_FILTER[k];
+            ['main', 'pie'].forEach(sc => {
+                const e = lrReportFilterEls(k, sc);
+                if (!e.list) return;
+                e.list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                    cb.checked = set === null || set.has(cb.value);
+                });
+            });
+        }
+
+        function lrReportFilterAll(kind, semua) {
+            const k = kind === 'material' ? 'material' : 'curah';
+            LR_REPORT_FILTER[k] = semua ? null : new Set();
+            if (k === 'curah') LR_REPORT_FILTER.material = null;   // material mengikuti curah
+            lrReportFilterSyncBoxes(k);
+            lrReportFilterUpdateLabel(k);
+            if (k === 'curah') lrReportFilterUpdateLabel('material');
             renderLoadingReport();
         }
 
-        function lrReportFilterChange(key, dicentang) {
-            const opsi = (LR_REPORT_OPTIONS.curah || []).map(o => o.key);
-            let set = LR_REPORT_FILTER.curah;
+        function lrReportFilterChange(kind, nilai, dicentang) {
+            const k = kind === 'material' ? 'material' : 'curah';
+            const opsi = k === 'material'
+                ? (LR_REPORT_OPTIONS.material || [])
+                : (LR_REPORT_OPTIONS.curah || []).map(o => o.key);
+            let set = LR_REPORT_FILTER[k];
             if (set === null) set = new Set(opsi);
-            if (dicentang) set.add(key); else set.delete(key);
+            if (dicentang) set.add(nilai); else set.delete(nilai);
             if (opsi.length && set.size === opsi.length) set = null;   // semua dicentang = tanpa filter
-            LR_REPORT_FILTER.curah = set;
-            lrReportFilterUpdateLabel();
+            LR_REPORT_FILTER[k] = set;
+            if (k === 'curah') LR_REPORT_FILTER.material = null;       // material mengikuti curah
+            lrReportFilterSyncBoxes(k);
+            lrReportFilterUpdateLabel(k);
+            if (k === 'curah') lrReportFilterUpdateLabel('material');
             renderLoadingReport();
         }
 
         /* Daftar curah mengikuti rentang tanggal aktif, agar pilihan filter tidak
-           pernah menghasilkan laporan kosong. */
+           pernah menghasilkan laporan kosong. Diisi untuk kartu & modal pie. */
         function lrReportFillCurahs() {
-            const list = document.getElementById('lrReportCurahList');
-            if (!list) return;
             const posisi = new Set(lrReportRangeDays());
             const peta = new Map();
             (Array.isArray(WH_LOADING) ? WH_LOADING : []).forEach(r => {
@@ -12612,46 +12753,97 @@
             const daftar = [...peta.values()].sort((a, b) => a.label.localeCompare(b.label, 'id'));
             LR_REPORT_OPTIONS.curah = daftar;
             const tanda = daftar.map(o => o.key + '|' + o.label).join('\n');
-            const berubah = list.dataset.tanda !== tanda;
+            const lists = ['main', 'pie'].map(sc => lrReportFilterEls('curah', sc).list).filter(Boolean);
+            const berubah = lists.length && lists[0].dataset.tanda !== tanda;
             if (berubah && LR_REPORT_FILTER.curah !== null) {
                 const valid = new Set([...LR_REPORT_FILTER.curah].filter(k => daftar.some(o => o.key === k)));
                 LR_REPORT_FILTER.curah = valid.size ? valid : null;
             }
-            if (!berubah) { lrReportFilterUpdateLabel(); return; }
-            list.dataset.tanda = tanda;
+            if (!berubah) { lrReportFilterUpdateLabel('curah'); return; }
             const set = LR_REPORT_FILTER.curah;
-            list.innerHTML = daftar.length
-                ? daftar.map(o => {
-                    const checked = set === null || set.has(o.key);
-                    return `<label data-opt="${escapeHTML(o.label)}" class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-teal-50 cursor-pointer">
-                        <input type="checkbox" value="${escapeHTML(o.key)}" ${checked ? 'checked' : ''} onchange="lrReportFilterChange(this.value, this.checked)" class="w-3.5 h-3.5 accent-teal-600 shrink-0">
-                        <span class="text-[11px] font-semibold text-slate-700 truncate" title="${escapeHTML(o.label)}">${escapeHTML(o.label)}</span>
-                    </label>`;
-                }).join('')
-                : '<div class="px-2 py-3 text-[11px] text-slate-400 font-semibold text-center">Tidak ada curah pada rentang tanggal ini.</div>';
-            lrReportFilterUpdateLabel();
+            lists.forEach(list => {
+                list.dataset.tanda = tanda;
+                list.innerHTML = daftar.length
+                    ? daftar.map(o => {
+                        const checked = set === null || set.has(o.key);
+                        return `<label data-opt="${escapeHTML(o.label)}" class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-teal-50 cursor-pointer">
+                            <input type="checkbox" value="${escapeHTML(o.key)}" ${checked ? 'checked' : ''} onchange="lrReportFilterChange('curah', this.value, this.checked)" class="w-3.5 h-3.5 accent-teal-600 shrink-0">
+                            <span class="text-[11px] font-semibold text-slate-700 truncate" title="${escapeHTML(o.label)}">${escapeHTML(o.label)}</span>
+                        </label>`;
+                    }).join('')
+                    : '<div class="px-2 py-3 text-[11px] text-slate-400 font-semibold text-center">Tidak ada curah pada rentang tanggal ini.</div>';
+            });
+            lrReportFilterUpdateLabel('curah');
         }
 
-        function lrReportPeriodLabel() {
-            const dari = document.getElementById('lrReportFrom');
-            const sampai = document.getElementById('lrReportTo');
-            const label = document.getElementById('lrReportPeriodLabel');
-            if (!dari || !sampai || !label) return;
-            if (!dari.value || !sampai.value) { label.textContent = 'Pilih tanggal'; return; }
-            const pendek = window.innerWidth < 640;
+        /* Daftar material mengikuti curah + rentang tanggal aktif. */
+        function lrReportFillMaterials() {
+            const curah = LR_REPORT_FILTER.curah;
+            const posisi = new Set(lrReportRangeDays());
+            const daftar = [...new Set((Array.isArray(WH_LOADING) ? WH_LOADING : [])
+                .filter(r => posisi.has(String(r.date || '').trim().substring(0, 10)))
+                .filter(r => curah === null || curah.has(lrReportCurahInfo(r).key))
+                .map(r => lrReportMaterialInfo(r).key)
+                .filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
+            LR_REPORT_OPTIONS.material = daftar;
+            const tanda = daftar.join('|') + '|' + (curah === null ? '*' : [...curah].sort().join(','));
+            const lists = ['main', 'pie'].map(sc => lrReportFilterEls('material', sc).list).filter(Boolean);
+            const berubah = lists.length && lists[0].dataset.tanda !== tanda;
+            if (berubah && LR_REPORT_FILTER.material !== null) {
+                const valid = new Set([...LR_REPORT_FILTER.material].filter(v => daftar.includes(v)));
+                LR_REPORT_FILTER.material = valid.size ? valid : null;
+            }
+            if (!berubah) { lrReportFilterUpdateLabel('material'); return; }
+            const set = LR_REPORT_FILTER.material;
+            lists.forEach(list => {
+                list.dataset.tanda = tanda;
+                list.innerHTML = daftar.length
+                    ? daftar.map(m => {
+                        const checked = set === null || set.has(m);
+                        return `<label data-opt="${escapeHTML(m)}" class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-teal-50 cursor-pointer">
+                            <input type="checkbox" value="${escapeHTML(m)}" ${checked ? 'checked' : ''} onchange="lrReportFilterChange('material', this.value, this.checked)" class="w-3.5 h-3.5 accent-teal-600 shrink-0">
+                            <span class="text-[11px] font-semibold text-slate-700 truncate" title="${escapeHTML(m)}">${escapeHTML(m)}</span>
+                        </label>`;
+                    }).join('')
+                    : '<div class="px-2 py-3 text-[11px] text-slate-400 font-semibold text-center">Tidak ada material.</div>';
+            });
+            lrReportFilterUpdateLabel('material');
+        }
+
+        function lrPeriodEls(scope) {
+            const pie = scope === 'pie';
+            const p = pie ? 'lrPie' : 'lrReport';
+            return {
+                pie: pie,
+                from: document.getElementById(p + 'From'),
+                to: document.getElementById(p + 'To'),
+                label: document.getElementById(p + 'PeriodLabel'),
+                panel: document.getElementById(p + 'PeriodPanel'),
+                wrap: document.getElementById(p + 'PeriodWrap'),
+                btn: document.getElementById(p + 'PeriodBtn')
+            };
+        }
+
+        function lrReportPeriodLabel(scope) {
+            const e = lrPeriodEls(scope);
+            if (!e.from || !e.to || !e.label) return;
+            if (!e.from.value || !e.to.value) { e.label.textContent = 'Pilih tanggal'; return; }
+            // Di HP kartu utama tahun dipendekkan (dd/mm/yy); di modal pie tetap dd-mm-yyyy.
+            const pendek = !e.pie && window.innerWidth < 640;
             const fmt = v => {
                 const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
                 if (!m) return v;
                 return pendek ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : `${m[3]}-${m[2]}-${m[1]}`;
             };
-            label.textContent = dari.value === sampai.value
-                ? fmt(dari.value)
-                : `${fmt(dari.value)} s.d. ${fmt(sampai.value)}`;
+            e.label.textContent = e.from.value === e.to.value
+                ? fmt(e.from.value)
+                : `${fmt(e.from.value)} s.d. ${fmt(e.to.value)}`;
         }
 
         function lrReportPeriodInit() {
-            const dari = document.getElementById('lrReportFrom');
-            const sampai = document.getElementById('lrReportTo');
+            const e = lrPeriodEls('main');
+            const dari = e.from;
+            const sampai = e.to;
             if (!dari || !sampai || dari.dataset.siap === '1') return;
             const hariIni = qcToday();
             dari.max = hariIni;
@@ -12659,30 +12851,54 @@
             dari.value = hariIni.substring(0, 8) + '01';
             sampai.value = hariIni;
             dari.dataset.siap = '1';
-            lrReportPeriodLabel();
+            lrReportPeriodLabel('main');
         }
 
-        function lrReportPeriodToggle(ev) {
+        /* Samakan input tanggal modal pie dengan periode kartu laporan. */
+        function lrPiePeriodSync() {
+            lrReportPeriodInit();
+            const main = lrPeriodEls('main');
+            const pie = lrPeriodEls('pie');
+            if (!pie.from || !pie.to) return;
+            const hariIni = qcToday();
+            pie.from.max = hariIni;
+            pie.to.max = hariIni;
+            pie.from.value = (main.from && main.from.value) || (hariIni.substring(0, 8) + '01');
+            pie.to.value = (main.to && main.to.value) || hariIni;
+            lrReportPeriodLabel('pie');
+        }
+
+        function lrReportPeriodToggle(ev, scope) {
             if (ev) ev.stopPropagation();
-            const panel = document.getElementById('lrReportPeriodPanel');
-            if (!panel) return;
-            const buka = panel.classList.contains('hide');
+            const sc = scope === 'pie' ? 'pie' : 'main';
+            const e = lrPeriodEls(sc);
+            if (!e.panel) return;
+            const buka = e.panel.classList.contains('hide');
             if (buka) {
                 lrReportFilterClose();
                 const menu = document.getElementById('lrReportExportMenu');
                 if (menu) menu.classList.add('hide');
             }
-            panel.classList.toggle('hide');
+            const other = lrPeriodEls(sc === 'pie' ? 'main' : 'pie');
+            if (other.panel) other.panel.classList.add('hide');
+            if (other.btn) other.btn.setAttribute('aria-expanded', 'false');
+            e.panel.classList.toggle('hide');
+            if (e.btn) e.btn.setAttribute('aria-expanded', buka ? 'true' : 'false');
         }
 
-        function lrReportPeriodClose() {
-            const panel = document.getElementById('lrReportPeriodPanel');
-            if (panel) panel.classList.add('hide');
+        function lrReportPeriodClose(scope) {
+            (scope ? [scope === 'pie' ? 'pie' : 'main'] : ['main', 'pie']).forEach(sc => {
+                const e = lrPeriodEls(sc);
+                if (e.panel) e.panel.classList.add('hide');
+                if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+            });
         }
 
-        function lrReportPeriodPreset(kind) {
-            const dari = document.getElementById('lrReportFrom');
-            const sampai = document.getElementById('lrReportTo');
+        function lrReportPeriodPreset(kind, scope) {
+            const sc = scope === 'pie' ? 'pie' : 'main';
+            const e = lrPeriodEls(sc);
+            const dari = e.from;
+            const sampai = e.to;
             if (!dari || !sampai) return;
             const hariIni = qcToday();
             const kini = new Date(hariIni + 'T00:00:00');
@@ -12708,35 +12924,44 @@
                 dari.value = daftar.length ? daftar[0] : hariIni;
                 sampai.value = daftar.length ? daftar[daftar.length - 1] : hariIni;
             }
-            lrReportPeriodApply(true);
+            lrReportPeriodApply(true, sc);
         }
 
-        function lrReportPeriodApply(tutup) {
-            const dari = document.getElementById('lrReportFrom');
-            const sampai = document.getElementById('lrReportTo');
-            if (dari && sampai) {
+        function lrReportPeriodApply(tutup, scope) {
+            const sc = scope === 'pie' ? 'pie' : 'main';
+            const e = lrPeriodEls(sc);
+            if (e.from && e.to) {
                 const hariIni = qcToday();
-                if (!dari.value) dari.value = hariIni.substring(0, 8) + '01';
-                if (!sampai.value) sampai.value = hariIni;
-                if (dari.value > sampai.value) {
-                    const tukar = dari.value;
-                    dari.value = sampai.value;
-                    sampai.value = tukar;
+                if (!e.from.value) e.from.value = hariIni.substring(0, 8) + '01';
+                if (!e.to.value) e.to.value = hariIni;
+                if (e.from.value > e.to.value) {
+                    const tukar = e.from.value;
+                    e.from.value = e.to.value;
+                    e.to.value = tukar;
                 }
-                if (sampai.value > hariIni) sampai.value = hariIni;
-                if (dari.value > sampai.value) dari.value = sampai.value;
+                if (e.to.value > hariIni) e.to.value = hariIni;
+                if (e.from.value > e.to.value) e.from.value = e.to.value;
                 // Rentang > 92 hari: geser tanggal awal agar 92 hari terakhir tetap tampil.
-                const dA = new Date(dari.value + 'T00:00:00');
-                const dZ = new Date(sampai.value + 'T00:00:00');
+                const dA = new Date(e.from.value + 'T00:00:00');
+                const dZ = new Date(e.to.value + 'T00:00:00');
                 if ((dZ - dA) / 86400000 > LR_REPORT_MAX_HARI - 1) {
                     const min = new Date(dZ.getTime());
                     min.setDate(min.getDate() - (LR_REPORT_MAX_HARI - 1));
-                    dari.value = lrReportIso(min);
+                    e.from.value = lrReportIso(min);
                 }
-                lrReportPeriodLabel();
+                // Periode dipakai bersama: salin ke input scope lainnya.
+                const o = lrPeriodEls(sc === 'pie' ? 'main' : 'pie');
+                if (o.from && o.to) {
+                    o.from.max = hariIni;
+                    o.to.max = hariIni;
+                    o.from.value = e.from.value;
+                    o.to.value = e.to.value;
+                }
             }
+            lrReportPeriodLabel('main');
+            lrReportPeriodLabel('pie');
             renderLoadingReport();
-            if (tutup) lrReportPeriodClose();
+            if (tutup) lrReportPeriodClose(sc);
         }
 
         /* Daftar kolom tanggal dari rentang terpilih (maks. 92 hari, ambil yang terbaru). */
@@ -12765,6 +12990,7 @@
         /* Matriks: baris = curah, kolom = tanggal; sel = total qty per satuan. */
         function lrReportBuild() {
             const curahFilter = LR_REPORT_FILTER.curah;
+            const matFilter = LR_REPORT_FILTER.material;
             const kolom = lrReportRangeDays();
             const posisi = new Map(kolom.map((iso, i) => [iso, i]));
             const satuBulan = new Set(kolom.map(iso => iso.substring(0, 7))).size <= 1;
@@ -12782,6 +13008,7 @@
                 if (!posisi.has(tanggal)) return;
                 const info = lrReportCurahInfo(r);
                 if (curahFilter !== null && !curahFilter.has(info.key)) return;
+                if (matFilter !== null && !matFilter.has(lrReportMaterialInfo(r).key)) return;
                 const idx = posisi.get(tanggal);
                 if (!peta.has(info.key)) peta.set(info.key, { key: info.key, label: info.label, perHari: new Array(kolom.length).fill(null) });
                 const baris = peta.get(info.key);
@@ -12909,6 +13136,7 @@
             if (!head || !body) return;
             lrReportPeriodInit();
             lrReportFillCurahs();
+            lrReportFillMaterials();
             const data = lrReportBuild();
             renderLoadingReportSummary(data);
 
@@ -12937,6 +13165,7 @@
 
             if (!data.groups.length) {
                 body.innerHTML = `<tr><td colspan="${data.kolomLabel.length + 3}" class="text-center text-xs text-slate-400 font-semibold py-10">Belum ada Loading Order pada periode/filter ini.</td></tr>`;
+                lrPieRefreshIfOpen();
                 return;
             }
 
@@ -12957,18 +13186,49 @@
                         <td class="border border-slate-300 px-1 py-2 text-center text-[9px] font-black text-teal-900 leading-tight">${data.totalText ? escapeHTML(data.totalText) : '&mdash;'}</td>
                     </tr>`;
             body.innerHTML = html;
+            lrPieRefreshIfOpen();
         }
 
         /* ---------- Chart Pie Report Loading Order: persentase total qty per curah ---------- */
         let lrPieChart = null;
         let lrPieState = null;       // { rows, colors, pctOf }
         let lrPieSelected = -1;
+        let lrPieRenderSeq = 0;      // pembatal setTimeout chart lama saat filter berubah cepat
+
+        function lrPieModalOpen() {
+            const modal = document.getElementById('lrReportPieModal');
+            return !!(modal && !modal.classList.contains('hide'));
+        }
+
+        function lrPieRefreshIfOpen() {
+            if (lrPieModalOpen()) lrPieRender();
+        }
+
+        /* Tutup panel filter/periode modal pie saat klik di area modal di luar panel. */
+        function lrPieDismissPanels(ev) {
+            ['curah', 'material'].forEach(kind => {
+                const e = lrReportFilterEls(kind, 'pie');
+                if (e.panel && !e.panel.classList.contains('hide') && (!e.wrap || !e.wrap.contains(ev.target))) {
+                    e.panel.classList.add('hide');
+                    if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+            const per = lrPeriodEls('pie');
+            if (per.panel && !per.panel.classList.contains('hide') && (!per.wrap || !per.wrap.contains(ev.target))) {
+                per.panel.classList.add('hide');
+                if (per.btn) per.btn.setAttribute('aria-expanded', 'false');
+            }
+        }
 
         function closeLrReportPie() {
             closeModal('lrReportPieModal');
             if (lrPieChart) { lrPieChart.destroy(); lrPieChart = null; }
             lrPieState = null;
             lrPieSelected = -1;
+            lrPieRenderSeq += 1;
+            lrReportFilterClose('curah', 'pie');
+            lrReportFilterClose('material', 'pie');
+            lrReportPeriodClose('pie');
         }
 
         /* Klik irisan pie / baris legenda: tampilkan detail curah + total qty. */
@@ -13007,7 +13267,14 @@
         function openLrReportPie() {
             if (typeof Chart === 'undefined') { showToast('Module chart belum dimuat.', 'error'); return; }
             lrReportPeriodInit();
-            lrReportFillCurahs();
+            lrPiePeriodSync();
+            renderLoadingReport();
+            openModal('lrReportPieModal');
+            lrPieRender();
+        }
+
+        /* Gambar ulang isi modal pie memakai filter & periode yang sedang aktif. */
+        function lrPieRender() {
             const data = lrReportBuild();
             const rows = data.byCurah || [];
             const sub = document.getElementById('lrReportPieSub');
@@ -13017,6 +13284,7 @@
             const foot = document.getElementById('lrReportPieFoot');
             const detail = document.getElementById('lrReportPieDetail');
             const canvas = document.getElementById('lrReportPieCanvas');
+            const seq = ++lrPieRenderSeq;
 
             lrPieSelected = -1;
             lrPieState = null;
@@ -13025,10 +13293,11 @@
 
             const bagian = [data.title || 'Report Summary'];
             bagian.push(LR_REPORT_FILTER.curah === null ? 'Semua curah' : `Filter curah (${LR_REPORT_FILTER.curah.size} dipilih)`);
+            if (LR_REPORT_FILTER.material !== null) bagian.push(`Filter material (${LR_REPORT_FILTER.material.size} dipilih)`);
             if (sub) sub.textContent = bagian.join(' \u2022 ');
+            lrReportPeriodLabel('pie');
 
             if (lrPieChart) { lrPieChart.destroy(); lrPieChart = null; }
-            openModal('lrReportPieModal');
 
             if (!rows.length) {
                 if (empty) empty.classList.remove('hide');
@@ -13074,6 +13343,7 @@
                 <span class="text-slate-400">Persen = porsi Total Qty tiap curah. Klik irisan pie untuk melihat detail.</span>`;
 
             setTimeout(() => {
+                if (seq !== lrPieRenderSeq) return;
                 const modal = document.getElementById('lrReportPieModal');
                 if (lrPieState !== pieState || !canvas || !modal || modal.classList.contains('hide') || modal.classList.contains('opacity-0')) return;
                 if (lrPieChart) { lrPieChart.destroy(); lrPieChart = null; }
@@ -13131,8 +13401,7 @@
             const buka = menu.classList.contains('hide');
             if (buka) {
                 lrReportFilterClose();
-                const panel = document.getElementById('lrReportPeriodPanel');
-                if (panel) panel.classList.add('hide');
+                lrReportPeriodClose('main');
             }
             menu.classList.toggle('hide');
         }
@@ -13260,16 +13529,25 @@
                 const wrap = document.getElementById('lrReportExportWrap');
                 if (!wrap || !wrap.contains(ev.target)) menu.classList.add('hide');
             }
-            const panel = document.getElementById('lrReportPeriodPanel');
-            if (panel && !panel.classList.contains('hide')) {
-                const wrap = document.getElementById('lrReportPeriodWrap');
-                if (!wrap || !wrap.contains(ev.target)) panel.classList.add('hide');
-            }
-            const e = lrReportFilterEls();
-            if (e.panel && !e.panel.classList.contains('hide') && (!e.wrap || !e.wrap.contains(ev.target))) {
-                e.panel.classList.add('hide');
-                if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
-            }
+            [['lrReportPeriodWrap', 'lrReportPeriodPanel'], ['lrPiePeriodWrap', 'lrPiePeriodPanel']].forEach(([wrapId, panelId]) => {
+                const panel = document.getElementById(panelId);
+                if (!panel || panel.classList.contains('hide')) return;
+                const wrap = document.getElementById(wrapId);
+                if (!wrap || !wrap.contains(ev.target)) {
+                    panel.classList.add('hide');
+                    const btn = document.getElementById(panelId.replace('Panel', 'Btn'));
+                    if (btn) btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+            ['curah', 'material'].forEach(kind => {
+                ['main', 'pie'].forEach(scope => {
+                    const e = lrReportFilterEls(kind, scope);
+                    if (e.panel && !e.panel.classList.contains('hide') && (!e.wrap || !e.wrap.contains(ev.target))) {
+                        e.panel.classList.add('hide');
+                        if (e.btn) e.btn.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            });
         });
 
         const FS_CARD_ICONS = {
