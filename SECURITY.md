@@ -31,11 +31,20 @@ Terakhir diperbarui: 2026-12-22
 | Repo GitHub `ibnuchomsin/chomsin` | **Masih publik** (wajib diubah manual ke Private) |
 | Metode HTTP `TRACE` | Masih dijawab `200` di Apache (perlu `TraceEnable Off` di `httpd.conf`, butuh hak admin) |
 | Enkripsi disk (BitLocker/Device Encryption) | Belum aktif (cek butuh hak admin; lihat poin 2c) |
+| Smart App Control | **Nonaktif** (`VerifiedAndReputablePolicyState=0`) - binary MariaDB 10.11 terbukti bisa dijalankan |
+| Domain `kaizensystem.my.id` | **Aktif di Cloudflare** (nameserver `cheryl`/`yoxall`); named tunnel `kaizen-portal` berjalan (4 koneksi edge) |
+| DNS `kaizen.kaizensystem.my.id` | CNAME ke tunnel tetapi **DNS-only** (hanya menjawab IPv6 privat `fd10:aec2:5dae::`) → wajib diubah ke **Proxied** (poin 2a) |
+| Cloudflare Access | Belum aktif; skrip `tools/cloudflare_setup.ps1` siap, butuh API token (poin 2d) |
+| Backup offline terenkripsi | `D:\Backups\kaizen-offline\kaizen-backup-20261222_1910.7z` (13,4 MB, AES-256, header terenkripsi) lolos uji restore; salinan ke USB belum (tidak ada media terpasang) |
+| Upgrade MariaDB 10.11.20 | Rehearsal penuh pada salinan data produksi **LULUS**; skrip `tools/upgrade_mariadb_10_11.ps1` siap, butuh Administrator (poin 2b) |
 
 Perbaikan yang diterapkan saat audit 2026-12-22:
 1. `.htaccess` menolak semua berkas `*.md` (termasuk `SECURITY.md`) dan akses langsung `mfa.php` (library include-only).
 2. `api.php`: helper `clientIp()` untuk rate limit login di balik tunnel Cloudflare.
 3. Database: password user aplikasi dirotasi, kredensial plaintext di komentar `config.php` dihapus, `tools/data/kredensial_backup.txt` ikut diperbarui, dan izin `kaizen_app@localhost` + `kaizen_app@127.0.0.1` dibatasi ke DML saja. Backup otomatis diuji ulang dan berhasil.
+4. Backup offline: `tools/salin_backup_offline.ps1` (arsip `.7z` AES-256 + header terenkripsi, verifikasi SHA-256, mode `-RestoreTest`, deteksi USB otomatis) + task harian `KAIZEN Backup Offline` 16:00. Kunci di `D:\Backups\kaizen\kunci_arsip_offline.txt` (di luar webroot).
+5. Domain & tunnel: named tunnel `kaizen-portal` dijalankan; `C:\cloudflared\start-otomatis.ps1` memakai hostname permanen dan otomatis mematikan quick tunnel begitu hostname permanen bisa diakses.
+6. `tools/upgrade_mariadb_10_11.ps1` (upgrade + verifikasi + rollback otomatis) dan `tools/cloudflare_setup.ps1` (DNS Proxied + Access via API token) disiapkan; rehearsal MariaDB 10.11 lulus pada salinan data produksi.
 
 ---
 
@@ -89,38 +98,62 @@ Perbaikan yang diterapkan saat audit 2026-12-22:
 | Password `svc_kaizen` | Di `D:\Backups\kaizen\kredensial_service_account.txt` |
 | Folder `D:\Backups` | Hanya `Ibnu`, Administrators, SYSTEM (bukan semua user) |
 | `C:\xampp\mysql-files` | Hanya `Ibnu`, Administrators, SYSTEM, `svc_kaizen` |
-| Smart App Control | **Aktif** (memblokir aplikasi tidak bertanda tangan) |
+| Smart App Control | **Nonaktif** (terverifikasi 22-12-2026; binary MariaDB 10.11 bisa berjalan) |
 
 ---
 
 ## 2. Yang masih perlu tindakan manual
 
-### a. Domain `kaizensystem.my.id` masih "pending" di Cloudflare
-Tunnel permanen `kaizen.kaizensystem.my.id` sudah dikonfigurasi dan berjalan,
-tetapi zona Cloudflare berstatus **pending** karena nameserver di registrar
-belum diganti. Selama pending, alamat permanen belum bisa dibuka publik.
+### a. Domain `kaizensystem.my.id` sudah AKTIF - record DNS perlu di-Proxied
+Nameserver domain sudah pindah ke Cloudflare (`cheryl.ns.cloudflare.com`,
+`yoxall.ns.cloudflare.com`) sehingga zona **aktif**. Named tunnel
+`kaizen-portal` (ID `b5cb643e-c5f7-4ed3-a07f-2eb2572fe9bc`) sudah dijalankan di
+PC server dan terdaftar di 4 edge Cloudflare.
 
-Langkah:
-1. Login ke registrar domain (tempat membeli `kaizensystem.my.id`).
-2. Ganti nameserver menjadi:
-   - `cheryl.ns.cloudflare.com`
-   - `yoxall.ns.cloudflare.com`
-3. Tunggu verifikasi Cloudflare (biasanya 5 menit - 24 jam).
+Yang tersisa (1 langkah di Cloudflare Dashboard):
+1. Buka https://dash.cloudflare.com > zona `kaizensystem.my.id` > **DNS > Records**.
+2. Edit record `kaizen` (CNAME ke `b5cb643e-c5f7-4ed3-a07f-2eb2572fe9bc.cfargotunnel.com`):
+   ubah **Proxy status menjadi Proxied (awan oranye)**, TTL Auto, **Save**.
+3. Tunggu 1-5 menit lalu cek:
+   `curl.exe -s -o NUL -w "%{http_code}" https://kaizen.kaizensystem.my.id/kaizen/`
+   (200, atau 302 ke `*.cloudflareaccess.com` bila Access aktif).
+Alternatif berbantuan skrip (butuh API token): `tools\cloudflare_setup.ps1`, lihat poin 2d.
 
-Sementara itu akses publik memakai **quick tunnel** (alamat berubah setiap
-tunnel dijalankan ulang). Alamat terbaru ada di `C:\cloudflared\alamat-portal.txt`.
+Saat ini record masih **DNS-only** sehingga hanya menjawab IPv6 privat
+`fd10:aec2:5dae::` dan tidak bisa dibuka dari internet. Selama itu akses publik
+memakai quick tunnel cadangan (alamat berubah, ada di
+`C:\cloudflared\alamat-portal.txt`). `C:\cloudflared\start-otomatis.ps1`
+otomatis mematikan quick tunnel begitu hostname permanen bisa diakses.
 
-### b. MariaDB 10.4.32 sudah EOL
-Upgrade ke MariaDB 10.11 LTS **terhalang Smart App Control**: semua binary
-MariaDB tidak bertanda tangan sehingga diblokir Windows.
+### b. MariaDB 10.4.32 sudah EOL - upgrade 10.11.20 siap dijalankan (butuh admin)
+Smart App Control sekarang **nonaktif** (`VerifiedAndReputablePolicyState=0`),
+sehingga binary MariaDB 10.11.20 dapat dijalankan. Paket installer sudah ada di
+`D:\Backups\installers\mariadb-10.11.20-winx64.zip` (+ `.msi`).
 
-Pilihan bila ingin upgrade:
-- Matikan Smart App Control (Settings > Windows Security > App & browser control),
-  lalu upgrade. Catatan: SAC tidak bisa diaktifkan lagi tanpa instal ulang Windows.
-- Atau jadwalkan upgrade bersamaan dengan penggantian/instal ulang PC.
+Rehearsal 22-12-2026 pada salinan fisik data produksi (port 3307, produksi tidak
+tersentuh):
+- 10.11.20 start normal; dump 10.4 terimpor identik (19 tabel, 16 user, 566 qc_records).
+- `mariadb-upgrade` sukses; `SHOW GRANTS` `kaizen_app` tetap DML-only di kedua host;
+  login aplikasi memakai password di `config.php` berhasil.
+
+Langkah upgrade (butuh **Administrator**; service mysql berhenti ~1-2 menit):
+1. Klik kanan PowerShell > **Run as administrator**.
+2. Opsional cek kesiapan (tanpa mengubah apa pun):
+   `powershell -NoProfile -ExecutionPolicy Bypass -File C:\xampp\htdocs\kaizen\tools\upgrade_mariadb_10_11.ps1 -Check`
+3. Jalankan upgrade:
+   `powershell -NoProfile -ExecutionPolicy Bypass -File C:\xampp\htdocs\kaizen\tools\upgrade_mariadb_10_11.ps1`
+   Skrip otomatis: backup logis (`backup_otomatis.ps1`), salin data fisik ke
+   `D:\Backups\kaizen\dbdata-pre-upgrade-10.11_<waktu>`, tukar folder (10.4 lama
+   dipindah ke `C:\xampp\mysql_10.4.32_lama`), start service, jalankan
+   `mariadb-upgrade`, verifikasi versi/jumlah data/grant/login aplikasi/HTTP,
+   dan **rollback otomatis** bila ada langkah gagal. Log:
+   `D:\Backups\kaizen\upgrade_mariadb_10_11.log`.
+4. Bila perlu kembali ke 10.4: jalankan skrip yang sama dengan `-Rollback`.
+5. Setelah 3-7 hari normal, folder `C:\xampp\mysql_10.4.32_lama` boleh dihapus.
 
 Risiko saat ini sudah ditekan: database hanya lokal, user aplikasi terbatas,
-password kuat, backup harian, dan akses admin ditutup dari publik.
+password kuat, backup harian + arsip offline terenkripsi, dan akses admin
+ditutup dari publik.
 
 ### c. Enkripsi disk (BitLocker)
 Windows 11 **Home Single Language** tidak mendukung BitLocker manual
@@ -136,10 +169,34 @@ Rekomendasi:
 Recovery key (bila nanti enkripsi diaktifkan) **wajib** dicetak/disimpan
 di luar PC. Tanpa recovery key, data tidak bisa dibuka bila TPM/BIOS bermasalah.
 
-### d. Tunnel publik membuka seluruh Apache
-Saat ini tunnel meneruskan ke `https://localhost:443`. Halaman admin sudah
-diblokir, tetapi untuk keamanan maksimal gunakan **Cloudflare Access**
-(login sebelum masuk) setelah domain aktif.
+### d. Cloudflare Access belum aktif (skrip siap, butuh API token)
+Tunnel meneruskan ke `https://localhost:443`; halaman admin sudah diblokir
+`.htaccess`, tetapi untuk keamanan maksimal pasang **Cloudflare Access**
+(verifikasi email/OTP sebelum sampai ke login KAIZEN) pada hostname
+`kaizen.kaizensystem.my.id` setelah record DNS di-Proxied (poin 2a).
+
+Opsi A - berbantuan skrip (butuh API token):
+1. Buat API token di https://dash.cloudflare.com/profile/api-tokens dengan izin:
+   Zone > DNS > Edit; Account > Access: Apps and Policies > Edit;
+   Zone > Zone > Read; Account > Account Settings > Read.
+2. Simpan ke `D:\Backups\kaizen\cloudflare_api_token.txt` (baris `token=...`).
+3. Isi email yang diizinkan di `D:\Backups\kaizen\cloudflare_access_emails.txt`
+   (satu email per baris).
+4. Jalankan:
+   `powershell -NoProfile -ExecutionPolicy Bypass -File C:\xampp\htdocs\kaizen\tools\cloudflare_setup.ps1`
+   Skrip mengubah record DNS `kaizen` menjadi CNAME ke tunnel + Proxied, lalu
+   membuat aplikasi Access Self-hosted + policy Allow berbasis email.
+
+Opsi B - manual di dashboard:
+1. Zero Trust > Access > Applications > **Add an application > Self-hosted**.
+2. Application domain: `kaizen.kaizensystem.my.id`, session duration 24 jam.
+3. Policy **Allow**: include **Emails** milik pengguna KAIZEN.
+4. Login method **One-time PIN** (default aktif). Simpan.
+5. Pastikan quick tunnel sudah mati (cek `C:\cloudflared\alamat-portal.txt`).
+
+Catatan: Access hanya melindungi hostname permanen; alamat cadangan
+`*.trycloudflare.com` tidak melewati Access. Karena itu `start-otomatis.ps1`
+mematikan quick tunnel otomatis begitu hostname permanen bisa diakses.
 
 ### e. Password lemah pada akun lama (PENTING)
 Audit ulang **22 Desember 2026** (16 akun) menunjukkan **5 akun** masih memakai
@@ -176,13 +233,38 @@ modern memblokir TRACE dari XHR, sehingga risikonya rendah.
 
 ### h. Backup & ransomware
 Backup harian berjalan (SQL + uploads + kode, retensi 30 hari) di
-`D:\Backups\kaizen` dengan ACL terbatas (`Ibnu`, Administrators, SYSTEM) dan
-service Apache/MySQL (`svc_kaizen`) tidak punya akses ke folder itu. Namun semua
-salinan berada di drive `D:` PC yang sama dan tidak terenkripsi. Tindakan:
-- Salin backup terbaru ke media offline / lokasi lain secara berkala dan uji restore.
-- Jangan membuka lampiran/tautan mencurigakan di PC server; Dr.Web aktif dengan
-  definisi terbaru, Windows Defender otomatis nonaktif karena ada Dr.Web.
-- Aktifkan enkripsi disk (poin 2c) bila memungkinkan.
+`D:\Backups\kaizen` dengan ACL terbatas (`Ibnu`, Administrators, SYSTEM).
+Semua salinan harian masih di drive `D:` PC yang sama dan belum terenkripsi disk.
+
+Sudah disiapkan (22-12-2026):
+- `tools\salin_backup_offline.ps1`: membungkus backup terbaru (DB + uploads +
+  kode + `INFO.txt` berisi versi aplikasi & SHA-256) menjadi arsip
+  **AES-256 dengan header terenkripsi** `kaizen-backup-YYYYMMDD_HHMM.7z`,
+  menguji integritas 7-Zip, menulis `.sha256`, menyalin ke media USB/offline
+  dengan verifikasi SHA-256, retensi 8 arsip, dan mode `-RestoreTest`
+  (ekstrak + validasi SQL `CREATE TABLE` + isi ZIP uploads/kode).
+- Task harian `KAIZEN Backup Offline` pukul **16:00** (`-Auto`): membuat arsip
+  dan menyalin ke `<drive USB>:\KAIZEN-BACKUP` bila flashdisk/HDD eksternal
+  terpasang; bila tidak ada media, penyalinan ditunda dan tercatat di log.
+- Kunci enkripsi: `D:\Backups\kaizen\kunci_arsip_offline.txt` (di luar webroot).
+  **WAJIB cetak/simpan salinan kunci di luar PC** - tanpa kunci arsip tidak bisa dibuka.
+- Hasil uji 22-12-2026: arsip `D:\Backups\kaizen-offline\kaizen-backup-20261222_1910.7z`
+  (13,4 MB) lolos `-RestoreTest` (SQL 363 KB, 43 uploads, 84 berkas kode);
+  tanpa kunci / kunci salah ditolak; salinan ke folder uji cocok SHA-256;
+  deteksi USB otomatis berjalan (tidak ada USB terpasang -> ditunda).
+  **Salinan ke flashdisk belum ada** sampai media USB dicolokkan.
+
+Rutin yang perlu dilakukan manusia:
+1. Colok flashdisk/HDD eksternal secara berkala (minimal mingguan, sebaiknya
+   tiap hari kerja) - task 16:00 berjalan otomatis, atau jalankan
+   `powershell -NoProfile -ExecutionPolicy Bypass -File C:\xampp\htdocs\kaizen\tools\salin_backup_offline.ps1 -Auto`,
+   lalu lepas flashdisk setelah selesai.
+2. Simpan flashdisk di lokasi lain, jangan menempel terus di PC server.
+3. Tiap bulan jalankan `salin_backup_offline.ps1 -RestoreTest`; sesekali uji
+   restore penuh di PC lain memakai paket migrasi/arsip.
+4. Jangan membuka lampiran/tautan mencurigakan di PC server; Dr.Web aktif dengan
+   definisi terbaru, Windows Defender otomatis nonaktif karena ada Dr.Web.
+5. Aktifkan enkripsi disk (poin 2c) bila memungkinkan.
 
 ---
 
@@ -202,6 +284,14 @@ Get-CimInstance Win32_Service -Filter "Name='Apache2.4' OR Name='mysql'" |
 
 # Database (root) — pastikan kaizen_app hanya DML di 1 database
 C:\xampp\mysql\bin\mysql.exe -u root -p -e "SHOW GRANTS FOR 'kaizen_app'@'localhost'; SHOW GRANTS FOR 'kaizen_app'@'127.0.0.1';"
+
+# Backup offline terenkripsi (uji restore arsip terbaru) & cek kesiapan MariaDB
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\xampp\htdocs\kaizen\tools\salin_backup_offline.ps1 -RestoreTest
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\xampp\htdocs\kaizen\tools\upgrade_mariadb_10_11.ps1 -Check
+Get-ScheduledTask -TaskName 'KAIZEN Backup Offline' | Select-Object TaskName,State
+
+# Domain permanen (200 = siap; 302 ke *.cloudflareaccess.com = Access aktif)
+curl.exe -s -m 20 -o NUL -w "%{http_code} %{redirect_url}`n" https://kaizen.kaizensystem.my.id/kaizen/
 ```
 
 ---

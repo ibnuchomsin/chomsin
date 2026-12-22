@@ -56,12 +56,40 @@ ada `CREATE TABLE`, dan ada baris penutup `-- Dump completed`. Dump ditulis ke
 berkas `.part` lebih dulu lalu di-rename, jadi tidak pernah ada `.sql` 0 byte.
 Bila gagal, berkas sementara dibersihkan dan pesan error asli dicatat ke log.
 
+## Backup offline terenkripsi (mitigasi ransomware)
+
+Salinan harian di `D:\Backups\kaizen` berada di PC yang sama. Untuk salinan
+offline/luar PC, gunakan `tools\salin_backup_offline.ps1`:
+
+```powershell
+# Buat arsip AES-256 (+ header terenkripsi) DAN salin ke flashdisk/HDD USB
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\xampp\htdocs\kaizen\tools\salin_backup_offline.ps1" -Auto
+
+# Salin ke folder/lokasi tertentu
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\xampp\htdocs\kaizen\tools\salin_backup_offline.ps1" -Target "E:\KAIZEN-BACKUP"
+
+# Uji restore arsip terbaru (ekstrak + validasi SQL & ZIP)
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\xampp\htdocs\kaizen\tools\salin_backup_offline.ps1" -RestoreTest
+```
+
+- Hasil arsip: `D:\Backups\kaizen-offline\kaizen-backup-YYYYMMDD_HHMM.7z` + `.sha256`
+  (retensi 8 arsip terbaru), disalin ke `<drive USB>:\KAIZEN-BACKUP` lalu
+  diverifikasi SHA-256.
+- Kunci enkripsi: `D:\Backups\kaizen\kunci_arsip_offline.txt` (dibuat otomatis,
+  **di luar webroot**). Cetak/simpan salinan kunci di luar PC; tanpa kunci arsip
+  tidak bisa dibuka.
+- Tugas Terjadwal **"KAIZEN Backup Offline"** berjalan harian pukul 16:00 dengan
+  `-Auto`: bila tidak ada media USB terpasang, arsip lokal tetap dibuat dan
+  penyalinan ditunda (tercatat di `D:\Backups\kaizen\offline-copy.log`).
+- Cara restore arsip: buka `.7z` dengan 7-Zip memakai kunci di atas, lalu ikuti
+  bagian "Cara restore" di bawah.
+
 ## Cara restore
 
-1. **Database**
+1. **Database** (wajib user yang boleh DDL, mis. `root`; `kaizen_app` hanya DML)
 
    ```powershell
-   C:\xampp\mysql\bin\mysql.exe -u kaizen_app -p kaizen_hse_portal < "D:\Backups\kaizen\kaizen_db_2026-11-20_0835.sql"
+   C:\xampp\mysql\bin\mysql.exe -u root -p kaizen_hse_portal < "D:\Backups\kaizen\kaizen_db_2026-11-20_0835.sql"
    ```
 
    (atau lewat phpMyAdmin → pilih database → Import)
