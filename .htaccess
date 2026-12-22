@@ -41,8 +41,8 @@
     Header always set Content-Security-Policy-Report-Only "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://wa.me; frame-ancestors 'self'"
 </IfModule>
 
-# Konfigurasi & dokumen internal tidak boleh diakses lewat web
-<FilesMatch "(?i)^(config\.php|auth\.php|readme\.md|phpinfo\.php|.*\.(sql|bak|old|log|ini|env|user\.ini))$">
+# Konfigurasi, dokumen internal & library include-only tidak boleh diakses lewat web
+<FilesMatch "(?i)^(config\.php|auth\.php|mfa\.php|phpinfo\.php|.*\.(md|sql|bak|old|log|ini|env|user\.ini))$">
     Require all denied
 </FilesMatch>
 

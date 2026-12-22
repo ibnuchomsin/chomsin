@@ -283,6 +283,21 @@ function assertStrongPassword(string $plain, string $username = ''): void {
 /* ------------------------------------------------------------
  * Rate limit login (file JSON, dilindungi folder tools/)
  * ------------------------------------------------------------ */
+/** IP klien untuk rate limit login. Saat lewat tunnel cloudflared (loopback),
+ *  pakai CF-Connecting-IP yang diisi Cloudflare; header ini TIDAK dipercaya
+ *  bila request datang langsung (bukan loopback) agar tidak bisa dipalsukan. */
+function clientIp(): string
+{
+    $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    if (in_array($remote, ['127.0.0.1', '::1'], true) && !empty($_SERVER['HTTP_CF_CONNECTING_IP'])) {
+        $cf = trim((string)$_SERVER['HTTP_CF_CONNECTING_IP']);
+        if (filter_var($cf, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+            return $cf;
+        }
+    }
+    return $remote;
+}
+
 function loginRateKey(string $username): string
 {
     $key = function_exists('mb_strtolower')
@@ -703,7 +718,7 @@ case 'login': {
     // Throttle dicek SEBELUM verifikasi password: percobaan berulang tidak
     // membebani bcrypt dan tidak bisa dipakai menebak username.
     $usernameKey = loginRateKey($username);
-    $clientIp    = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+    $clientIp    = substr(clientIp(), 0, 45);
     if ($clientIp === '') $clientIp = 'unknown';
     $rate = loginRateLimit($usernameKey, $clientIp);
     if ($rate['limited']) failRateLimited($rate['retry']);
