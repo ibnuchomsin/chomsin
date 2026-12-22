@@ -1,4 +1,4 @@
-# KAIZEN IT SYSTEM & HSE PORTAL — Enterprise V1.0
+# KAIZEN SYSTEM — Enterprise V1.0
 
 Portal operasional internal (Helpdesk IT, Aset IT, Gemba HSE 5R, Gemba QC, Arsip Dokumen, Laporan) berbasis **HTML + PHP + MySQL**, berjalan penuh di jaringan lokal (XAMPP) tanpa ketergantungan internet.
 
@@ -9,9 +9,6 @@ Portal operasional internal (Helpdesk IT, Aset IT, Gemba HSE 5R, Gemba QC, Arsip
 | Jenis | URL |
 |---|---|
 | **HTTPS (utama, direkomendasi)** | `https://192.168.1.42/kaizen/` |
-| HTTPS (jaringan kantor, adapter hidup) | `https://10.10.0.236/kaizen/` |
-| HTTP (cadangan) | `http://192.168.1.42/kaizen/` atau `http://10.10.0.236/kaizen/` |
-
 - Sertifikat HTTPS **self-signed sudah di-trust** di Windows (Trusted Root) — Chrome menampilkan gembok langsung tanpa peringatan.
 - Kedua protokol (HTTP & HTTPS) menayangkan aplikasi yang sama; sertifikat berlaku utk `192.168.1.42`, `10.10.0.236`, `localhost`, dan hostname `SERSAN-IBNU` sampai **Okt 2036** (10 tahun).
 
@@ -53,16 +50,6 @@ Portal operasional internal (Helpdesk IT, Aset IT, Gemba HSE 5R, Gemba QC, Arsip
 
 ---
 
-## 4. Teknis Lingkungan
-
-| Komponen | Nilai |
-|---|---|
-| Server | XAMPP 8.2 — `C:\xampp` (Apache2.4 + mysql, auto-start) |
-| Folder aplikasi | `C:\xampp\htdocs\kaizen\` |
-| Endpoint API | `api.php` (REST, JSON, sesi cookie `KAIZENSESSID`) |
-| Konfigurasi DB | `config.php` — DB `kaizen_hse_portal`, user khusus `kaizen_app` (bukan root) |
-| Tabel | users, tickets, assets, gemba_findings, gemba_qc_findings, documents, folders, reminder_log, login_log, wh_tx, wh_loading_orders, master_* |
-
 ### 100% Tanpa Internet (vendor lokal, sejak 24 Okt 2026)
 Semua pustaka tersimpan di `vendor/` (tidak ada lagi pemanggilan CDN):
 ```
@@ -94,24 +81,9 @@ vendor/pdfjs/                 (PDF.js 3.11 legacy build, baca/tampilkan PDF Load
 - Header: `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy: same-origin`; versi PHP disembunyikan.
 
 ---
-
-## 5. Pencadangan (Backup)
-
-```bash
-# Backup DENGAN data (jalankan berkala, mis. 2 mingguan):
-C:\xampp\mysql\bin\mysqldump.exe -u root -p --result-file="D:\Backups\kaizen-hsel-%date%.sql" kaizen_hse_portal
 ```
 - Snapshot terakhir: `D:\Downloads\A ANDROID\kaizen_hse_portal.sql` (24 Okt 2026, 9 tabel penuh).
 - Berkas unggahan penting juga: salin folder `C:\xampp\htdocs\kaizen\uploads\`.
-
-### memulihkan (restore)
-```bash
-C:\xampp\mysql\bin\mysql.exe -u root -p -e "CREATE DATABASE IF NOT EXISTS kaizen_hse_portal CHARACTER SET utf8mb4;"
-C:\xampp\mysql\bin\mysql.exe -u root -p kaizen_hse_portal < "...file-dump.sql"
-```
-> File dump SQL lama yang tidak memuat `login_log`/`kategori` sudah tidak dipakai.
-
----
 
 ## 6. Masalah & Solusi Cepat
 
