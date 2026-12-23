@@ -14273,7 +14273,9 @@
                 return;
             }
             const totalOrders = rows.reduce((t, r) => t + (r.orders || 0), 0);
-            const pctOf = n => totalQty > 0 ? lrFmtQty(Math.round((n / totalQty) * 1000) / 10) : '0';
+            const pctRaw = n => totalQty > 0 ? Math.round((n / totalQty) * 1000) / 10 : 0;
+            const pctOf = n => totalQty > 0 ? lrFmtQty(pctRaw(n)) : '0';
+            const totalQtyText = data.totalText ? escapeHTML(data.totalText) : escapeHTML(lrFmtQty(totalQty));
             const colors = rcvPieColors(rows.length);
             const pieState = { rows: rows, colors: colors, pctOf: pctOf };
             lrPieState = pieState;
@@ -14292,7 +14294,14 @@
                     <span class="shrink-0 w-[86px] text-right text-[10px] font-black text-teal-700 leading-tight break-words">${r.qtyText ? escapeHTML(r.qtyText) : '<span class="text-slate-300">&mdash;</span>'}</span>
                     <span class="shrink-0 w-12 text-right text-[11px] font-black text-slate-800 tabular-nums">${pctOf(r.qty)}%</span>
                     <span class="shrink-0 w-10 text-right text-[10px] font-semibold text-slate-400 tabular-nums">${lrFmtQty(r.orders)}x</span>
-                </div>`).join('');
+                </div>`).join('') + `
+                <div id="lrReportPieTotal" class="sticky bottom-0 z-10 flex items-center gap-2 px-2 py-2 mt-1 rounded-lg bg-teal-50 border border-teal-200 shadow-sm" title="Total Qty, total persentase, dan total order">
+                    <span class="w-3 shrink-0"></span>
+                    <span class="min-w-0 flex-1 text-[10px] font-black uppercase tracking-wide text-teal-800">Total</span>
+                    <span class="shrink-0 w-[86px] text-right text-[10px] font-black text-teal-700 leading-tight break-words tabular-nums">${totalQtyText}</span>
+                    <span class="shrink-0 w-12 text-right text-[11px] font-black text-teal-800 tabular-nums">100%</span>
+                    <span class="shrink-0 w-10 text-right text-[10px] font-black text-teal-700 tabular-nums">${lrFmtQty(totalOrders)}x</span>
+                </div>`;
             if (foot) foot.innerHTML = `<span><i class="fas fa-droplet mr-1 text-teal-500"></i>Total <b class="text-slate-700">${data.totalText ? escapeHTML(data.totalText) : escapeHTML(lrFmtQty(totalQty))}</b> qty dari <b class="text-slate-700">${rows.length}</b> curah &middot; <b class="text-slate-700">${lrFmtQty(totalOrders)}</b> order</span>
                 <span class="text-slate-400">Persen = porsi Total Qty tiap curah. Klik irisan pie untuk melihat detail.</span>`;
 
