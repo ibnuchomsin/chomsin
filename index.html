@@ -13267,6 +13267,7 @@
             }
             const totalKedatangan = rows.reduce((t, r) => t + r.count, 0);
             const pctOf = n => totalQty > 0 ? rcvFmtQty(Math.round((n / totalQty) * 1000) / 10) : '0';
+            const totalQtyText = data.totalText ? escapeHTML(data.totalText) : escapeHTML(rcvFmtQty(totalQty));
             const colors = rcvPieColors(rows.length);
             rcvPieState = { rows: rows, colors: colors, pctOf: pctOf };
 
@@ -13284,7 +13285,14 @@
                     <span class="shrink-0 w-[86px] text-right text-[10px] font-black text-amber-700 leading-tight break-words">${r.qtyText ? escapeHTML(r.qtyText) : '<span class="text-slate-300">&mdash;</span>'}</span>
                     <span class="shrink-0 w-12 text-right text-[11px] font-black text-slate-800 tabular-nums">${pctOf(r.qty)}%</span>
                     <span class="shrink-0 w-10 text-right text-[10px] font-semibold text-slate-400 tabular-nums">${rcvFmtQty(r.count)}x</span>
-                </div>`).join('');
+                </div>`).join('') + `
+                <div id="rcvReportPieTotal" class="sticky bottom-0 z-10 flex items-center gap-2 px-2 py-2 mt-1 rounded-lg bg-amber-50 border border-amber-200 shadow-sm" title="Total Qty, total persentase, dan total kedatangan">
+                    <span class="w-3 shrink-0"></span>
+                    <span class="min-w-0 flex-1 text-[10px] font-black uppercase tracking-wide text-amber-800">Total</span>
+                    <span class="shrink-0 w-[86px] text-right text-[10px] font-black text-amber-700 leading-tight break-words tabular-nums">${totalQtyText}</span>
+                    <span class="shrink-0 w-12 text-right text-[11px] font-black text-amber-800 tabular-nums">100%</span>
+                    <span class="shrink-0 w-10 text-right text-[10px] font-black text-amber-700 tabular-nums">${rcvFmtQty(totalKedatangan)}x</span>
+                </div>`;
             if (foot) foot.innerHTML = `<span><i class="fas fa-boxes-stacked mr-1 text-violet-500"></i>Total <b class="text-slate-700">${rcvFmtQty(totalQty)}</b> qty dari <b class="text-slate-700">${rows.length}</b> supplier &middot; <b class="text-slate-700">${rcvFmtQty(totalKedatangan)}</b> kedatangan</span>
                 <span class="text-slate-400">Persen = porsi Total Qty tiap supplier. Klik irisan pie untuk melihat detail.</span>`;
 
