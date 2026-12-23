@@ -13,6 +13,7 @@ Portal operasional internal (Helpdesk IT, Aset IT, Gemba HSE 5R, Gemba QC, Arsip
 1. Buka salah satu URL **HTTPS** di Chrome HP.
 2. Login dulu → menu Chrome ⋮ → *Add to Home Screen*.
 3. Ikon portal muncul di Home Screen, berjalan seperti aplikasi.
+4. Header di HP Android responsif: judul panjang otomatis maksimal 2 baris, tombol menu akun berukuran 44×44 px dengan jarak aman dari tepi layar (aman untuk layar 320–412 px).
 
 > ⚠️ Setelah revisi besar, bila tampilan terasa lama: `Ctrl+F5` di PC; di HP tutup tab & buka ulang (header `no-store` sudah aktif sejak 22 Okt, kejadian ini semestinya tidak terulang).
 
