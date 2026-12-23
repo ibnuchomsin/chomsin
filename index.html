@@ -8728,7 +8728,7 @@
             return c;
         }
         function loCompressImageForUpload(img) {
-            let maxDim = 2000, q = 0.82;
+            let maxDim = 2000, q = 0.9;
             for (let i = 0; i < 5; i++) {
                 const c = loDrawImageToCanvas(img, maxDim, false);
                 const url = c.toDataURL('image/jpeg', q);
@@ -8825,11 +8825,16 @@
         }
         function loNormTokens(s) {
             const STOP = new Set(['CURAH', 'BULK', 'NEW', 'FORMULA', 'LOOSE']);
-            return String(s || '').toUpperCase()
+            const ABBR = { MTF: ['MANUAL', 'TRANSMISSION', 'FLUID'], ATF: ['AUTOMATIC', 'TRANSMISSION', 'FLUID'] };
+            let toks = String(s || '').toUpperCase()
                 .replace(/[^A-Z0-9]+/g, ' ')
                 .trim().split(/\s+/).filter(Boolean)
                 .map(t => (t.length > 3 && /^[A-Z]+$/.test(t) && t.endsWith('S') && !t.endsWith('SS')) ? t.slice(0, -1) : t)
                 .filter(t => !STOP.has(t));
+            // Singkatan umum pada dokumen vs nama Master Curah (mis. "MTF" = Manual Transmission Fluid).
+            const out = [];
+            toks.forEach(t => { (ABBR[t] || [t]).forEach(x => out.push(x)); });
+            return out;
         }
         function loMatchCurah(name) {
             const raw = String(name || '').trim();
@@ -8977,14 +8982,48 @@
             }
             return t.toUpperCase();
         }
+        /* Varian perbaikan token nomor segel dari salah baca OCR umum:
+           - seri 7 digit "014xxxx" (awalan 0/1 hilang, atau 0 terbaca 4/6/8/9)
+           - seri 6 digit "168xxx" (awalan 1 terbaca 4, kelebihan awalan 4, atau 1 hilang). */
+        function loSealTokenVariants(tok) {
+            const s = loFixDigitToken(tok);
+            const out = new Set();
+            if (!s || !/^\d+$/.test(s)) return [];
+            const add = v => { if (/^\d{6,7}$/.test(v)) out.add(v); };
+            add(s);
+            if (/^\d{6}$/.test(s)) {
+                if (/^14\d{4}$/.test(s)) add('0' + s);
+                else if (/^4\d{5}$/.test(s)) add('1' + s.slice(1));
+            }
+            if (/^\d{7}$/.test(s)) {
+                if (/^[4689](14\d{4})$/.test(s)) add('0' + s.slice(1));
+                else if (/^4(1\d{5})$/.test(s)) add(s.slice(1));
+            }
+            if (/^\d{5}$/.test(s)) {
+                if (/^14\d{3}$/.test(s)) add('0' + s);
+                else add('1' + s);
+            }
+            return Array.from(out);
+        }
+        function loPickSealToken(tok) {
+            const raw = loFixDigitToken(tok);
+            const vars = loSealTokenVariants(tok);
+            if (!vars.length) return (raw && /\d/.test(raw)) ? raw : '';
+            let best = raw, bs = -1e9;
+            vars.forEach(v => {
+                let sc = loSealScore(v);
+                // Bentuk baku (7 digit "014xxxx" / 6 digit "168xxx") diutamakan.
+                if (/^014\d{4}$/.test(v)) sc += 0.35;
+                else if (/^16\d{4}$/.test(v)) sc += 0.2;
+                if (v === raw) sc += 0.05;
+                if (sc > bs) { bs = sc; best = v; }
+            });
+            return best;
+        }
         function loNormalizeSeal(v) {
             return String(v || '').split(/[\s,;\/&]+/).map(tok => {
-                let s = loFixDigitToken(tok);
+                const s = loPickSealToken(tok);
                 if (!s || !/\d/.test(s)) return '';
-                // Segel pada dokumen ini berformat 7 digit dan umumnya diawali "014...".
-                // OCR kerap membaca "0" menjadi 9/8/6 atau menghilangkannya.
-                if (/^\d{6}$/.test(s) && /^14\d{4}$/.test(s)) s = '0' + s;
-                else if (/^\d{7}$/.test(s) && /^[689](14\d{4})$/.test(s)) s = '0' + s.slice(1);
                 return s;
             }).filter(Boolean).join(', ');
         }
@@ -8995,14 +9034,34 @@
             s = s.replace(/\b(?:KELUAR|MASUK|JAKARTA|TANGGAL|JAM|PERTAMINA|PENGESAHAN)\b[\s\S]*$/i, ' ').trim();
             // Ambil hanya token angka (toleran huruf yang mirip digit, mis. "O141975, O141991");
             // token kata seperti "SEAT NUMBER" otomatis terlewati tanpa memotong angka setelahnya.
-            return s.split(/\s+/)
+            const toks = s.split(/\s+/)
                 .map(t => t.replace(/^[.,\-\/]+|[.,\-\/]+$/g, ''))
-                .filter(t => /\d/.test(t) && /^[0-9OoDdQqIl|SsBbGgZz.,\-\/]+$/.test(t))
-                .join(' ');
+                .filter(t => /\d/.test(t) && /^[0-9OoDdQqIl|SsBbGgZz.,\-\/]+$/.test(t));
+            // Gabungkan angka yang terpisah spasi oleh OCR: "0141 297" -> "0141297".
+            const out = [];
+            for (let i = 0; i < toks.length; i++) {
+                const a = toks[i], b = toks[i + 1];
+                if (b && /^[0-9OoDdQqIl|SsBbGgZz]{2,4}$/.test(a) && /^[0-9OoDdQqIl|SsBbGgZz]{2,4}$/.test(b)) {
+                    const ca = loFixDigitToken(a), cb = loFixDigitToken(b);
+                    if (/^\d+$/.test(ca) && /^\d+$/.test(cb) && ca.length + cb.length >= 6 && ca.length + cb.length <= 7) {
+                        out.push(ca + cb);
+                        i++;
+                        continue;
+                    }
+                }
+                out.push(a);
+            }
+            return out.join(' ');
         }
         /* Buang noise non-alfanumerik, mis. "08669261 ©". */
         function loCleanBatch(v) {
             const s = String(v || '').replace(/[©®™]/g, ' ').trim();
+            // OCR kadang memisahkan digit batch dengan spasi: "1 0293261" -> "10293261".
+            const grp = s.match(/\b\d{1,3}(?:\s+\d{2,8})+\b/);
+            if (grp) {
+                const comp = grp[0].replace(/\s+/g, '');
+                if (/^\d{7,9}$/.test(comp)) return loFixDigitToken(comp);
+            }
             const m = s.match(/[A-Za-z0-9][A-Za-z0-9\-\/.]{2,}/);
             return m ? loFixDigitToken(m[0].replace(/[.\/]+$/, '')) : '';
         }
@@ -9034,6 +9093,14 @@
             }
             return s;
         }
+        function loValidPlate(v) {
+            const p = String(v || '').toUpperCase().trim();
+            if (!/^[A-Z]{1,2} \d{1,4} [A-Z]{1,3}$/.test(p)) return false;
+            const parts = p.split(' ');
+            if (/^0/.test(parts[1])) return false; // plat Indonesia tidak berawalan nol (mis. "0000")
+            if (/^(?:SAE|API|TMO|PT|JL|NO|DN|RT|RW|KM|KG|LTR|LITER)$/.test(parts[2])) return false;
+            return true;
+        }
         /* Pisahkan nilai gabungan "B 9059 BEL / Fajar" menjadi nomor mobil + nama driver. */
         function loSplitVehicleDriver(v) {
             let s = String(v || '').replace(/\s+/g, ' ').trim();
@@ -9044,8 +9111,11 @@
             if (!pm) pm = up.match(/\b([0-9]{1,2})\s*(\d{1,4})\s*([A-Z]{1,3})\b/);
             if (!pm) pm = up.match(/\b([A-Z]{1,2})(\d{1,4})([A-Z]{1,3})\b/);
             if (pm) {
-                plate = loNormPlate(`${pm[1]} ${pm[2]} ${pm[3]}`);
-                s = (s.slice(0, pm.index) + ' ' + s.slice(pm.index + pm[0].length)).replace(/[\/|]+/g, ' ');
+                const candPlate = loNormPlate(`${pm[1]} ${pm[2]} ${pm[3]}`);
+                if (loValidPlate(candPlate)) {
+                    plate = candPlate;
+                    s = (s.slice(0, pm.index) + ' ' + s.slice(pm.index + pm[0].length)).replace(/[\/|]+/g, ' ');
+                }
             }
             s = s.replace(/\b(?:dan|driver|nama|mobil|no\.?|nomor)\b/gi, ' ');
             const name = loSanitizeDriver(s);
@@ -9088,6 +9158,21 @@
         function loFixDriverName(v) {
             const s = String(v || '').replace(/\s+/g, ' ').trim();
             if (!s) return '';
+            // Nama terpotong OCR (mis. "Fal" / "ajar" dari "Fajar"): lengkapi bila
+            // hanya ada satu nama dikenal yang berawalan/berakhiran sama.
+            const wholeUp = s.toUpperCase().replace(/[^A-Z]/g, '');
+            if (wholeUp.length >= 3) {
+                const matches = new Set();
+                const consider = n => {
+                    const k = String(n || '').toUpperCase().replace(/[^A-Z]/g, '');
+                    if (k.length > wholeUp.length && k.length - wholeUp.length <= 2 && (k.startsWith(wholeUp) || k.endsWith(wholeUp))) matches.add(n);
+                };
+                LO_DRIVER_NAMES.forEach(consider);
+                try {
+                    (WH_LOADING || []).forEach(r => String((r && r.driverName) || '').split(/\s+/).forEach(consider));
+                } catch (e) {}
+                if (matches.size === 1) return [...matches][0];
+            }
             const staticMap = new Map();
             LO_DRIVER_NAMES.forEach(n => { const k = n.toUpperCase(); if (!staticMap.has(k)) staticMap.set(k, n); });
             const dynList = [];
@@ -9131,6 +9216,116 @@
             if (!/[A-Za-z]{3,}/.test(s)) return false;
             if (/\b(?:segel|seal|atas|bawah|batch|number|no|qty|quantity|tanggal|date|jam|keluar|masuk|pertamina|paraf|filling|point|loading|material|description|tmo|lubricant|sae|api|curah)\b/i.test(s)) return false;
             return /^[A-Za-z][A-Za-z .,'\/\-]*$/.test(s);
+        }
+        /* Rapikan label yang terpecah/salah baca OCR sebelum dicocokkan,
+           mis. "D ivery note" -> "Delivery note", "Vehi cle" -> "Vehicle". */
+        function loNormalizeLabelText(v) {
+            return String(v || '')
+                .replace(/\bD\s*[el1i]{1,3}\s*[il1]?very\b/gi, 'Delivery')
+                .replace(/\bVehi\s*cle\b/gi, 'Vehicle')
+                .replace(/\bVeh[il1]cle\b/gi, 'Vehicle')
+                .replace(/\bFehicle\b/gi, 'Vehicle')
+                .replace(/\bSea\s+l\b/gi, 'Seal')
+                .replace(/\bSea1\b/gi, 'Seal')
+                .replace(/\bSegel\s+A\s+tas\b/gi, 'Segel Atas')
+                .replace(/\bSegel\s+Ba\s+wah\b/gi, 'Segel Bawah');
+        }
+        /* Skor kandidat nomor segel: makin banyak angka berpola segel, makin baik.
+           Dipakai agar hasil dari crop fokus mengalahkan hasil halaman penuh yang terpotong. */
+        function loSealScore(v) {
+            const toks = String(v || '').match(/\b\d{6,7}\b/g) || [];
+            let sc = 0;
+            toks.forEach(t => {
+                // Nomor segel Pertamina umumnya 6-7 digit (014xxxx, 168xxxx, dst).
+                sc += 1;
+                if (/^(?:0?14|[689]14)\d{4}$/.test(t)) sc += 2;
+                else if (/^\d{7}$/.test(t)) sc += 0.5;
+                // Angka segel diawali 0/1/6/8/9; awalan lain biasanya salah baca.
+                if (/^[01689]\d{5,6}$/.test(t)) sc += 0.5; else sc -= 0.5;
+            });
+            if (/\bs\s*\/?\s*d\b|sampai/i.test(String(v || ''))) sc += 0.5;
+            return sc;
+        }
+        /* Skor kandidat No. Batch: angka murni 7-9 digit lebih dipercaya. */
+        function loBatchScore(v) {
+            const s = String(v || '').trim();
+            if (!s) return -1;
+            if (/^\d{7,9}$/.test(s)) return 3;
+            const digits = s.replace(/\D/g, '');
+            if (digits.length >= 7 && digits.length <= 9 && !/[A-Za-z]/.test(s)) return 2;
+            return 0.5;
+        }
+        /* Nama driver yang dikenal (statis + riwayat) di dalam teks kandidat. */
+        function loKnownDriverIn(v) {
+            const toks = String(v || '').split(/[^A-Za-z]+/).filter(Boolean);
+            if (!toks.length) return '';
+            const known = new Map();
+            LO_DRIVER_NAMES.forEach(n => known.set(n.toUpperCase(), n));
+            try {
+                (WH_LOADING || []).forEach(r => {
+                    String((r && r.driverName) || '').split(/[^A-Za-z]+/).forEach(t => {
+                        if (t.length >= 3) known.set(t.toUpperCase(), t);
+                    });
+                });
+            } catch (e) {}
+            let hit = '';
+            toks.forEach(t => { const k = known.get(t.toUpperCase()); if (k) hit = k; });
+            return hit;
+        }
+        function loDriverScore(v) {
+            const s = String(v || '').trim();
+            if (!s || !loLooksLikeDriver(s)) return -1;
+            const up = s.toUpperCase();
+            let sc = Math.min(s.length, 8) * 0.2;
+            if (LO_DRIVER_NAMES.some(n => n.toUpperCase() === up)) sc += 3;
+            else if (LO_DRIVER_NAMES.some(n => n.length === s.length && loOneCharDiff(n.toUpperCase(), up))) sc += 1.5;
+            try {
+                if ((WH_LOADING || []).some(r => String((r && r.driverName) || '').toUpperCase() === up)) sc += 2;
+            } catch (e) {}
+            return sc;
+        }
+        /* Kemiripan kata untuk label yang salah baca OCR
+           (mis. "Seat number", "Sege", "Vehiiste Diver", "Oriver"). */
+        function loWordSim(a, b) {
+            const x = loFoldToken(String(a || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+            const y = loFoldToken(String(b || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+            if (!x || !y) return 0;
+            if (x === y) return 1;
+            if (Math.min(x.length, y.length) < 3) return 0;
+            return loBigramDice(x, y);
+        }
+        /* Cari label field secara toleran; kembalikan posisi akhir label di baris. */
+        function loFindFuzzyLabel(line) {
+            const toks = [];
+            const re = /\S+/g;
+            let m;
+            while ((m = re.exec(line)) !== null) toks.push({ t: m[0], i: m.index, len: m[0].length });
+            const word = k => (toks[k] ? toks[k].t.replace(/[^A-Za-z0-9]/g, '') : '');
+            for (let k = 0; k < toks.length; k++) {
+                const t = word(k);
+                if (!t) continue;
+                if (loWordSim(t, 'SEAL') >= 0.62 || loWordSim(t, 'SEGEL') >= 0.62) {
+                    const nxt = word(k + 1);
+                    if (loWordSim(nxt, 'BAWAH') >= 0.55) return { key: 'sealBottom', index: toks[k].i, end: toks[k + 1].i + toks[k + 1].len };
+                    if (loWordSim(nxt, 'ATAS') >= 0.55 || loWordSim(nxt, 'NUMBER') >= 0.55 || loWordSim(nxt, 'NO') >= 0.75) {
+                        return { key: 'sealNumber', index: toks[k].i, end: toks[k + 1].i + toks[k + 1].len };
+                    }
+                }
+                if (loWordSim(t, 'VEHICLE') >= 0.58) {
+                    for (let j = k + 1; j <= k + 2 && j < toks.length; j++) {
+                        if (loWordSim(word(j), 'DRIVER') >= 0.55) {
+                            return { key: 'driverName', index: toks[k].i, end: toks[j].i + toks[j].len };
+                        }
+                    }
+                }
+                if (loWordSim(t, 'DRIVER') >= 0.6) {
+                    const nxt = word(k + 1);
+                    if (loWordSim(nxt, 'NUMBER') < 0.6 && loWordSim(nxt, 'NO') < 0.8) {
+                        return { key: 'driverName', index: toks[k].i, end: toks[k].i + toks[k].len };
+                    }
+                }
+            }
+            return null;
         }
         function loFoldToken(t) {
             return String(t || '').replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B').replace(/2/g, 'Z').replace(/6/g, 'G').replace(/4/g, 'A').replace(/7/g, 'T');
@@ -9181,6 +9376,48 @@
             if (/^(KG|KGS|KILO|KILOGRAM)$/.test(s)) return 'KG';
             return s.slice(0, 10);
         }
+        function loParseQtyNumber(rawNum) {
+            const num = String(rawNum || '').trim();
+            if (!num) return '';
+            // Pisahkan menjadi grup digit dan pemisah (spasi, titik, koma).
+            const tokens = num.split(/([ .,])/).filter(t => t !== '');
+            const groups = [], seps = [];
+            let cur = '';
+            for (const t of tokens) {
+                if (/^[ .,]$/.test(t)) {
+                    seps.push(t);
+                    if (cur !== '') { groups.push(cur); cur = ''; }
+                } else cur += t;
+            }
+            if (cur !== '') groups.push(cur);
+            if (!groups.length || groups.some(g => !/^\d+$/.test(g))) return '';
+            if (groups.length === 1) {
+                const v0 = Number(groups[0]);
+                return Number.isFinite(v0) ? String(v0) : '';
+            }
+            const first = groups[0], last = groups[groups.length - 1];
+            const mid = groups.slice(1, -1);
+            const allMid3 = mid.every(g => g.length === 3);
+            const sepChars = new Set(seps);
+            // Format dokumen Loading Order Pertamina:
+            //   "24.000,000" (ribuan titik, desimal koma)  -> 24000.000
+            //   "24,000.000" (ribuan koma, desimal titik)  -> 24000.000
+            //   "24,000,000"/"24.000.000" (OCR salah baca / desimal 000) -> 24000
+            //   "24 000,000" / "24.000 000" (desimal terbaca spasi) -> 24000
+            if (groups.length === 3 && first.length <= 3 && allMid3 && last.length === 3) {
+                if (sepChars.size > 1 || /^0+$/.test(last)) return String(Number(first + mid[0]));
+                return String(Number(first + mid[0] + '.' + last));
+            }
+            const lastSep = seps[seps.length - 1];
+            const lastIsDecimal = /^[.,]$/.test(lastSep) && (
+                last.length !== 3 || (sepChars.size > 1 && seps[0] !== lastSep)
+            );
+            let normalized;
+            if (lastIsDecimal) normalized = groups.slice(0, -1).join('') + '.' + last;
+            else normalized = groups.join('');
+            const n = Number(normalized);
+            return Number.isFinite(n) ? String(n) : '';
+        }
         function loParseQty(raw) {
             const s = String(raw || '').replace(/\s+/g, ' ').trim();
             if (!s) return { qty: '', unit: '' };
@@ -9194,69 +9431,49 @@
             }
             const pick = withUnit || first;
             if (!pick) return { qty: '', unit: '' };
-            let num = String(pick.num).trim();
-            // Pemisah ribuan berupa spasi: "24 000,000 L" / "24 000 000 L".
-            const sp = num.split(/\s+/);
-            if (sp.length > 1 && sp[0].length <= 3 && sp.slice(1).every(g => /^\d{3}(?:[.,]\d+)?$/.test(g))) {
-                const lastDec = (sp[sp.length - 1].match(/[.,](\d+)$/) || [])[1] || '';
-                if (!lastDec || /^0+$/.test(lastDec)) {
-                    const n = Number(sp.join('').replace(/[.,]/g, ''));
-                    return { qty: Number.isFinite(n) ? String(n) : '', unit: pick.unit };
-                }
-            }
-            num = num.replace(/\s/g, '');
-            const lastDot = num.lastIndexOf('.');
-            const lastComma = num.lastIndexOf(',');
-            let normalized = num;
-            if (lastDot > -1 && lastComma > -1) {
-                // "20.000,000" / "20,000.000" pada dokumen ini adalah pemisah ribuan
-                // (OCR kadang salah membaca salah satu titik menjadi koma), bukan desimal.
-                const groups = num.split(/[.,]/);
-                const sepCount = groups.length - 1;
-                const allThrees = groups.slice(1).every(g => g.length === 3);
-                const lastAllZero = /^0+$/.test(groups[groups.length - 1]);
-                if (sepCount >= 2 && allThrees && lastAllZero) normalized = num.replace(/[.,]/g, '');
-                else normalized = lastComma > lastDot ? num.replace(/\./g, '').replace(',', '.') : num.replace(/,/g, '');
-            } else if (lastComma > -1) {
-                const parts = num.split(',');
-                if (parts.length === 2 && !(parts[1].length === 3 && parts[0].length <= 3)) normalized = num.replace(',', '.');
-                else if (parts.length === 2 && parts[1].length === 3 && parts[0].length > 3) normalized = num.replace(',', '.');
-                else normalized = num.replace(/,/g, '');
-            } else if (lastDot > -1) {
-                const parts = num.split('.');
-                if (parts.length > 2) normalized = num.replace(/\./g, '');
-                else if (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3) normalized = num.replace(/\./g, '');
-            }
-            const n = Number(normalized);
-            return { qty: Number.isFinite(n) ? String(n) : '', unit: pick.unit };
+            return { qty: loParseQtyNumber(pick.num), unit: pick.unit };
+        }
+        function loNormYear(y) {
+            y = parseInt(y, 10);
+            if (!Number.isFinite(y)) return 0;
+            if (y < 100) y += 2000;
+            // OCR kadang membaca "2026" menjadi "7026" / "2028" dsb.
+            if (y > 7000 && y < 7100) y -= 5000;
+            else if (y > 2100 && y < 3000) y -= 1000;
+            if (y < 1990 || y > 2100) return 0;
+            return y;
         }
         function loParseDate(value) {
             let s = String(value || '').trim();
             if (!s) return '';
             s = s.replace(/,/g, ' ').replace(/\s+/g, ' ');
             let m = s.match(/\b(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/);
-            if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+            if (m) {
+                const y4 = loNormYear(m[1]);
+                if (y4) return `${y4}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+            }
             m = s.match(/\b(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})\b/);
             if (m) {
-                let d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
-                if (y < 100) y += 2000;
+                let d = parseInt(m[1], 10), mo = parseInt(m[2], 10);
+                const y = loNormYear(m[3]);
                 if (mo > 12 && d <= 12) { const t = d; d = mo; mo = t; }
-                if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                if (y && d >= 1 && d <= 31 && mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
             }
             // OCR kadang membaca titik pemisah tanggal sebagai spasi ("22 10 2026").
             m = s.match(/\b(\d{1,2})\s+(\d{1,2})\s+(\d{4})\b/);
             if (m) {
-                let d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
+                let d = parseInt(m[1], 10), mo = parseInt(m[2], 10);
+                const y = loNormYear(m[3]);
                 if (mo > 12 && d <= 12) { const t = d; d = mo; mo = t; }
-                if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                if (y && d >= 1 && d <= 31 && mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
             }
             const MONTHS = { jan: 1, january: 1, januari: 1, feb: 2, february: 2, februari: 2, mar: 3, march: 3, maret: 3, apr: 4, april: 4, may: 5, mei: 5, jun: 6, june: 6, juni: 6, jul: 7, july: 7, juli: 7, aug: 8, august: 8, agu: 8, agt: 8, agustus: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10, okt: 10, oktober: 10, nov: 11, november: 11, nop: 11, nopember: 11, dec: 12, december: 12, des: 12, desember: 12 };
             m = s.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\b/);
             if (m) {
                 const mo = MONTHS[m[2].toLowerCase()];
                 if (mo) {
-                    const d = parseInt(m[1], 10), y = parseInt(m[3], 10);
-                    if (d >= 1 && d <= 31) return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                    const d = parseInt(m[1], 10), y = loNormYear(m[3]);
+                    if (y && d >= 1 && d <= 31) return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
                 }
             }
             return '';
@@ -9268,7 +9485,7 @@
             m = s.match(/\b\d{1,2}\s+(?:Okt|Oct|Oktober|October|Jan|Feb|Mar|Apr|Mei|May|Jun|Jul|Agu|Agt|Aug|Sep|Nov|Des|Dec|Nop|[A-Za-z]{3,9})\s+\d{4}\b/i);
             if (m) { const d = loParseDate(m[0]); if (d) return d; }
             m = s.match(/\b\d{4}-\d{2}-\d{2}\b/);
-            if (m) return m[0];
+            if (m) { const d = loParseDate(m[0]); if (d) return d; }
             return '';
         }
         function loFixOrderToken(tok) {
@@ -9336,7 +9553,7 @@
         }
         function loParseOcrText(text) {
             const out = { date: '', deliveryNote: '', orderNo: '', driverName: '', vehicleNumber: '', sealNumber: '', sealBottom: '', curahName: '', batchNo: '', qty: '', qtyUnit: '' };
-            const cleanText = String(text || '').replace(/\r/g, '\n').replace(/\|/g, ' ');
+            const cleanText = loNormalizeLabelText(String(text || '').replace(/\r/g, '\n').replace(/\|/g, ' '));
             const rawLines = cleanText.split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean);
             const lines = loSplitSegments(rawLines);
             const isLabelLine = ln => { const s = ln.replace(/[--]/g, '-').trim(); return LO_LABELS.some(L => L.re.test(s)) || LO_IGNORE_RE.test(s); };
@@ -9373,20 +9590,48 @@
                             if (cand) { dval = cand; used.add(i + k); break; }
                         }
                     }
-                    if (dval) found.driverName = found.driverName || dval;
+                    if (dval) {
+                        found.driverName = found.driverName || dval;
+                        (found.__driver = found.__driver || []).push(dval);
+                    }
                     used.add(i);
                     continue;
                 }
                 if (lab.key === 'vehicleNumber') {
                     const combo = loSplitVehicleDriver(rest);
-                    if (combo.name && !found.driverName) found.driverName = combo.name;
+                    if (combo.name) {
+                        found.driverName = found.driverName || combo.name;
+                        (found.__driver = found.__driver || []).push(combo.name);
+                    }
                     if (combo.plate) rest = combo.plate;
                 }
                 const isSeal = lab.key === 'sealNumber' || lab.key === 'sealBottom';
                 const restRaw = isSeal ? loCleanSeal(rest) : '';
                 rest = loTrimAtNextLabel(rest);
                 let value = rest;
-                if (!value) {
+                if (isSeal) {
+                    // Nilai segel harus berupa angka; teks label lain (mis. "Segel Atas :")
+                    // jangan dianggap nilai.
+                    if (!/\d/.test(value)) value = '';
+                    if (!value) {
+                        // Angka segel sering jatuh ke baris berikutnya dan bercampur
+                        // teks kolom kiri (mis. "item 0141524, 0141539").
+                        for (let k = 1; k <= 3 && i + k < lines.length; k++) {
+                            const idx = i + k;
+                            if (used.has(idx)) continue;
+                            const candLine = lines[idx].trim();
+                            const digits = loCleanSeal(candLine);
+                            if (!digits || !/\d/.test(digits)) {
+                                const other = loFindFuzzyLabel(candLine);
+                                if (other && other.key !== lab.key) break;
+                                continue;
+                            }
+                            value = digits;
+                            used.add(idx);
+                            break;
+                        }
+                    }
+                } else if (!value) {
                     // Nilai di baris berikutnya HANYA bila baris itu bukan label lain.
                     const j = i + 1;
                     if (j < lines.length && !used.has(j) && !isLabelLine(lines[j])) { value = lines[j].trim(); used.add(j); }
@@ -9403,8 +9648,15 @@
                         value = /^[A-Z]{1,2} \d{1,4} [A-Z]{1,3}$/.test(p) ? p : '';
                     }
                     if (value) {
-                        const prev = found[lab.key];
-                        if (!prev || (isSeal && !/\d/.test(prev))) found[lab.key] = value;
+                        if (isSeal) {
+                            if (!found.__seal) found.__seal = { sealNumber: [], sealBottom: [] };
+                            found.__seal[lab.key].push(value);
+                        } else if (lab.key === 'batchNo') {
+                            found.batchNo = found.batchNo || value;
+                            (found.__batch = found.__batch || []).push(value);
+                        } else if (!found[lab.key]) {
+                            found[lab.key] = value;
+                        }
                     }
                 }
                 used.add(i);
@@ -9426,7 +9678,7 @@
                 const pm = String(s || '').toUpperCase().match(/\b([A-Z]{1,2})\s*(\d{1,4})\s*([A-Z]{1,3})\b/);
                 if (!pm) return '';
                 const p = loNormPlate(`${pm[1]} ${pm[2]} ${pm[3]}`);
-                return /^[A-Z]{1,2} \d{1,4} [A-Z]{1,3}$/.test(p) ? p : '';
+                return loValidPlate(p) ? p : '';
             };
             const fbSeal = s => {
                 const toks = String(s || '').match(/\b\d{6,7}\b/g) || [];
@@ -9484,33 +9736,169 @@
                     const cand = combo.name || loSanitizeDriver(s);
                     return cand && loLooksLikeDriver(cand) ? cand : '';
                 });
-                if (r) found.driverName = r.value;
+                if (r) {
+                    found.driverName = found.driverName || r.value;
+                    (found.__driver = found.__driver || []).push(r.value);
+                }
             }
+            if (!found.__seal) found.__seal = { sealNumber: [], sealBottom: [] };
             if (!found.sealNumber) {
                 const r = fbFind(/\b(?:(?:no\.?\s*)?(?:sege[l1i!]\s*atas|segel\s*atas|sea[lt]\s*(?:number|no\.?|num(?:ber)?|top|upper)|top\s*sea[lt]|upper\s*sea[lt])|sege[l1i!]\s*(?:number|no\.?|num(?:ber)?))\s*[:=\-]?\s*/i, fbSeal, { stopRe: /\b(?:sege[l1i!]\s*bawa[nhm]|segel\s*bawa[nhm]|bottom\s*sea[lt]|lower\s*sea[lt])\b/i });
-                if (r) found.sealNumber = r.value;
+                if (r) found.__seal.sealNumber.push(r.value);
             }
             if (!found.sealBottom) {
                 const r = fbFind(/\b(?:no\.?\s*)?(?:sege[l1i!]\s*bawa[nhm]|segel\s*bawa[nhm]|sea[lt]\s*bottom|bottom\s*sea[lt]|lower\s*sea[lt])\s*[:=\-]?\s*/i, fbSeal);
-                if (r) found.sealBottom = r.value;
+                if (r) found.__seal.sealBottom.push(r.value);
             }
             if (!found.batchNo) {
                 const r = fbFind(/\b(?:no\.?\s*batch(?:\s*\/?\s*lot)?|batch\s*(?:number|no\.?)?|nomor\s*batch|lot\s*(?:number|no\.?))\s*[:=\-]?\s*/i, s => {
-                    const m = String(s || '').match(/\b([A-Z0-9][A-Z0-9\-\/.]{4,15})\b/i);
-                    if (!m || !/\d/.test(m[1])) return '';
-                    if (/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}$/.test(m[1])) return '';
-                    return loCleanBatch(m[1]);
+                    const c = loCleanBatch(s);
+                    if (!c || !/\d/.test(c)) return '';
+                    if (/^\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4}$/.test(c)) return '';
+                    return c;
                 });
-                if (r) found.batchNo = r.value;
+                if (r) {
+                    found.batchNo = found.batchNo || r.value;
+                    (found.__batch = found.__batch || []).push(r.value);
+                }
             }
 
-            if (found.driverName) { const d = loFixDriverName(loCleanText(found.driverName)); if (loLooksLikeDriver(d)) out.driverName = d; }
+            /* Pemindaian segel tambahan: toleran label salah baca (Seat/Sege) dan
+               nilai yang terpisah baris/kolom. */
+            for (let i = 0; i < lines.length; i++) {
+                const fl = loFindFuzzyLabel(lines[i].replace(/[--]/g, '-'));
+                if (!fl || (fl.key !== 'sealNumber' && fl.key !== 'sealBottom')) continue;
+                for (let k = 0; k <= 2 && i + k < lines.length; k++) {
+                    if (k > 0) {
+                        const other = loFindFuzzyLabel(lines[i + k].replace(/[--]/g, '-'));
+                        if (other && other.key !== fl.key) break;
+                    }
+                    const seg = k === 0 ? lines[i].slice(fl.end) : lines[i + k];
+                    const cand = loCleanSeal(seg);
+                    if (cand && /\d/.test(cand)) found.__seal[fl.key].push(cand);
+                }
+            }
+            /* Cadangan: rentang segel "168958 s/d 168965" yang labelnya tidak terbaca
+               jelas. Posisi baris menentukan segel atas atau bawah. */
+            {
+                // Teks gabungan beberapa lapisan OCR punya urutan baris yang tidak
+                // mencerminkan posisi asli (lapisan crop ditambahkan di akhir), jadi
+                // klasifikasi segel atas/bawah memakai konteks label terdekat.
+                let ctx = '';
+                rawLines.forEach((ln, idx) => {
+                    const lb = String(ln || '');
+                    if (/\b(?:bawah|bottom|lower|bawa\w*)\b/i.test(lb)) ctx = 'bottom';
+                    else if (/\b(?:atas|top|upper)\b/i.test(lb) || /\b(?:seal|segel|seat|sela|sea[lt])\s*(?:number|no\.?|num)/i.test(lb)) ctx = 'top';
+                    // Pemisah rentang bisa terbaca "s/d", "sid", "sd", atau "9/4"/"s/4".
+                    const re = /\b(\d{5,7})\s*(?:s\s*\/?\s*d|sid|sd|s\s*\/\s*4|9\s*\/\s*4)\s*[.,]?\s*(\d{5,7})\b/gi;
+                    let m;
+                    while ((m = re.exec(lb)) !== null) {
+                        let key;
+                        if (/\b(?:bawah|bottom|lower|bawa\w*)\b/i.test(lb)) key = 'sealBottom';
+                        else if (/\b(?:atas|top|upper)\b/i.test(lb) || /\b(?:seal|segel|seat|sela|sea[lt])\s*(?:number|no\.?|num)/i.test(lb)) key = 'sealNumber';
+                        else if (ctx) key = ctx === 'bottom' ? 'sealBottom' : 'sealNumber';
+                        else key = idx > rawLines.length * 0.72 ? 'sealBottom' : 'sealNumber';
+                        found.__seal[key].push(m[1] + ' s/d ' + m[2]);
+                    }
+                });
+            }
+            ['sealNumber', 'sealBottom'].forEach(k => {
+                let bestSc = 0, bestToks = [];
+                found.__seal[k].forEach(v => {
+                    // Token 5-7 digit; token 5 digit diterima hanya bila bisa diperbaiki
+                    // menjadi nomor segel 6-7 digit (mis. "68958" -> "168958").
+                    const rawToks = String(v || '').match(/\b\d{5,7}\b/g) || [];
+                    const toks = rawToks.map(loPickSealToken).filter(t => /^\d{6,7}$/.test(t));
+                    if (!toks.length) return;
+                    let sc = loSealScore(toks.join(', '));
+                    // Rentang ("168958 s/d 168965") harus naik dan berdekatan; bila
+                    // turun/terlalu jauh berarti salah baca OCR.
+                    const rangeLike = /\bs\s*\/?\s*d\b|\bsid\b|\bsd\b|\b(?:s|9)\s*\/\s*4\b/i.test(String(v || ''));
+                    if (toks.length >= 2) {
+                        const a = toks[0], b = toks[1];
+                        const asc = a.length === b.length && a < b && Number(b) - Number(a) <= 80;
+                        const desc = a >= b && toks.length === 2;
+                        if (rangeLike) {
+                            if (asc) sc += 1.2;
+                            else if (desc) sc -= 2;
+                            else if (Math.abs(Number(b) - Number(a)) > 500) sc -= 1;
+                        } else if (asc) sc += 0.5;
+                        else if (desc) sc -= 0.8;
+                    }
+                    // Token yang muncul berulang di seluruh teks (beberapa lapisan OCR) lebih dipercaya.
+                    toks.forEach(t => {
+                        const cnt = (String(text || '').match(new RegExp('\\b' + t + '\\b', 'g')) || []).length;
+                        if (cnt >= 2) sc += 0.3;
+                    });
+                    if (sc > bestSc) { bestSc = sc; bestToks = toks; }
+                });
+                if (bestSc >= 1) found[k] = loNormalizeSeal(bestToks.join(', '));
+            });
+
+            /* Pemindaian driver tambahan: cari label "driver" walau salah baca
+               (mis. "Vehiiste Diver") lalu ambil nama di baris yang sama/terdekat. */
+            if (!found.driverName || !loLooksLikeDriver(loCleanText(found.driverName))) {
+                for (let i = 0; i < lines.length; i++) {
+                    const fl = loFindFuzzyLabel(lines[i].replace(/[--]/g, '-'));
+                    if (!fl || fl.key !== 'driverName') continue;
+                    const cands = [];
+                    const same = lines[i].slice(fl.end).replace(/^[:=\-]\s*/, '').trim();
+                    if (same) cands.push(same);
+                    for (let k = 1; k <= 2 && i + k < lines.length; k++) {
+                        if (loFindFuzzyLabel(lines[i + k].replace(/[--]/g, '-'))) break;
+                        cands.push(lines[i + k]);
+                    }
+                    for (const c of cands) {
+                        const combo = loSplitVehicleDriver(c);
+                        if (combo.plate && !found.vehicleNumber) found.vehicleNumber = combo.plate;
+                        const d = combo.name || (combo.plate ? '' : loSanitizeDriver(c));
+                        if (d) { (found.__driver = found.__driver || []).push(d); break; }
+                    }
+                }
+            }
+
+            /* Pilih nama driver terbaik dari semua kandidat: nama yang dikenal
+               (riwayat/daftar) menang atas hasil OCR terpotong (mis. "Fal"). */
+            {
+                const cands = found.__driver || [];
+                let best = '', bestSc = -1;
+                cands.forEach(v => {
+                    const known = loKnownDriverIn(v);
+                    const d = known || loFixDriverName(loCleanText(v));
+                    if (!loLooksLikeDriver(d)) return;
+                    const sc = loDriverScore(d) + (known ? 3 : 0) + Math.min(d.length, 10) * 0.01;
+                    if (sc > bestSc) { bestSc = sc; best = d; }
+                });
+                // Cadangan: nama driver dikenal yang muncul di teks (mis. crop fokus
+                // membaca "Fajar" pada baris yang juga memuat noise kolom lain).
+                const knownHits = new Set();
+                rawLines.forEach(ln => {
+                    if (/\b(?:PT|JL|JAKARTA|TMO|SAE|API|CURAH|LUBRICANT|TOYOTA|ASTRA)\b/i.test(ln)) return;
+                    const k = loKnownDriverIn(ln);
+                    if (k) knownHits.add(k);
+                });
+                if (knownHits.size === 1) {
+                    const k = [...knownHits][0];
+                    if (loDriverScore(k) > bestSc) { best = k; bestSc = loDriverScore(k); }
+                }
+                if (best) out.driverName = best;
+            }
             if (found.vehicleNumber) {
                 const plate = loNormPlate(found.vehicleNumber);
-                if (/^[A-Z]{1,2} \d{1,4} [A-Z]{1,3}$/.test(plate)) out.vehicleNumber = plate;
+                if (loValidPlate(plate)) out.vehicleNumber = plate;
             }
             if (found.sealNumber) out.sealNumber = loNormalizeSeal(loCleanSeal(found.sealNumber));
             if (found.sealBottom) out.sealBottom = loNormalizeSeal(loCleanSeal(found.sealBottom));
+            if (found.__batch && found.__batch.length) {
+                let best = '', bestSc = -1;
+                found.__batch.forEach(v => {
+                    const b = loCleanBatch(v);
+                    if (!b) return;
+                    const sc = loBatchScore(b);
+                    if (sc > bestSc) { bestSc = sc; best = b; }
+                });
+                if (best) found.batchNo = best;
+            }
             if (found.batchNo) out.batchNo = loCleanBatch(found.batchNo);
             if (found.curahName) {
                 const c = loCleanText(found.curahName);
@@ -9559,6 +9947,11 @@
                 const dm = loCleanText(found.deliveryNote).match(/\b([A-Z0-9][A-Z0-9\-\/.]{2,})\b/i);
                 if (dm && /\d/.test(dm[1])) deliveryNote = loFixOrderToken(dm[1]);
             }
+            // Nomor Delivery Note Pertamina berawalan "809..." (mis. 8097542697).
+            // OCR kadang membaca angka pertama 8 menjadi 9/6/0.
+            if (/^\d{10}$/.test(deliveryNote) && deliveryNote[0] !== '8' && /^09[67]\d{6}$/.test(deliveryNote.slice(1))) {
+                deliveryNote = '8' + deliveryNote.slice(1);
+            }
             out.deliveryNote = deliveryNote;
             // Tanggal utama = Tanggal Delivery Note; label tanggal/order date jadi cadangan.
             out.date = loParseDate(found.deliveryDate || '') || odDelivery.date
@@ -9578,54 +9971,76 @@
                 }
             }
             if (!out.qtyUnit) out.qtyUnit = 'L';
-            // Fokus Qty: pilih angka bersatuan yang paling dekat dengan label Quantity
-            // (mis. 24.000,000 L) agar kode item / angka lain tidak menang.
-            const qtyCands = [];
+            // Fokus Qty: kumpulkan semua angka bersatuan (termasuk kolom
+            // "Quantity in B.UoM" mis. "24,000 KL") lalu pilih nilai yang paling
+            // konsisten muncul. Angka salah baca OCR yang muncul sekali (mis.
+            // "974 000.000 L") tidak boleh menang atas "24.000,000 L".
             {
-                const reQ = /(\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(LITER|LTR|LITRE|LITERS|L|KG|KGS|PCS)\b/gi;
+                const reQ = /(\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*(LITER|LTR|LITRE|LITERS|L|KG|KGS|PCS|KL)\b/gi;
+                const qtyCands = [];
                 let qm;
                 while ((qm = reQ.exec(cleanText)) !== null) {
+                    const rawUnit = String(qm[2] || '').toUpperCase();
+                    if (/^K[L1I]$/.test(rawUnit)) {
+                        // Kolom "Quantity in B.UoM" menulis "20,000 KL" untuk 20.000 L.
+                        const kv = Number(loParseQtyNumber(qm[1]));
+                        if (Number.isFinite(kv) && kv > 0) qtyCands.push({ v: kv, unit: 'L', index: qm.index });
+                        continue;
+                    }
                     const qq = loParseQty(qm[0]);
                     const v = Number(qq.qty);
-                    if (Number.isFinite(v) && v > 0) qtyCands.push({ v, q: qq, index: qm.index });
+                    if (Number.isFinite(v) && v > 0) qtyCands.push({ v, unit: qq.unit, index: qm.index });
+                }
+                if (qtyCands.length) {
+                    const map = new Map();
+                    qtyCands.forEach(c => {
+                        const key = String(Math.round(c.v * 1000) / 1000);
+                        const g = map.get(key) || { v: c.v, unit: c.unit, count: 0, first: c.index };
+                        g.count++;
+                        if (c.index < g.first) g.first = c.index;
+                        if (!g.unit && c.unit) g.unit = c.unit;
+                        map.set(key, g);
+                    });
+                    const ranked = Array.from(map.values()).sort((a, b) => (b.count - a.count) || (a.first - b.first));
+                    const pick = ranked[0];
+                    out.qty = String(pick.v);
+                    if (pick.unit) out.qtyUnit = pick.unit;
                 }
             }
-            if (qtyCands.length) {
-                const near = qtyCands.filter(c => /quantity|qty|jumlah|volume/i.test(cleanText.slice(Math.max(0, c.index - 140), c.index)));
-                const pool = near.length ? near : qtyCands;
-                const pick = pool.reduce((a, b) => b.v > a.v ? b : a);
-                const cur = Number(out.qty);
-                if (!Number.isFinite(cur) || cur <= 0 || (pick.v >= 1000 && pick.v > cur * 10)) {
-                    out.qty = pick.q.qty;
-                    if (pick.q.unit) out.qtyUnit = pick.q.unit;
-                }
-            }
-            // Dokumen mencantumkan "Quantity in B.UoM" (mis. 20.000 KL = 20.000.000 L);
-            // gunakan untuk mengoreksi Qty yang terbaca tanpa 3 nol (mis. 20000) atau salah digit.
-            if (out.qtyUnit === 'L') {
-                const km = cleanText.match(/\b(\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s*K[L1I]\b/i);
-                if (km) {
-                    const kq = loParseQty(km[1] + ' KL');
-                    const kv = Number(kq.qty);
-                    const qv = Number(out.qty);
-                    if (Number.isFinite(kv) && kv > 0) {
-                        const cand = kv * 1000;
-                        if (!Number.isFinite(qv) || qv <= 0) out.qty = String(cand);
-                        else {
-                            const ratio = cand / qv;
-                            const near = Math.abs(cand - qv) <= Math.max(1, cand * 0.05);
-                            if (near || Math.abs(ratio / 1000 - 1) < 0.02) out.qty = String(cand);
-                        }
-                    }
-                }
-            }
-            if (!out.vehicleNumber) {
-                for (const ln of rawLines) {
+            // Pilih plat nomor terbaik dari semua kandidat (label utama + cadangan):
+            // kandidat di baris berlabel Vehicle/Driver/Bulk dan yang muncul berulang
+            // (beberapa lapisan OCR) lebih dipercaya; baris alamat/kop diabaikan.
+            {
+                const ADDR_RE = /\b(?:PT|JL|JALAN|JAKARTA|SUDARSO|TOYOTA|ASTRA|TGMO|INDONESIA|SHIPPING|DELIVERY|DETAILS|COMPANY|KELUAR|PENGESAHAN)\b|00000/i;
+                const PLATE_CTX_RE = /VEHICLE|VEHIC|EHICLE|ENUMBER|NUMBER|NUMB|DRIVER|BULK|PLAT|MOBIL|NOPOL|KENDARAAN/;
+                const cands = new Map();
+                const addPlate = (plate, bonus) => {
+                    if (!loValidPlate(plate)) return;
+                    cands.set(plate, (cands.get(plate) || 0) + bonus);
+                };
+                if (out.vehicleNumber) addPlate(out.vehicleNumber, 3);
+                if (found.vehicleNumber) addPlate(loNormPlate(found.vehicleNumber), 2.5);
+                rawLines.forEach(ln => {
                     const up = ln.toUpperCase();
-                    let pm = up.match(/\b([A-Z]{1,2})\s?(\d{1,4})\s?([A-Z]{1,3})\b/);
-                    if (!pm) pm = up.match(/\b([0-9]{1,2})\s(\d{1,4})\s([A-Z]{1,3})\b/);
-                    if (pm) { out.vehicleNumber = loNormPlate(`${pm[1]} ${pm[2]} ${pm[3]}`); break; }
-                }
+                    const near = PLATE_CTX_RE.test(up);
+                    // Jangan buang baris yang memuat kolom kiri (mis. "Shipping ... Vehicle number B 9860 BFU").
+                    if (ADDR_RE.test(up) && !near) return;
+                    // Baris noise panjang/penuh simbol tidak boleh menjadi sumber plat (mis. "(OA 2A inertia ...").
+                    if (!near && (ln.length > 45 || /[_—|]|[(){}]/.test(ln))) return;
+                    const scan = (re, bonus) => {
+                        let m;
+                        re.lastIndex = 0;
+                        while ((m = re.exec(up)) !== null) {
+                            const p = loNormPlate(`${m[1]} ${m[2]} ${m[3]}`);
+                            addPlate(p, bonus);
+                        }
+                    };
+                    scan(/\b([A-Z]{1,2})[\s-]?(\d{1,4})[\s-]?([A-Z]{1,3})\b/g, near ? 2.5 : 0.5);
+                    scan(/\b([0-9]{1,2})\s(\d{1,4})\s([A-Z]{1,3})\b/g, near ? 2 : 0.4);
+                });
+                let bestPlate = '', bestPlateSc = -1;
+                cands.forEach((sc, p) => { if (sc > bestPlateSc) { bestPlateSc = sc; bestPlate = p; } });
+                if (bestPlate) out.vehicleNumber = bestPlate;
             }
             return out;
         }
@@ -9659,7 +10074,7 @@
                     gzip: true,
                     logger: m => { if (typeof LO_STATE.activeLogger === 'function') LO_STATE.activeLogger(m); }
                 }).then(async w => {
-                    try { await w.setParameters({ preserve_interword_spaces: '1' }); } catch (e) { /* abaikan */ }
+                    try { await w.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: '3' }); } catch (e) { /* abaikan */ }
                     return w;
                 }).catch(err => { loOcrWorkerPromise = null; throw err; });
             }
@@ -9749,25 +10164,162 @@
             const score = r => loOcrFieldCount(String((r && r.text) || '')) * 100 + (typeof (r && r.confidence) === 'number' ? r.confidence : 50) * 0.5;
             return score(b) > score(a) ? b : a;
         }
+        /* Potong area fokus dari kanvas lalu perbesar, agar teks kecil (segel/driver) tegas. */
+        function loCropCanvas(src, box, maxDim) {
+            const x0 = Math.max(0, Math.round(box.x0)), y0 = Math.max(0, Math.round(box.y0));
+            const x1 = Math.min(src.width, Math.round(box.x1)), y1 = Math.min(src.height, Math.round(box.y1));
+            const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+            const c = document.createElement('canvas');
+            const s = Math.min(3.2, maxDim / Math.max(w, h));
+            c.width = Math.max(1, Math.round(w * s));
+            c.height = Math.max(1, Math.round(h * s));
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(src, x0, y0, w, h, 0, 0, c.width, c.height);
+            return c;
+        }
+        /* Tentukan area fokus berdasarkan posisi kata dari OCR pertama:
+           blok "Vehicle - Driver" s/d "Seal number" (kanan) dan blok Batch/Segel Bawah. */
+        function loFocusBoxes(canvas, words) {
+            const W = canvas.width, H = canvas.height;
+            const list = Array.isArray(words) ? words : [];
+            const textOf = w => String((w && w.text) || '').replace(/[^A-Za-z]/g, '');
+            const findW = re => list.find(w => re.test(textOf(w)));
+            const veh = findW(/^veh/i);
+            const seal = list.find(w => /^(?:seal|segel|seat|sege)/i.test(textOf(w)));
+            const batch = findW(/^batch/i);
+            const bawah = findW(/^bawah/i);
+            const box = (x0, y0, x1, y1) => ({
+                x0: Math.max(0, Math.round(x0)), y0: Math.max(0, Math.round(y0)),
+                x1: Math.min(W, Math.round(x1)), y1: Math.min(H, Math.round(y1))
+            });
+            const right = box(
+                veh ? veh.bbox.x0 - W * 0.05 : W * 0.40,
+                veh ? veh.bbox.y0 - H * 0.09 : H * 0.10,
+                W,
+                seal ? Math.max(seal.bbox.y1 + H * 0.08, (veh ? veh.bbox.y1 : 0) + H * 0.16) : H * 0.52
+            );
+            const bottom = box(
+                0,
+                batch ? batch.bbox.y0 - H * 0.06 : H * 0.50,
+                W * 0.64,
+                bawah ? Math.min(H, bawah.bbox.y1 + H * 0.06) : H * 0.98
+            );
+            return {
+                right: right.y1 - right.y0 > H * 0.05 && right.x1 - right.x0 > W * 0.15 ? right : null,
+                bottom: bottom.y1 - bottom.y0 > H * 0.05 ? bottom : null
+            };
+        }
         async function loOcrRecognizeBest(baseCanvas, seq, jobActive, from, to) {
             const span = Math.max(1, to - from);
-            const mid = from + Math.round(span * 0.55);
-            const primary = loCanvasForOcr(baseCanvas, 'contrast');
-            const first = await loOcrCanvas(primary, seq, jobActive, from, mid);
-            if (!jobActive()) throw new Error('Dibatalkan');
-            if (!loOcrNeedsSecondPass(first)) {
-                loSetOcrProgress(to, 'Menyelesaikan OCR...');
-                return first;
+            let cursor = from;
+            const step = n => Math.round(span * n);
+            const addRes = (r, w) => {
+                if (!r || !r.text || !String(r.text).trim()) return;
+                text += '\n' + r.text;
+                if (typeof r.confidence === 'number') conf = Math.max(conf, r.confidence);
+            };
+            let conf = 0;
+            // Lapisan 1: dua mode halaman penuh. Mode "plain" membaca teks tipis dengan
+            // baik; mode "contrast" memperkuat teks pudar. Keduanya digabung karena
+            // masing-masing bisa unggul pada foto yang berbeda.
+            const first = await loOcrCanvas(loCanvasForOcr(baseCanvas, 'plain'), seq, jobActive, cursor, cursor + step(0.30));
+            cursor += step(0.30);
+            const firstContrast = await loOcrCanvas(loCanvasForOcr(baseCanvas, 'contrast'), seq, jobActive, cursor, cursor + step(0.30));
+            cursor += step(0.30);
+            let text = (first.text || '') + '\n' + (firstContrast.text || '');
+            conf = Math.max(typeof first.confidence === 'number' ? first.confidence : 0, typeof firstContrast.confidence === 'number' ? firstContrast.confidence : 0);
+            let parsed = loParseOcrText(text);
+            const need = k => !String(parsed[k] || '').trim();
+            // Gabungkan kata dari kedua mode agar kotak fokus tetap ditemukan walau
+            // salah satu mode gagal membaca label.
+            const allWords = [...(Array.isArray(first.words) ? first.words : []), ...(Array.isArray(firstContrast.words) ? firstContrast.words : [])];
+            const boxes = loFocusBoxes(baseCanvas, allWords);
+            const drvNow = () => String(parsed.driverName || '');
+            const driverWeak = () => {
+                const d = drvNow();
+                return d.length > 0 && (d.replace(/[^A-Za-z]/g, '').length < 4 || !LO_DRIVER_NAMES.some(n => n.toUpperCase() === d.toUpperCase()));
+            };
+            const sealToks = v => String(v || '').match(/\b\d{6,7}\b/g) || [];
+            const sealWeak = v => { const t = sealToks(v); return !t.length || t.some(x => !/^[01689]\d{5,6}$/.test(x)); };
+
+            // Lapisan 2: crop blok kanan (Driver / plat / segel atas) diperbesar.
+            // Mode plain dan contrast masing-masing bisa lebih tepat (mis. foto kecil
+            // butuh contrast, foto lain butuh plain), jadi keduanya dibaca lalu digabung.
+            if (boxes.right) {
+                if (!jobActive()) throw new Error('Dibatalkan');
+                loSetOcrProgress(cursor, 'Membaca ulang area driver & segel...');
+                const rcPlain = loCropCanvas(baseCanvas, boxes.right, 2400);
+                const rp = await loOcrCanvas(loCanvasForOcr(rcPlain, 'plain'), seq, jobActive, cursor, cursor + step(0.13));
+                cursor += step(0.13);
+                addRes(rp);
+                parsed = loParseOcrText(text);
+                if (!jobActive()) throw new Error('Dibatalkan');
+                const rContrast = await loOcrCanvas(loCanvasForOcr(loCropCanvas(baseCanvas, boxes.right, 2400), 'contrast'), seq, jobActive, cursor, cursor + step(0.13));
+                cursor += step(0.13);
+                addRes(rContrast);
+                parsed = loParseOcrText(text);
             }
-            loSetOcrProgress(mid + 1, 'Mengenali ulang teks (lapisan kontras)...');
-            const alt = loCanvasForOcr(baseCanvas, 'otsu');
-            const second = await loOcrCanvas(alt, seq, jobActive, mid + 1, Math.max(mid + 2, to));
-            if (!jobActive()) throw new Error('Dibatalkan');
-            const best = loPickBetterOcr(first, second);
+
+            // Lapisan 3: crop blok bawah (No. Batch / Segel Bawah) diperbesar.
+            // Mode plain dipakai lebih dulu karena crop bawah sangat jarang teksnya
+            // sehingga peregangan kontras justru membuat latar gelap dan gagal baca.
+            const batchWeak = () => !!parsed.batchNo && !/^\d{7,9}$/.test(parsed.batchNo);
+            const bottomIssue = () => need('batchNo') || batchWeak() || need('sealBottom') || sealWeak(parsed.sealBottom) || need('qty') || need('curahName');
+            if (boxes.bottom && bottomIssue()) {
+                if (!jobActive()) throw new Error('Dibatalkan');
+                loSetOcrProgress(cursor, 'Membaca ulang area batch & segel bawah...');
+                const bcPlain = loCropCanvas(baseCanvas, boxes.bottom, 2000);
+                const bp = await loOcrCanvas(loCanvasForOcr(bcPlain, 'plain'), seq, jobActive, cursor, cursor + step(0.10));
+                cursor += step(0.10);
+                addRes(bp);
+                parsed = loParseOcrText(text);
+                if (bottomIssue()) {
+                    if (!jobActive()) throw new Error('Dibatalkan');
+                    const br = await loOcrCanvas(loCanvasForOcr(loCropCanvas(baseCanvas, boxes.bottom, 2000), 'contrast'), seq, jobActive, cursor, cursor + step(0.06));
+                    cursor += step(0.06);
+                    addRes(br);
+                    parsed = loParseOcrText(text);
+                }
+            }
+
+            // Lapisan 4: baris rentang segel ("168958 s/d 168965") dibaca ulang
+            // dengan mode satu baris pada zoom tinggi agar angka tidak salah baca.
+            if (sealWeak(parsed.sealNumber) || sealWeak(parsed.sealBottom)) {
+                const sdWords = allWords.filter(w => /^(?:s\s*\/?\s*d|sid|sd)$/i.test(String((w && w.text) || '').replace(/[^A-Za-z\/]/g, '')));
+                for (const sd of sdWords.slice(0, 2)) {
+                    if (!jobActive()) throw new Error('Dibatalkan');
+                    const y0 = sd.bbox.y0 - 30, y1 = sd.bbox.y1 + 30;
+                    const nums = allWords.filter(w => {
+                        const t = String((w && w.text) || '');
+                        return /^\d{6,7}$/.test(t) && w.bbox.y1 > y0 && w.bbox.y0 < y1;
+                    });
+                    if (nums.length < 2) continue;
+                    const bx0 = Math.min(...nums.map(w => w.bbox.x0)) - 60;
+                    const bx1 = Math.max(...nums.map(w => w.bbox.x1)) + 60;
+                    const by0 = Math.min(...nums.map(w => w.bbox.y0)) - 12;
+                    const by1 = Math.max(...nums.map(w => w.bbox.y1)) + 12;
+                    const sc = loCanvasForOcr(loCropCanvas(baseCanvas, { x0: bx0, y0: by0, x1: bx1, y1: by1 }, 1600), 'plain');
+                    const sr = await loOcrCanvas(sc, seq, jobActive, cursor, to, '7');
+                    addRes(sr);
+                }
+                parsed = loParseOcrText(text);
+            }
+
+            // Lapisan cadangan: bila hasil masih minim, ulangi seluruh halaman dengan Otsu.
+            if (loOcrFieldCount(text) < 6) {
+                if (!jobActive()) throw new Error('Dibatalkan');
+                loSetOcrProgress(cursor, 'Mengenali ulang teks (lapisan Otsu)...');
+                const alt = loCanvasForOcr(baseCanvas, 'otsu');
+                const second = await loOcrCanvas(alt, seq, jobActive, cursor, to);
+                addRes(second);
+            }
             loSetOcrProgress(to, 'Menyelesaikan OCR...');
-            return best;
+            return { text, confidence: conf || null, direct: false };
         }
-        async function loOcrCanvas(canvas, seq, jobActive, from, to) {
+        async function loOcrCanvas(canvas, seq, jobActive, from, to, psm) {
             const span = Math.max(1, to - from);
             LO_STATE.activeLogger = m => {
                 if (seq !== loOcrJobSeq) return;
@@ -9785,11 +10337,25 @@
                 const worker = await loEnsureOcrWorker();
                 if (!jobActive()) throw new Error('Dibatalkan');
                 loSetOcrProgress(from + Math.round(0.2 * span), 'Mengenali teks...');
-                const res = await worker.recognize(canvas);
+                // PSM harus selalu diset eksplisit: panggilan recognize pertama tanpa
+                // tessedit_pageseg_mode eksplisit (mis. '3') terbukti memberi hasil jauh lebih buruk.
+                const psmMode = psm ? String(psm) : '3';
+                try { await worker.setParameters({ tessedit_pageseg_mode: psmMode }); } catch (e) {}
+                let res;
+                try {
+                    res = await worker.recognize(canvas);
+                } finally {
+                    if (psmMode !== '3') { try { await worker.setParameters({ tessedit_pageseg_mode: '3' }); } catch (e) {} }
+                }
                 if (!jobActive()) throw new Error('Dibatalkan');
                 const d = (res && res.data) || {};
                 loSetOcrProgress(to, 'Teks terbaca');
-                return { text: String(d.text || ''), confidence: typeof d.confidence === 'number' ? d.confidence : null, direct: false };
+                return {
+                    text: String(d.text || ''),
+                    confidence: typeof d.confidence === 'number' ? d.confidence : null,
+                    words: Array.isArray(d.words) ? d.words : [],
+                    direct: false
+                };
             } finally {
                 LO_STATE.activeLogger = null;
             }
@@ -9799,7 +10365,29 @@
             loSetOcrProgress(10, 'Menyiapkan gambar untuk OCR...');
             const img = await loLoadImage(dataUrl);
             if (!jobActive()) throw new Error('Dibatalkan');
-            const canvas = loDrawImageToCanvas(img, 2600, true);
+            const canvas = loDrawImageToCanvas(img, 3200, true);
+            const maxSide = Math.max(img.naturalWidth || img.width || 1, img.naturalHeight || img.height || 1);
+            // Foto kecil (< 800 px) teksnya sangat kecil: baca sekali pada skala
+            // standar lalu ulangi pada skala 2200 px. Hasil skala besar diletakkan
+            // lebih dulu (nomor dokumen lebih tepat), sedang hasil skala standar
+            // tetap menambah kandidat (mis. plat nomor) yang bisa menang lewat skor.
+            if (maxSide < 800) {
+                const lo0 = await loOcrRecognizeBest(canvas, seq, jobActive, 14, 48);
+                if (!jobActive()) throw new Error('Dibatalkan');
+                loSetOcrProgress(50, 'Memperbesar foto kecil untuk OCR...');
+                const scale = Math.min(4, 2200 / maxSide);
+                const hi = document.createElement('canvas');
+                hi.width = Math.max(1, Math.round((img.naturalWidth || img.width || 1) * scale));
+                hi.height = Math.max(1, Math.round((img.naturalHeight || img.height || 1) * scale));
+                const hx = hi.getContext('2d');
+                hx.fillStyle = '#ffffff'; hx.fillRect(0, 0, hi.width, hi.height);
+                hx.imageSmoothingEnabled = true; hx.imageSmoothingQuality = 'high';
+                hx.drawImage(img, 0, 0, hi.width, hi.height);
+                const hiRes = await loOcrRecognizeBest(hi, seq, jobActive, 52, 99);
+                const conf = Math.max(lo0.confidence || 0, hiRes.confidence || 0);
+                loSetOcrProgress(100, 'Menyelesaikan OCR...');
+                return { text: hiRes.text + '\n' + lo0.text, confidence: conf || null, direct: false };
+            }
             return await loOcrRecognizeBest(canvas, seq, jobActive, 14, 99);
         }
         function loPdfTextContent(items) {
@@ -9909,6 +10497,7 @@
             try {
                 let dataUrl = await loReadFileAsDataUrl(file);
                 if (!jobActive()) return;
+                const ocrSource = dataUrl;   // OCR memakai foto asli (kualitas terbaik), unggahan memakai versi terkompresi
                 if (isPdf) {
                     if (dataUrl.length > 7.9 * 1024 * 1024) throw new Error('Ukuran PDF terlalu besar untuk diunggah (maks. 5,5 MB).');
                     LO_STATE.pendingDataUrl = dataUrl;
@@ -9928,7 +10517,7 @@
                 loSetOcrBadge('pending', isPdf ? 'Memproses PDF...' : 'Menjalankan OCR...');
                 let result;
                 try {
-                    result = isPdf ? await loOcrPdf(dataUrl, seq, jobActive) : await loOcrImage(dataUrl, seq, jobActive);
+                    result = isPdf ? await loOcrPdf(dataUrl, seq, jobActive) : await loOcrImage(ocrSource, seq, jobActive);
                 } catch (ocrErr) {
                     if (!jobActive()) return;
                     if (String(ocrErr && ocrErr.message) === 'Dibatalkan') return;
