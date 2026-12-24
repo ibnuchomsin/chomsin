@@ -118,13 +118,13 @@ $DATETIME_COLS = ['created_at'];
 $DATE_COLS     = ['due_date', 'purchase_date'];
 
 // kolom berkas foto/berkas yang otomatis dipindah ke folder uploads/
-$FILE_IMAGE_COLS = ['image','after_image','before_image','sign_dibuat','sign_diperiksa','sign_diketahui','attachment_path'];
+$FILE_IMAGE_COLS = ['image','after_image','before_image','photo','sign_dibuat','sign_diperiksa','sign_diketahui','attachment_path'];
 $FILE_DOC_COLS   = ['file_data'];
 
 $TABLES = [
     'Users' => [
         'table' => 'users',
-        'cols'  => ['id','username','name','role','dept','status','password','permissions','login_count','created_at'],
+        'cols'  => ['id','username','name','photo','role','dept','status','password','permissions','login_count','created_at'],
         'json'  => ['permissions'],
         'num'   => ['login_count'],
     ],
@@ -1173,6 +1173,46 @@ case 'changePassword': {
     $u2->close();
 
     respond(['ok' => true, 'message' => 'Password berhasil diganti']);
+}
+
+/* ------------------------------------------------------------
+ * 2c. updateProfilePhoto - ganti/hapus foto profil akun sendiri
+ *     Semua user yang login boleh mengganti foto miliknya sendiri.
+ *     Hanya menerima data-URL gambar atau string kosong (hapus).
+ * ------------------------------------------------------------ */
+case 'updateProfilePhoto': {
+    requireAuth();
+    $uid = (string)$_SESSION['kaizen_user_id'];
+    $raw = $body['photo'] ?? '';
+    if (!is_string($raw)) fail('Data foto tidak valid');
+    $raw = trim($raw);
+    $newPath = null;
+    if ($raw !== '') {
+        if (!preg_match('#^data:image/(jpeg|jpg|pjpeg|png|webp|gif);base64,#i', $raw)) {
+            fail('Format foto tidak valid: gunakan gambar JPG, PNG, WebP, atau GIF.', 400);
+        }
+        if (strlen($raw) > 8 * 1024 * 1024) fail('Ukuran foto terlalu besar', 413);
+        $newPath = storeBase64ToUploads($raw, 'user', 'photo', $IMG_EXTS, []);
+        if ($newPath === null) fail('Foto tidak valid atau rusak.', 400);
+    }
+
+    $st = $DB->prepare('SELECT id FROM users WHERE id = ? LIMIT 1');
+    $st->bind_param('s', $uid);
+    $st->execute();
+    $st->store_result();
+    if ($st->num_rows === 0) { $st->close(); fail('User tidak ditemukan', 404); }
+    $st->close();
+
+    $up = $DB->prepare('UPDATE users SET photo = ? WHERE id = ?');
+    $up->bind_param('ss', $newPath, $uid);
+    if (!$up->execute()) { $up->close(); fail('Gagal menyimpan foto profil.', 500); }
+    $up->close();
+
+    respond([
+        'ok'      => true,
+        'photo'   => $newPath,
+        'message' => $newPath === null ? 'Foto profil berhasil dihapus.' : 'Foto profil berhasil diperbarui.',
+    ]);
 }
 
 /* ------------------------------------------------------------

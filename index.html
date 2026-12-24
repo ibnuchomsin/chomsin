@@ -366,7 +366,7 @@
 
             <div class="relative p-4 mx-3 my-4 bg-slate-800/60 rounded-2xl border border-slate-700/50 flex items-center justify-between shrink-0" id="sidebarUserCard">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div id="userAvatar" class="w-9 h-9 rounded-full bg-brand-600 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow">SA</div>
+                    <div id="userAvatar" class="w-9 h-9 rounded-full bg-brand-600 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow overflow-hidden">SA</div>
                     <div class="min-w-0 userNameBox">
                         <h4 id="userName" class="text-xs font-bold text-white truncate">Administrator</h4>
                         <span id="userBadge" class="inline-block text-[9px] font-extrabold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-800 uppercase">Superadmin</span>
@@ -375,7 +375,10 @@
                 <button type="button" id="sidebarUserMenuBtn" onclick="toggleSidebarUserMenu(event)" class="text-slate-400 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-slate-700/50 shrink-0" title="Menu akun" aria-haspopup="true" aria-expanded="false" aria-label="Menu akun">
                     <i id="sidebarUserMenuCaret" class="fas fa-chevron-down text-[10px] transition-transform duration-200"></i>
                 </button>
-                <div id="sidebarUserMenu" role="menu" class="hide absolute right-0 top-full mt-1 w-44 bg-[#2b241c] border border-[#4a3f31] rounded-xl shadow-xl shadow-black/40 py-1 z-50 overflow-hidden">
+                <div id="sidebarUserMenu" role="menu" class="hide absolute right-0 top-full mt-1 w-48 bg-[#2b241c] border border-[#4a3f31] rounded-xl shadow-xl shadow-black/40 py-1 z-50 overflow-hidden">
+                    <button type="button" role="menuitem" onclick="sidebarUserMenuAction('photo')" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-[11px] font-bold text-slate-200 hover:bg-white/5 transition-colors">
+                        <i class="fas fa-camera text-sky-400 w-4 text-center"></i> Ganti Foto Profil
+                    </button>
                     <button type="button" role="menuitem" onclick="sidebarUserMenuAction('password')" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-[11px] font-bold text-slate-200 hover:bg-white/5 transition-colors">
                         <i class="fas fa-key text-amber-400 w-4 text-center"></i> Ganti Password
                     </button>
@@ -609,7 +612,7 @@
                 <div id="divider-export-master" class="h-6 w-px bg-slate-200 hidden sm:block"></div>
                 <div class="relative shrink-0">
                     <button id="userMenuBtn" onclick="toggleUserMenu(event)" class="flex items-center justify-center gap-1.5 sm:gap-2 h-11 sm:h-9 px-2.5 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-2xl sm:rounded-xl border border-slate-200 transition-all shadow-sm shrink-0" title="Menu Akun" aria-label="Menu Akun" aria-haspopup="true" aria-expanded="false">
-                        <span class="w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-white text-brand-600 border border-brand-100 shadow-sm flex items-center justify-center shrink-0">
+                        <span id="topbarAvatar" class="w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-white text-brand-600 border border-brand-100 shadow-sm flex items-center justify-center shrink-0 overflow-hidden">
                             <i class="fas fa-user text-sm sm:text-[13px]"></i>
                         </span>
                         <i id="userMenuCaret" class="fas fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200"></i>
@@ -619,6 +622,9 @@
                             <p id="userMenuName" class="text-xs font-bold text-slate-700 truncate">Administrator</p>
                             <p class="text-[10px] text-slate-400 font-semibold">Menu Akun</p>
                         </div>
+                        <button onclick="userMenuAction('photo')" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors">
+                            <i class="fas fa-camera text-brand-600 w-4"></i> Ganti Foto Profil
+                        </button>
                         <button onclick="userMenuAction('password')" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors">
                             <i class="fas fa-key text-brand-600 w-4"></i> Ganti Password
                         </button>
@@ -3977,6 +3983,26 @@
             </div>
             <form id="userForm" onsubmit="saveUser(event)" class="space-y-4">
                 <input type="hidden" id="uId">
+                <div class="flex items-center gap-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
+                    <div class="relative w-16 h-16 rounded-full overflow-hidden bg-gradient-to-br from-brand-500 to-purple-600 text-white flex items-center justify-center font-bold text-lg shrink-0 shadow">
+                        <div id="uPhotoPreview" class="hide absolute inset-0"><img alt="Preview foto profil" class="w-full h-full object-cover"></div>
+                        <div id="uPhotoFallback" class="absolute inset-0 flex items-center justify-center">U</div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-0.5">Foto Profil</label>
+                        <p class="text-[10px] text-slate-400 leading-relaxed mb-2">Opsional. JPG / PNG / WebP, otomatis dikompres.</p>
+                        <input type="hidden" id="uPhotoData">
+                        <input type="file" id="uPhotoFile" accept="image/*" class="hidden" onchange="compressAndSetImage(this, 'uPhotoPreview', 'uPhotoData', 'uPhotoFallback')">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="document.getElementById('uPhotoFile').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-brand-300 hover:text-brand-700 text-[11px] font-bold text-slate-600 transition-colors">
+                                <i class="fas fa-camera"></i> Pilih Foto
+                            </button>
+                            <button type="button" onclick="removeProfilePhoto('uPhotoPreview', 'uPhotoFallback', 'uPhotoData', 'uPhotoFile')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-rose-300 hover:text-rose-600 text-[11px] font-bold text-slate-500 transition-colors">
+                                <i class="fas fa-trash-can"></i> Hapus
+                            </button>
+                        </div>
+                    </div>
+                </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Username</label>
@@ -3997,7 +4023,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Nama Lengkap</label>
-                    <input type="text" id="uName" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brand-500" placeholder="Budi Santoso">
+                    <input type="text" id="uName" required oninput="syncUserPhotoFallback('uPhotoData', 'uPhotoFallback', 'uName')" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-brand-500" placeholder="Budi Santoso">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Departemen</label>
@@ -4498,6 +4524,41 @@
         </div>
     </div>
 
+    <!-- MODAL GANTI FOTO PROFIL (akun sendiri) -->
+    <div id="profilePhotoModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="closeModal('profilePhotoModal')">
+        <div class="bg-white max-w-sm w-full rounded-3xl overflow-hidden shadow-2xl modal-animate" onclick="event.stopPropagation()">
+            <form onsubmit="handleChangeProfilePhoto(event)" class="p-6 space-y-4">
+                <div class="text-center space-y-2">
+                    <div class="relative w-24 h-24 mx-auto rounded-full overflow-hidden bg-gradient-to-br from-brand-500 to-purple-600 text-white flex items-center justify-center font-bold text-2xl shadow-lg ring-4 ring-brand-50">
+                        <div id="profilePhotoPreview" class="hide absolute inset-0"><img alt="Preview foto profil" class="w-full h-full object-cover"></div>
+                        <div id="profilePhotoFallback" class="absolute inset-0 flex items-center justify-center">U</div>
+                    </div>
+                    <h3 class="font-bold text-slate-800 text-sm pt-1">Ganti Foto Profil</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">Pilih foto JPG / PNG / WebP. Foto otomatis dikompres dan hanya mengubah foto profil akun Anda sendiri.</p>
+                </div>
+
+                <input type="hidden" id="profilePhotoData">
+                <input type="file" id="profilePhotoFile" accept="image/*" class="hidden" onchange="compressAndSetImage(this, 'profilePhotoPreview', 'profilePhotoData', 'profilePhotoFallback')">
+
+                <div class="flex gap-2">
+                    <button type="button" onclick="document.getElementById('profilePhotoFile').click()" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 bg-white border border-slate-200 hover:border-brand-300 hover:text-brand-700 rounded-xl text-xs font-bold text-slate-600 transition-colors">
+                        <i class="fas fa-camera"></i> Pilih Foto
+                    </button>
+                    <button type="button" onclick="removeProfilePhoto('profilePhotoPreview', 'profilePhotoFallback', 'profilePhotoData', 'profilePhotoFile')" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 bg-white border border-slate-200 hover:border-rose-300 hover:text-rose-600 rounded-xl text-xs font-bold text-slate-500 transition-colors">
+                        <i class="fas fa-trash-can"></i> Hapus Foto
+                    </button>
+                </div>
+
+                <div id="profilePhotoError" class="hide p-2.5 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-600 text-xs font-semibold text-center"></div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeModal('profilePhotoModal')" class="flex-1 py-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50">Batal</button>
+                    <button type="submit" id="btnChangeProfilePhoto" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-md">Simpan Foto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL GANTI PASSWORD (ubah password akun sendiri) -->
     <div id="passwordModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="closeModal('passwordModal')">
         <div class="bg-white max-w-sm w-full rounded-3xl overflow-hidden shadow-2xl modal-animate" onclick="event.stopPropagation()">
@@ -4622,6 +4683,59 @@
                 permissions: normalizePermissions(u.permissions, u.role),
                 loginCount: Number(u.loginCount) || 0
             }));
+        }
+
+        /* ---------- Foto profil user (tampilan + modal admin/mandiri) ---------- */
+        function userPhotoPath(value) {
+            const raw = (value && typeof value === 'object') ? value.photo : value;
+            const s = String(raw || '').trim();
+            return /^\/kaizen\/uploads\/[A-Za-z0-9._-]+$/.test(s) ? s : '';
+        }
+        function userInitials(name) {
+            const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+            if (!parts.length) return 'U';
+            return parts.slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase();
+        }
+        function updateProfilePhotoPreview(previewId, fallbackId, hiddenId, value, initials) {
+            const preview = document.getElementById(previewId);
+            const fallback = document.getElementById(fallbackId);
+            const hidden = document.getElementById(hiddenId);
+            if (hidden) hidden.value = value || '';
+            const url = userPhotoPath(value);
+            if (preview) {
+                const img = preview.querySelector('img');
+                if (url && img) {
+                    img.src = url;
+                    preview.classList.remove('hide');
+                } else {
+                    if (img) img.src = '';
+                    preview.classList.add('hide');
+                }
+            }
+            if (fallback) {
+                fallback.textContent = initials || 'U';
+                fallback.classList.toggle('hide', !!url);
+            }
+        }
+        function removeProfilePhoto(previewId, fallbackId, hiddenId, fileInputId) {
+            const hidden = document.getElementById(hiddenId);
+            if (hidden) hidden.value = '';
+            const input = document.getElementById(fileInputId);
+            if (input) input.value = '';
+            const preview = document.getElementById(previewId);
+            if (preview) {
+                const img = preview.querySelector('img');
+                if (img) img.src = '';
+                preview.classList.add('hide');
+            }
+            const fallback = document.getElementById(fallbackId);
+            if (fallback) fallback.classList.remove('hide');
+        }
+        function syncUserPhotoFallback(hiddenId, fallbackId, nameId) {
+            const hidden = document.getElementById(hiddenId);
+            const fallback = document.getElementById(fallbackId);
+            const nameEl = document.getElementById(nameId);
+            if (hidden && !hidden.value && fallback) fallback.textContent = userInitials(nameEl ? nameEl.value : '');
         }
 
         function navigateTab(e, tabId) {
@@ -5551,6 +5665,7 @@
 
         function userMenuAction(type) {
             closeUserMenu();
+            if (type === 'photo') openProfilePhotoModal();
             if (type === 'password') openChangePasswordModal();
             if (type === 'logout') logout();
         }
@@ -5591,8 +5706,76 @@
 
         function sidebarUserMenuAction(type) {
             closeSidebarUserMenu();
+            if (type === 'photo') openProfilePhotoModal();
             if (type === 'password') openChangePasswordModal();
             if (type === 'logout') logout();
+        }
+
+        /* ===== GANTI FOTO PROFIL AKUN SENDIRI ===== */
+        function openProfilePhotoModal() {
+            const user = APP_STATE.currentUser;
+            if (!user) return;
+            document.getElementById('profilePhotoFile').value = '';
+            document.getElementById('profilePhotoError').classList.add('hide');
+            updateProfilePhotoPreview('profilePhotoPreview', 'profilePhotoFallback', 'profilePhotoData', user.photo || '', userInitials(user.name));
+            openModal('profilePhotoModal');
+        }
+
+        async function handleChangeProfilePhoto(e) {
+            if (e) e.preventDefault();
+            const user = APP_STATE.currentUser;
+            if (!user) return false;
+            const val = String(document.getElementById('profilePhotoData').value || '').trim();
+            const current = userPhotoPath(user.photo);
+            const err = document.getElementById('profilePhotoError');
+            const showErr = t => { err.textContent = t; err.classList.remove('hide'); };
+            err.classList.add('hide');
+
+            // Tidak ada perubahan (foto lama tetap atau sama-sama kosong)
+            if ((val === '' && current === '') || (val === current)) {
+                closeModal('profilePhotoModal');
+                showToast('Tidak ada perubahan foto profil.', 'info');
+                return false;
+            }
+            if (val !== '' && !/^data:image\/[a-z0-9.+-]+;base64,/i.test(val)) {
+                return showErr('Format foto tidak valid.');
+            }
+
+            const btn = document.getElementById('btnChangeProfilePhoto');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Menyimpan...';
+            btn.disabled = true;
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ op: 'updateProfilePhoto', photo: val })
+                });
+                const data = await res.json().catch(() => null);
+                if (res.status === 401) {
+                    closeModal('profilePhotoModal');
+                    sessionExpired();
+                    return false;
+                }
+                if (!data || !data.ok) {
+                    showErr((data && data.error) || 'Gagal menyimpan foto profil.');
+                    return false;
+                }
+                const newPhoto = data.photo || '';
+                const idx = USERS.findIndex(u => u.id === user.id);
+                if (idx > -1) USERS[idx] = { ...USERS[idx], photo: newPhoto };
+                APP_STATE.currentUser = idx > -1 ? USERS[idx] : { ...user, photo: newPhoto };
+                persistData();
+                updateRoleUI();
+                renderUsers();
+                closeModal('profilePhotoModal');
+                showToast(data.message || 'Foto profil berhasil diperbarui.', 'success');
+            } catch (ex) {
+                showErr('Koneksi ke server gagal! Periksa jaringan.');
+            }
+            btn.innerHTML = orig;
+            btn.disabled = false;
+            return false;
         }
 
         /* ===== GANTI PASSWORD AKUN SENDIRI ===== */
@@ -6008,7 +6191,17 @@
             if (!APP_STATE.currentUser) return;
             const user = APP_STATE.currentUser;
             document.getElementById('userName').textContent = user.name;
-            document.getElementById('userAvatar').textContent = (user.name || 'U').split(' ').map(n=>n[0]).join('').substring(0,2).toUpperCase();
+            const avatarEl = document.getElementById('userAvatar');
+            const avatarPhoto = userPhotoPath(user.photo);
+            if (avatarEl) {
+                if (avatarPhoto) avatarEl.innerHTML = `<img src="${escapeHTML(avatarPhoto)}" alt="Foto profil" class="w-full h-full object-cover">`;
+                else avatarEl.textContent = (user.name || 'U').split(' ').map(n=>n[0]).join('').substring(0,2).toUpperCase();
+            }
+            const topbarAvatar = document.getElementById('topbarAvatar');
+            if (topbarAvatar) {
+                if (avatarPhoto) topbarAvatar.innerHTML = `<img src="${escapeHTML(avatarPhoto)}" alt="Foto profil" class="w-full h-full object-cover">`;
+                else topbarAvatar.innerHTML = `<i class="fas fa-user text-sm sm:text-[13px]"></i>`;
+            }
             const badge = document.getElementById('userBadge');
             badge.textContent = user.role;
             badge.className = 'inline-block text-[9px] font-extrabold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-md uppercase';
@@ -6082,7 +6275,7 @@
             }
         }
 
-        function compressAndSetImage(inputEl, previewId, hiddenInputId) {
+        function compressAndSetImage(inputEl, previewId, hiddenInputId, fallbackId = null) {
             const file = inputEl.files[0];
             if (!file) return;
 
@@ -6133,6 +6326,10 @@
                     if (prev) {
                         prev.querySelector('img').src = compressedDataUrl;
                         prev.classList.remove('hide');
+                    }
+                    if (fallbackId) {
+                        const fb = document.getElementById(fallbackId);
+                        if (fb) fb.classList.add('hide');
                     }
                 } catch (e) {
                     showToast('Gagal memproses gambar.', 'error');
@@ -17084,6 +17281,7 @@
                     const mfaOn = MFA_MAP && MFA_MAP[u.id] && MFA_MAP[u.id].enabled;
                     const mfaBadge = mfaOn ? `<span class="inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold border bg-purple-50 text-purple-700 border-purple-200 uppercase" title="Verifikasi 2 Langkah (OTP) aktif"><i class="fas fa-shield-halved"></i> MFA</span>` : '';
                     const perms = normalizePermissions(u.permissions, u.role);
+                    const uPhoto = userPhotoPath(u.photo);
                     
                     let permissionsHtml = '';
                     if (u.role === 'superadmin') {
@@ -17101,8 +17299,8 @@
                     return `
                         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
                             <div class="flex items-start gap-4">
-                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-500 to-purple-600 text-white flex items-center justify-center font-bold text-lg shadow-lg shrink-0">
-                                    ${escapeHTML((u.name || 'U').substring(0, 1).toUpperCase())}
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-500 to-purple-600 text-white flex items-center justify-center font-bold text-lg shadow-lg shrink-0 overflow-hidden">
+                                    ${uPhoto ? `<img src="${escapeHTML(uPhoto)}" alt="Foto profil ${escapeHTML(u.name || '')}" class="w-full h-full object-cover">` : escapeHTML((u.name || 'U').substring(0, 1).toUpperCase())}
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <h4 class="font-bold text-slate-800 text-sm truncate">${escapeHTML(u.name)}</h4>
@@ -17141,6 +17339,8 @@
             const form = document.getElementById('userForm');
             form.reset();
             document.getElementById('uId').value = '';
+            document.getElementById('uPhotoFile').value = '';
+            updateProfilePhotoPreview('uPhotoPreview', 'uPhotoFallback', 'uPhotoData', '', 'U');
             setPasswordHidden('uPassword', 'eyeIconUser');
             
             ['permTicket', 'permAsset', 'permGemba', 'permGembaQc', 'permDocument', 'permQcAudit', 'permQcLab', 'permQcPatrol', 'permQcOutgoing', 'permQcReceiving', 'permQcRcvBoard', 'permQcGrReport', 'permQcScan', 'permRsSupplier', 'permEmpProfile', 'permWarehouse', 'permWhTransaksi', 'permWhLedger', 'permWhPrintdn', 'permWhStockreport', 'permWhLoadingOrder', 'permWhLoadingReport'].forEach(cb => document.getElementById(cb).checked = false);
@@ -17178,6 +17378,7 @@
                     document.getElementById('uDept').value = u.dept;
                     document.getElementById('uRole').value = u.role;
                     document.getElementById('uStatus').value = u.status;
+                    updateProfilePhotoPreview('uPhotoPreview', 'uPhotoFallback', 'uPhotoData', u.photo || '', userInitials(u.name));
                     
                     const perms = normalizePermissions(u.permissions, u.role);
                     if(perms.includes('tickets')) document.getElementById('permTicket').checked = true;
@@ -17211,6 +17412,11 @@
             const dept = sanitizeInput(document.getElementById('uDept').value);
             const role = document.getElementById('uRole').value;
             const status = document.getElementById('uStatus').value;
+            const photoData = String(document.getElementById('uPhotoData').value || '').trim();
+            if (photoData !== '' && !userPhotoPath(photoData) && !/^data:image\//i.test(photoData)) {
+                showToast('Format foto profil tidak valid!', 'error');
+                return;
+            }
 
             // User BARU wajib berpassword (server akan hash bcrypt otomatis)
             if (!id && password === '') {
@@ -17259,29 +17465,41 @@
             }
 
             let updatedRecord;
+            let editIdx = -1;
             if (id) {
-                const idx = USERS.findIndex(x => x.id === id);
-                if (idx > -1) {
-                    USERS[idx] = { ...USERS[idx], username, name, dept, role, status, permissions };
+                editIdx = USERS.findIndex(x => x.id === id);
+                if (editIdx > -1) {
+                    USERS[editIdx] = { ...USERS[editIdx], username, name, dept, role, status, permissions, photo: photoData };
                     // Password hanya diganti bila kolomnya diisi; kosong = pertahankan yang lama
-                    if (password !== '') USERS[idx].password = password;
-                    updatedRecord = { ...USERS[idx] };
+                    if (password !== '') USERS[editIdx].password = password;
+                    updatedRecord = { ...USERS[editIdx] };
                     // Password lama jangan ikut dikirim saat tidak diganti (server juga menolak
                     // nilai kosong, tapi jangan sampai cache lokal mengirim ulang password lama)
                     if (password === '') delete updatedRecord.password;
                     if (APP_STATE.currentUser && APP_STATE.currentUser.id === id) {
-                        APP_STATE.currentUser = USERS[idx];
+                        APP_STATE.currentUser = USERS[editIdx];
                         updateRoleUI();
                     }
                 }
                 showToast('Data user diperbarui!', 'success');
             } else {
-                updatedRecord = { id: 'usr-' + Date.now(), username, password, name, dept, role, status, permissions, loginCount: 0, createdAt: new Date().toISOString() };
+                updatedRecord = { id: 'usr-' + Date.now(), username, password, name, photo: photoData, dept, role, status, permissions, loginCount: 0, createdAt: new Date().toISOString() };
                 USERS.push(updatedRecord);
                 showToast('User berhasil ditambahkan!', 'success');
             }
             
-            syncToSheet('Users', updatedRecord);
+            syncToSheet('Users', updatedRecord).then(ok => {
+                if (!ok) return;
+                if (editIdx > -1) {
+                    USERS[editIdx] = { ...USERS[editIdx], photo: updatedRecord.photo || '' };
+                    if (APP_STATE.currentUser && APP_STATE.currentUser.id === id) {
+                        APP_STATE.currentUser = USERS[editIdx];
+                        updateRoleUI();
+                    }
+                }
+                renderUsers();
+                persistData();
+            });
             persistData();
 
             // Verifikasi 2 Langkah: simpan setting MFA bersamaan dengan user
