@@ -40,6 +40,10 @@ header_remove('X-Powered-By');   // jangan bocorkan versi PHP
 const UPLOAD_DIR = __DIR__ . '/uploads';           // C:\xampp\htdocs\kaizen\uploads
 const UPLOAD_WEB = '/kaizen/uploads';              // path URL absolut dari web root
 const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;          // max 6MB per foto/berkas
+// Foto profil: batas dimensi mencegah decompression bomb / memori berlebih
+const PROFILE_PHOTO_MAX_SIDE = 4096;
+const PROFILE_PHOTO_MAX_PIXELS = 16000000;
+const PROFILE_PHOTO_PREFIX = 'users-photo-';
 const REMINDER_HOUR_REFRESH_DAYS = 3;              // ambang: <=3 hari menuju due_date
 
 // Rate limit login: file throttle di folder tools/ (sudah diblokir dari web)
@@ -509,6 +513,286 @@ function storeBase64ToUploads($value, string $tablePrefix, string $fieldCol, arr
     return UPLOAD_WEB . '/' . $name;
 }
 
+/* ------------------------------------------------------------
+ * FOTO PROFIL: validasi ketat + pembersihan struktur berkas.
+ * Hanya JPEG/PNG/WebP yang lolos; metadata (EXIF/XMP/komentar),
+ * chunk teks, dan byte tambahan di luar gambar dibuang. Server
+ * menulis nama acak dengan mode 'xb' sehingga tidak pernah
+ * menimpa berkas milik user lain.
+ * ------------------------------------------------------------ */
+function sanitizeJpegProfileBytes(string $bytes): ?string {
+    $len = strlen($bytes);
+    if ($len < 4 || substr($bytes, 0, 2) !== "\xFF\xD8") return null;
+    $out = "\xFF\xD8";
+    $pos = 2;
+    $seenSof = false;
+    $seenSos = false;
+    $seenEoi = false;
+    $sofMarkers = [0xC0,0xC1,0xC2,0xC3,0xC5,0xC6,0xC7,0xC9,0xCA,0xCB,0xCD,0xCE,0xCF];
+    while ($pos < $len) {
+        if (ord($bytes[$pos]) !== 0xFF) return null;
+        while ($pos < $len && ord($bytes[$pos]) === 0xFF) $pos++;
+        if ($pos >= $len) return null;
+        $marker = ord($bytes[$pos]);
+        $pos++;
+        if ($marker === 0x00 || $marker === 0xD8 || $marker === 0x01 || ($marker >= 0xD0 && $marker <= 0xD7)) return null;
+        if ($marker === 0xD9) {
+            $out .= "\xFF\xD9";
+            $seenEoi = true;
+            break;
+        }
+        if ($pos + 2 > $len) return null;
+        $seglen = (ord($bytes[$pos]) << 8) | ord($bytes[$pos + 1]);
+        if ($seglen < 2 || $pos + $seglen > $len) return null;
+        $seg = substr($bytes, $pos, $seglen);
+        $pos += $seglen;
+
+        // Buang semua APPn (EXIF/XMP/ICC) dan komentar; tolak segmen tak dikenal.
+        if (($marker >= 0xE0 && $marker <= 0xEF) || $marker === 0xFE) continue;
+        $isSos = ($marker === 0xDA);
+        $allowed = $isSos || in_array($marker, [0xDB, 0xC4, 0xDD, 0xDC, 0xCC], true) || in_array($marker, $sofMarkers, true);
+        if (!$allowed) return null;
+        if (in_array($marker, $sofMarkers, true)) $seenSof = true;
+        if ($isSos) $seenSos = true;
+        $out .= "\xFF" . chr($marker) . $seg;
+        if ($isSos) {
+            while ($pos < $len) {
+                $ff = strpos($bytes, "\xFF", $pos);
+                if ($ff === false) return null;
+                $out .= substr($bytes, $pos, $ff - $pos);
+                $q = $ff + 1;
+                while ($q < $len && ord($bytes[$q]) === 0xFF) $q++;
+                if ($q >= $len) return null;
+                $next = ord($bytes[$q]);
+                if ($next === 0x00) {
+                    $out .= "\xFF\x00";
+                    $pos = $q + 1;
+                    continue;
+                }
+                if ($next >= 0xD0 && $next <= 0xD7) {
+                    $out .= "\xFF" . chr($next);
+                    $pos = $q + 1;
+                    continue;
+                }
+                $pos = $ff;
+                break;
+            }
+        }
+    }
+    if (!$seenEoi || !$seenSof || !$seenSos) return null;
+    $info = @getimagesizefromstring($out);
+    if ($info === false || ($info[2] ?? 0) !== IMAGETYPE_JPEG) return null;
+    return $out;
+}
+
+function sanitizePngProfileBytes(string $bytes): ?string {
+    $sig = "\x89PNG\r\n\x1a\n";
+    $len = strlen($bytes);
+    if ($len < 33 || substr($bytes, 0, 8) !== $sig) return null;
+    $out = $sig;
+    $pos = 8;
+    $seenIhdr = false;
+    $seenPlte = false;
+    $seenTrns = false;
+    $seenIdat = false;
+    $idatDone = false;
+    $seenIend = false;
+    $colorType = -1;
+    while ($pos + 12 <= $len) {
+        $clen = unpack('N', substr($bytes, $pos, 4))[1];
+        $type = substr($bytes, $pos + 4, 4);
+        if (!preg_match('/^[A-Za-z]{4}$/', $type)) return null;
+        if ($clen > $len - $pos - 12) return null;
+        $data = substr($bytes, $pos + 8, $clen);
+        $crcStored = substr($bytes, $pos + 8 + $clen, 4);
+        $crcCalc = hash('crc32b', $type . $data, true);
+        if (!hash_equals($crcCalc, $crcStored)) return null;
+        $pos += 12 + $clen;
+
+        if (!$seenIhdr) {
+            if ($type !== 'IHDR' || $clen !== 13) return null;
+            $ihdr = unpack('Nw/Nh/Cdepth/Ccolor/Ccomp/Cfilter/Cinter', $data);
+            if ($ihdr['w'] < 1 || $ihdr['h'] < 1) return null;
+            if ($ihdr['w'] > PROFILE_PHOTO_MAX_SIDE || $ihdr['h'] > PROFILE_PHOTO_MAX_SIDE
+                || ($ihdr['w'] * $ihdr['h']) > PROFILE_PHOTO_MAX_PIXELS) return null;
+            if (!in_array($ihdr['depth'], [1,2,4,8,16], true)) return null;
+            if (!in_array($ihdr['color'], [0,2,3,4,6], true)) return null;
+            if ($ihdr['comp'] !== 0 || $ihdr['filter'] !== 0 || !in_array($ihdr['inter'], [0,1], true)) return null;
+            $colorType = $ihdr['color'];
+            $seenIhdr = true;
+            $out .= pack('N', $clen) . $type . $data . $crcCalc;
+            continue;
+        }
+        if ($type === 'IEND') {
+            if ($clen !== 0 || !$seenIdat) return null;
+            $out .= pack('N', 0) . 'IEND' . hash('crc32b', 'IEND', true);
+            $seenIend = true;
+            break; // byte setelah IEND dibuang
+        }
+        if ($type === 'IDAT') {
+            if ($idatDone) return null;
+            if ($colorType === 3 && !$seenPlte) return null;
+            $seenIdat = true;
+        } else {
+            if ($seenIdat) $idatDone = true;
+            if ($type === 'PLTE') {
+                if ($seenIdat || $seenPlte || $seenTrns || $clen === 0 || $clen > 768 || $clen % 3 !== 0) return null;
+                $seenPlte = true;
+            } elseif ($type === 'tRNS') {
+                if ($seenIdat || $seenTrns) return null;
+                $seenTrns = true;
+            } elseif (ord($type[0]) >= 65 && ord($type[0]) <= 90) {
+                return null; // chunk critical tak dikenal ditolak
+            } else {
+                continue; // chunk ancillary (teks/EXIF/waktu/dll) dibuang
+            }
+        }
+        $out .= pack('N', $clen) . $type . $data . $crcCalc;
+    }
+    if (!$seenIhdr || !$seenIdat || !$seenIend) return null;
+    $info = @getimagesizefromstring($out);
+    if ($info === false || ($info[2] ?? 0) !== IMAGETYPE_PNG) return null;
+    return $out;
+}
+
+function sanitizeWebpProfileBytes(string $bytes): ?string {
+    $len = strlen($bytes);
+    if ($len < 20 || substr($bytes, 0, 4) !== 'RIFF' || substr($bytes, 8, 4) !== 'WEBP') return null;
+    $riffSize = unpack('V', substr($bytes, 4, 4))[1];
+    if ($riffSize < 12 || $riffSize + 8 > $len) return null;
+    $end = $riffSize + 8;
+    $pos = 12;
+    $chunks = [];
+    $seenVp8x = false;
+    $seenVp8 = false;
+    $seenVp8l = false;
+    $seenAlph = false;
+    while ($pos + 8 <= $end) {
+        $fourcc = substr($bytes, $pos, 4);
+        $clen = unpack('V', substr($bytes, $pos + 4, 4))[1];
+        $dataStart = $pos + 8;
+        if ($clen > $end - $dataStart) return null;
+        $data = substr($bytes, $dataStart, $clen);
+        $pos = $dataStart + $clen + ($clen & 1);
+        if ($pos > $end) return null;
+        if (!preg_match('/^[A-Za-z0-9 ]{4}$/', $fourcc)) return null;
+        if ($fourcc === 'VP8X') {
+            if ($seenVp8x || !empty($chunks) || $clen !== 10) return null;
+            $flags = ord($data[0]);
+            if ($flags & 0x02) return null; // animasi ditolak
+            $data = chr($flags & 0x10) . substr($data, 1); // bersihkan flag ICC/EXIF/XMP
+            $chunks[] = ['VP8X', $data];
+            $seenVp8x = true;
+        } elseif ($fourcc === 'VP8 ' || $fourcc === 'VP8L') {
+            if ($seenVp8 || $seenVp8l) return null;
+            if (!$seenVp8x && !empty($chunks)) return null;
+            if ($fourcc === 'VP8 ') $seenVp8 = true; else $seenVp8l = true;
+            $chunks[] = [$fourcc, $data];
+        } elseif ($fourcc === 'ALPH') {
+            if (!$seenVp8x || $seenVp8 || $seenVp8l || $seenAlph) return null;
+            $seenAlph = true;
+            $chunks[] = ['ALPH', $data];
+        } else {
+            continue; // EXIF/XMP/ICCP/chunk lain dibuang
+        }
+    }
+    if (!($seenVp8 || $seenVp8l) || !$chunks) return null;
+    $body = 'WEBP';
+    foreach ($chunks as $ch) {
+        $data = $ch[1];
+        $body .= $ch[0] . pack('V', strlen($data)) . $data . ((strlen($data) & 1) ? "\x00" : '');
+    }
+    $out = 'RIFF' . pack('V', strlen($body)) . $body;
+    $info = @getimagesizefromstring($out);
+    if ($info === false || ($info[2] ?? 0) !== IMAGETYPE_WEBP) return null;
+    return $out;
+}
+
+/** Validasi + bersihkan foto profil dari data-URL; hasil: ['bytes'=>..., 'ext'=>...] */
+function sanitizeProfilePhotoDataUrl(string $raw): array {
+    if (strlen($raw) > 8 * 1024 * 1024) fail('Ukuran foto terlalu besar (maks. 6MB setelah dikompresi).', 413);
+    if (!preg_match('#^data:image/(jpeg|jpg|pjpeg|png|webp);base64,([A-Za-z0-9+/=]+)$#i', $raw, $m)) {
+        fail('Format foto tidak valid: gunakan gambar JPG, PNG, atau WebP.', 400);
+    }
+    $declared = strtolower($m[1]);
+    $bytes = base64_decode($m[2], true);
+    if ($bytes === false || strlen($bytes) < 64) fail('Foto tidak valid atau rusak.', 400);
+    if (strlen($bytes) > MAX_UPLOAD_BYTES) fail('Ukuran foto melebihi batas 6MB setelah dikompresi.', 413);
+
+    $info = @getimagesizefromstring($bytes);
+    if ($info === false || empty($info[0]) || empty($info[1])) fail('Isi foto bukan gambar yang valid.', 400);
+    $fmtMap = [
+        IMAGETYPE_JPEG => ['jpeg', 'jpg', ['jpeg','jpg','pjpeg']],
+        IMAGETYPE_PNG  => ['png',  'png', ['png']],
+        IMAGETYPE_WEBP => ['webp', 'webp', ['webp']],
+    ];
+    if (!isset($fmtMap[$info[2]])) fail('Tipe foto tidak diizinkan: gunakan JPG, PNG, atau WebP.', 415);
+    [$fmt, $ext, $declNames] = $fmtMap[$info[2]];
+    if (!in_array($declared, $declNames, true)) fail('Jenis foto tidak sesuai dengan isinya.', 400);
+
+    if (function_exists('finfo_open')) {
+        $fi = @finfo_open(FILEINFO_MIME_TYPE);
+        if ($fi) {
+            $mime = @finfo_buffer($fi, $bytes);
+            @finfo_close($fi);
+            $expect = ['jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'][$fmt];
+            if ($mime !== $expect) fail('Isi foto bukan gambar yang valid.', 400);
+        }
+    }
+
+    $w = (int)$info[0];
+    $h = (int)$info[1];
+    if ($w < 1 || $h < 1 || $w > PROFILE_PHOTO_MAX_SIDE || $h > PROFILE_PHOTO_MAX_SIDE || ($w * $h) > PROFILE_PHOTO_MAX_PIXELS) {
+        fail('Dimensi foto terlalu besar (maks. ' . PROFILE_PHOTO_MAX_SIDE . ' x ' . PROFILE_PHOTO_MAX_SIDE . ' piksel).', 400);
+    }
+
+    if ($fmt === 'jpeg') $clean = sanitizeJpegProfileBytes($bytes);
+    elseif ($fmt === 'png') $clean = sanitizePngProfileBytes($bytes);
+    else $clean = sanitizeWebpProfileBytes($bytes);
+    if ($clean === null) fail('Struktur foto tidak valid atau berisi data tambahan yang berbahaya.', 400);
+
+    $cleanInfo = @getimagesizefromstring($clean);
+    if ($cleanInfo === false || ($cleanInfo[2] ?? 0) !== $info[2]) fail('Foto tidak valid atau rusak.', 400);
+    return ['bytes' => $clean, 'ext' => $ext];
+}
+
+/** Tulis berkas profil baru secara eksklusif (tidak pernah menimpa berkas lain) */
+function writeNewProfilePhotoFile(string $bytes, string $ext): string {
+    $name = PROFILE_PHOTO_PREFIX . bin2hex(random_bytes(8)) . '-' . time() . '.' . $ext;
+    $path = UPLOAD_DIR . DIRECTORY_SEPARATOR . $name;
+    $fp = @fopen($path, 'xb');
+    if ($fp === false) fail('Gagal menyimpan foto profil.', 500);
+    $written = @fwrite($fp, $bytes);
+    $ok = ($written === strlen($bytes)) && @fflush($fp);
+    @fclose($fp);
+    if (!$ok) {
+        @unlink($path);
+        fail('Gagal menyimpan foto profil.', 500);
+    }
+    @chmod($path, 0644);
+    return UPLOAD_WEB . '/' . $name;
+}
+
+/** Simpan foto profil dari data-URL (atau path round-trip saat admin edit user) */
+function storeProfilePhotoValue($value, bool $allowExistingPath): ?string {
+    if ($value === null) return null;
+    if (!is_string($value)) fail('Data foto tidak valid.', 400);
+    $v = trim($value);
+    if ($v === '') return null;
+    if (preg_match('#^/kaizen/uploads/users-photo-[A-Za-z0-9_-]+\.(jpg|png|webp)$#', $v)) {
+        if (!$allowExistingPath) fail('Format foto tidak valid: gunakan gambar JPG, PNG, atau WebP.', 400);
+        if (!is_file(UPLOAD_DIR . DIRECTORY_SEPARATOR . basename($v))) {
+            fail('Foto profil lama tidak ditemukan. Pilih ulang foto.', 400);
+        }
+        return $v;
+    }
+    if (!preg_match('#^data:image/#i', $v)) {
+        fail('Format foto tidak valid: gunakan gambar JPG, PNG, atau WebP.', 400);
+    }
+    $clean = sanitizeProfilePhotoDataUrl($v);
+    return writeNewProfilePhotoFile($clean['bytes'], $clean['ext']);
+}
+
 /**
  * Normalisasi harga (Rp): kosong -> null, angka >= 0 -> float (maks 2 desimal),
  * tidak valid -> false. Menerima format Indonesia seperti "Rp 12.500,50".
@@ -585,6 +869,12 @@ function recordToColumns(array $record, array $cfg, string $sheetKey): array {
         }
         if (in_array($col, $DATETIME_COLS, true)) { $data[$col] = isoToDatetime($value === null ? '' : (string)$value); $data[$col] = $data[$col] === '' ? null : $data[$col]; continue; }
         if (in_array($col, $DATE_COLS, true))     { $data[$col] = isoToDate($value === null ? '' : (string)$value);     $data[$col] = $data[$col] === '' ? null : $data[$col]; continue; }
+
+        // Foto profil user: validasi + pembersihan struktur + nama berkas acak non-timpa
+        if ($col === 'photo' && $sheetKey === 'Users') {
+            $data[$col] = storeProfilePhotoValue($value, true);
+            continue;
+        }
 
         // Foto/berkas -> uploads/ (kolom tinggal menyimpan path)
         if (in_array($col, $FILE_IMAGE_COLS, true)) {
@@ -1184,17 +1474,8 @@ case 'updateProfilePhoto': {
     requireAuth();
     $uid = (string)$_SESSION['kaizen_user_id'];
     $raw = $body['photo'] ?? '';
-    if (!is_string($raw)) fail('Data foto tidak valid');
+    if (!is_string($raw)) fail('Data foto tidak valid', 400);
     $raw = trim($raw);
-    $newPath = null;
-    if ($raw !== '') {
-        if (!preg_match('#^data:image/(jpeg|jpg|pjpeg|png|webp|gif);base64,#i', $raw)) {
-            fail('Format foto tidak valid: gunakan gambar JPG, PNG, WebP, atau GIF.', 400);
-        }
-        if (strlen($raw) > 8 * 1024 * 1024) fail('Ukuran foto terlalu besar', 413);
-        $newPath = storeBase64ToUploads($raw, 'user', 'photo', $IMG_EXTS, []);
-        if ($newPath === null) fail('Foto tidak valid atau rusak.', 400);
-    }
 
     $st = $DB->prepare('SELECT id FROM users WHERE id = ? LIMIT 1');
     $st->bind_param('s', $uid);
@@ -1203,9 +1484,24 @@ case 'updateProfilePhoto': {
     if ($st->num_rows === 0) { $st->close(); fail('User tidak ditemukan', 404); }
     $st->close();
 
+    $newPath = null;
+    if ($raw !== '') {
+        // Akun sendiri hanya boleh mengunggah data-URL gambar (bukan menunjuk path user lain).
+        if (!preg_match('#^data:image/#i', $raw)) {
+            fail('Format foto tidak valid: gunakan gambar JPG, PNG, atau WebP.', 400);
+        }
+        $clean = sanitizeProfilePhotoDataUrl($raw);
+        $newPath = writeNewProfilePhotoFile($clean['bytes'], $clean['ext']);
+    }
+
+    // HANYA baris milik user yang sedang login; parameter user lain diabaikan.
     $up = $DB->prepare('UPDATE users SET photo = ? WHERE id = ?');
     $up->bind_param('ss', $newPath, $uid);
-    if (!$up->execute()) { $up->close(); fail('Gagal menyimpan foto profil.', 500); }
+    if (!$up->execute()) {
+        $up->close();
+        if ($newPath !== null) @unlink(UPLOAD_DIR . DIRECTORY_SEPARATOR . basename($newPath));
+        fail('Gagal menyimpan foto profil.', 500);
+    }
     $up->close();
 
     respond([

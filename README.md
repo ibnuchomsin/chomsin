@@ -24,7 +24,7 @@ Portal operasional internal (Helpdesk IT, Aset IT, Gemba HSE 5R, Gemba QC, Arsip
 - Akun dikelola dari menu **Manajemen User** (khusus superadmin/admin) dengan **hak akses per modul**: Helpdesk, Aset IT, Gemba HSE, Quality (sub-menu: Audit Gemba QC, QC Lab, QC Patrol, QC Outgoing, QC Receiving, Material Receipt, Report Material Receipt, Scan Barcode & QR, Report Supplier, Employee Profile), Warehouse (sub-menu: Transaksi, Report Detail, Print DN, Stock Report, Loading Order, Report Loading Order), Arsip.
 - Password akun disimpan sebagai hash bcrypt; tidak pernah dikirim balik ke aplikasi.
 - Tiap user dapat mengganti sandinya sendiri: klik **chip nama (pojok kanan-atas) → Ganti Password**, atau panah bawah di kartu user sidebar → **Ganti Password**.
-- Tiap user dapat mengganti foto profilnya sendiri: menu akun → **Ganti Foto Profil** (atau admin mengatur melalui **Manajemen User**). Foto profil tampil di kartu pengguna, sidebar, dan header.
+- Tiap user dapat mengganti foto profilnya sendiri: menu akun → **Ganti Foto Profil** (atau admin mengatur melalui **Manajemen User**). Foto profil tampil di kartu pengguna, sidebar, dan header. Server memvalidasi isi gambar (JPG/PNG/WebP saja, maks. 6 MB & 4096×4096 px), membuang metadata/komentar/byte tambahan di luar gambar, lalu menyimpan berkas dengan nama acak tanpa pernah menimpa berkas user lain; perubahan hanya berlaku untuk baris user yang bersangkutan.
 - Password superadmin direset ke sandi kuat pada **24 Okt 2026** — ganti berkala.
 
 ---

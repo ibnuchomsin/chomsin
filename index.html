@@ -3992,7 +3992,7 @@
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-0.5">Foto Profil</label>
                         <p class="text-[10px] text-slate-400 leading-relaxed mb-2">Opsional. JPG / PNG / WebP, otomatis dikompres.</p>
                         <input type="hidden" id="uPhotoData">
-                        <input type="file" id="uPhotoFile" accept="image/*" class="hidden" onchange="compressAndSetImage(this, 'uPhotoPreview', 'uPhotoData', 'uPhotoFallback')">
+                        <input type="file" id="uPhotoFile" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="compressAndSetImage(this, 'uPhotoPreview', 'uPhotoData', 'uPhotoFallback')">
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="document.getElementById('uPhotoFile').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-brand-300 hover:text-brand-700 text-[11px] font-bold text-slate-600 transition-colors">
                                 <i class="fas fa-camera"></i> Pilih Foto
@@ -4534,11 +4534,11 @@
                         <div id="profilePhotoFallback" class="absolute inset-0 flex items-center justify-center">U</div>
                     </div>
                     <h3 class="font-bold text-slate-800 text-sm pt-1">Ganti Foto Profil</h3>
-                    <p class="text-xs text-slate-500 leading-relaxed">Pilih foto JPG / PNG / WebP. Foto otomatis dikompres dan hanya mengubah foto profil akun Anda sendiri.</p>
+                    <p class="text-xs text-slate-500 leading-relaxed">Pilih foto JPG / PNG / WebP. Foto diperiksa dan dibersihkan server, lalu hanya mengubah foto profil akun Anda sendiri.</p>
                 </div>
 
                 <input type="hidden" id="profilePhotoData">
-                <input type="file" id="profilePhotoFile" accept="image/*" class="hidden" onchange="compressAndSetImage(this, 'profilePhotoPreview', 'profilePhotoData', 'profilePhotoFallback')">
+                <input type="file" id="profilePhotoFile" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="compressAndSetImage(this, 'profilePhotoPreview', 'profilePhotoData', 'profilePhotoFallback')">
 
                 <div class="flex gap-2">
                     <button type="button" onclick="document.getElementById('profilePhotoFile').click()" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 bg-white border border-slate-200 hover:border-brand-300 hover:text-brand-700 rounded-xl text-xs font-bold text-slate-600 transition-colors">
