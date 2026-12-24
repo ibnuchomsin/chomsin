@@ -168,7 +168,7 @@ $TABLES = [
     // Master Data (mirror QMS #products / #customers): dikelola Admin & Superadmin
     'Products' => [
         'table' => 'master_products',
-        'cols'  => ['id','part_no','part_name','brand','size_val','size_str','min_stock','max_stock','current_stock','customer_name','created_at'],
+        'cols'  => ['id','part_no','part_name','brand','size_val','size_str','min_stock','max_stock','current_stock','customer_name','price','created_at'],
         'num'   => ['size_val','min_stock','max_stock','current_stock'],
     ],
     'Customers' => [
@@ -181,7 +181,7 @@ $TABLES = [
     ],
     'Curahs' => [
         'table' => 'master_curahs',
-        'cols'  => ['id','curah_id','name','unit','description','created_at'],
+        'cols'  => ['id','curah_id','name','unit','price','description','created_at'],
     ],
     // Transaksi gudang (Warehouse inbound/outbound): id "WH-<ts>-<i>" dari client.
     // partNo/partName dipetakan otomatis ke part_no/part_name via $MAP,
@@ -509,6 +509,35 @@ function storeBase64ToUploads($value, string $tablePrefix, string $fieldCol, arr
     return UPLOAD_WEB . '/' . $name;
 }
 
+/**
+ * Normalisasi harga (Rp): kosong -> null, angka >= 0 -> float (maks 2 desimal),
+ * tidak valid -> false. Menerima format Indonesia seperti "Rp 12.500,50".
+ */
+function normalizePriceValue($value) {
+    if ($value === null) return null;
+    if (is_int($value) || is_float($value)) {
+        $num = (float)$value;
+    } else {
+        $s = trim((string)$value);
+        if ($s === '') return null;
+        $s = preg_replace('/^\s*Rp\.?\s*/i', '', $s) ?? $s;
+        $s = preg_replace('/\s+/', '', $s) ?? $s;
+        if (strpos($s, ',') !== false && strpos($s, '.') !== false) {
+            $s = str_replace('.', '', $s);
+            $s = str_replace(',', '.', $s);
+        } elseif (strpos($s, ',') !== false) {
+            $s = preg_match('/,\d{1,2}$/', $s) ? str_replace(',', '.', $s) : str_replace(',', '', $s);
+        } elseif (preg_match('/^\d{1,3}(\.\d{3})+$/', $s)) {
+            $s = str_replace('.', '', $s);
+        }
+        $s = preg_replace('/[^0-9.\-]/', '', $s) ?? '';
+        if ($s === '' || !is_numeric($s)) return false;
+        $num = (float)$s;
+    }
+    if (!is_finite($num) || $num < 0 || $num > 9999999999999.99) return false;
+    return round($num, 2);
+}
+
 /** record app (camelCase) -> [kolom => nilai], termasuk konversi upload */
 function recordToColumns(array $record, array $cfg, string $sheetKey): array {
     global $MAP, $DATETIME_COLS, $DATE_COLS, $FILE_IMAGE_COLS, $FILE_DOC_COLS, $IMG_EXTS, $DOC_EXTS;
@@ -521,6 +550,12 @@ function recordToColumns(array $record, array $cfg, string $sheetKey): array {
             $data[$col] = is_array($value)
                 ? json_encode(array_values($value), JSON_UNESCAPED_UNICODE)
                 : (trim((string)$value) !== '' ? json_encode(array_values((array)json_decode((string)$value, true) ?: explode(',', (string)$value)), JSON_UNESCAPED_UNICODE) : null);
+            continue;
+        }
+        if ($col === 'price') {
+            $price = normalizePriceValue($value);
+            if ($price === false) fail('Harga tidak valid: harus berupa angka 0 atau lebih.', 400);
+            $data[$col] = $price;
             continue;
         }
         if (isset($cfg['num']) && in_array($col, $cfg['num'], true)) {
@@ -648,6 +683,14 @@ function materialsText($value, int $max): string
     return substr($text, 0, $max);
 }
 
+function materialsPriceText($value): string
+{
+    $num = normalizePriceValue($value);
+    if ($num === null || $num === false) return '';
+    $s = number_format((float)$num, 2, '.', '');
+    return rtrim(rtrim($s, '0'), '.');
+}
+
 function materialsRecord(array $rec, bool $withNewId = true): array
 {
     $id = trim((string)($rec['id'] ?? ''));
@@ -661,6 +704,7 @@ function materialsRecord(array $rec, bool $withNewId = true): array
         'materialId'  => strtoupper(materialsText($rec['materialId'] ?? '', 64)),
         'name'        => strtoupper(materialsText($rec['name'] ?? '', 255)),
         'unit'        => strtoupper(materialsText($rec['unit'] ?? '', 32)),
+        'price'       => materialsPriceText($rec['price'] ?? ($rec['harga'] ?? '')),
         'category'    => strtoupper(materialsText($rec['category'] ?? '', 128)),
         'description' => materialsText($rec['description'] ?? '', 2000),
         'createdAt'   => $createdAt,
@@ -1279,6 +1323,8 @@ case 'saveMaterial': {
     requireMasterAdmin();
     $input = $body['record'] ?? null;
     if (!is_array($input)) fail('record wajib diisi');
+    $priceInput = array_key_exists('price', $input) ? $input['price'] : ($input['harga'] ?? null);
+    if (normalizePriceValue($priceInput) === false) fail('Harga tidak valid: harus berupa angka 0 atau lebih.', 400);
     $rec = materialsRecord($input);
     if ($rec['name'] === '') fail('Nama material wajib diisi');
     if ($rec['materialId'] === '') fail('Kode material wajib diisi');
@@ -1343,7 +1389,7 @@ case 'importMaterials': {
         if ($match !== null) {
             $old = $list[$match];
             // Jangan kosongkan kolom lama bila baris impor tidak mengisinya
-            foreach (['materialId', 'unit', 'category', 'description'] as $k) {
+            foreach (['materialId', 'unit', 'category', 'description', 'price'] as $k) {
                 if ($rec[$k] === '') $rec[$k] = (string)($old[$k] ?? '');
             }
             $rec['id'] = (string)($old['id'] ?? $rec['id']);

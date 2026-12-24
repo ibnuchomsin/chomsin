@@ -40,6 +40,7 @@ Portal operasional internal (Helpdesk IT, Aset IT, Gemba HSE 5R, Gemba QC, Arsip
 - **Arsip Dokumen** - folder berwarna + unggah berkas (pdf/office/gambar, maks 6MB/berkas), fisik tersimpan di `uploads/`.
 - **Laporan** — Excel/CSV/PDF-cetak per periode; foto disisipkan OTOMATIS ke dalam file .xlsx.
 - **Manajemen User** — buat/edit user, role (superadmin/admin/user), status Aktif/Non-aktif, hak akses per modul.
+- **Master Data** — Master Produk, Master Customer, Master Supplier, Master Curah, dan Master Material; **Master Produk**, **Master Curah**, dan **Master Material** memiliki kolom **Harga (Rp)** (opsional, format ribuan Indonesia; Material mendukung impor CSV/XLSX dengan kolom Harga). Pengelolaan hanya untuk Admin & Superadmin.
 
 ### Kepatuhan & Otomatis
 - **Banner reminder WhatsApp** otomatis (temuan mendekati/lewat jatuh tempo) + tombol kirim WA ke admin.
