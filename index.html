@@ -3005,7 +3005,18 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Divisi PIC</label>
-                        <input type="text" id="gDivisi" required placeholder="Divisi / Departemen" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-rose-500 outline-none">
+                        <select id="gDivisi" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-rose-500 outline-none">
+                            <option value="" disabled selected>Pilih Divisi PIC</option>
+                            <option value="Produksi">Produksi</option>
+                            <option value="Quality">Quality</option>
+                            <option value="Warehouse">Warehouse</option>
+                            <option value="Delivery">Delivery</option>
+                            <option value="Procurement">Procurement</option>
+                            <option value="System">System</option>
+                            <option value="HR LGA">HR LGA</option>
+                            <option value="Maintenance">Maintenance</option>
+                            <option value="Marketing">Marketing</option>
+                        </select>
                     </div>
                 </div>
 
@@ -3134,7 +3145,18 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Divisi PIC</label>
-                        <input type="text" id="gqcDivisi" required placeholder="Divisi / Departemen" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-indigo-500 outline-none">
+                        <select id="gqcDivisi" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-indigo-500 outline-none">
+                            <option value="" disabled selected>Pilih Divisi PIC</option>
+                            <option value="Produksi">Produksi</option>
+                            <option value="Quality">Quality</option>
+                            <option value="Warehouse">Warehouse</option>
+                            <option value="Delivery">Delivery</option>
+                            <option value="Procurement">Procurement</option>
+                            <option value="System">System</option>
+                            <option value="HR LGA">HR LGA</option>
+                            <option value="Maintenance">Maintenance</option>
+                            <option value="Marketing">Marketing</option>
+                        </select>
                     </div>
                 </div>
 
@@ -7409,9 +7431,50 @@
             printWindow.document.close();
         }
 
+        /* ---------- Dropdown Divisi PIC Gemba HSE & Gemba QC ---------- */
+        const GEMBA_DIVISI_OPTIONS = ['Produksi', 'Quality', 'Warehouse', 'Delivery', 'Procurement', 'System', 'HR LGA', 'Maintenance', 'Marketing'];
+
+        function gembaRemoveLegacyDivisiOption(selectId) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return;
+            sel.querySelectorAll('option[data-legacy="1"]').forEach(o => o.remove());
+        }
+
+        function gembaSetDivisiValue(selectId, value, allowLegacy = false) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return '';
+            gembaRemoveLegacyDivisiOption(selectId);
+            const raw = String(value === null || value === undefined ? '' : value).trim();
+            if (!raw) { sel.value = ''; return ''; }
+            const exact = GEMBA_DIVISI_OPTIONS.find(d => d.toLowerCase() === raw.toLowerCase());
+            if (exact) { sel.value = exact; return exact; }
+            if (allowLegacy) {
+                const opt = document.createElement('option');
+                opt.value = raw;
+                opt.textContent = raw + ' (data lama)';
+                opt.dataset.legacy = '1';
+                sel.appendChild(opt);
+                sel.value = raw;
+                return raw;
+            }
+            sel.value = '';
+            return '';
+        }
+
+        function gembaResolveDivisi(selectId, isEdit) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return '';
+            const raw = String(sel.value || '').trim();
+            if (GEMBA_DIVISI_OPTIONS.includes(raw)) return raw;
+            const legacyOpt = sel.querySelector('option[data-legacy="1"]');
+            if (isEdit && legacyOpt && raw === legacyOpt.value) return legacyOpt.value;
+            return '';
+        }
+
         function openGembaModal(action, id = null) {
             const form = document.getElementById('gembaForm');
             form.reset();
+            gembaSetDivisiValue('gDivisi', '');
             document.getElementById('gId').value = '';
             document.getElementById('gBeforePreview').classList.add('hide');
             document.getElementById('gAfterPreview').classList.add('hide');
@@ -7435,7 +7498,7 @@
                     document.getElementById('gStatus').value = g.status;
                     document.getElementById('gDueDate').value = g.dueDate;
                     document.getElementById('gPic').value = g.pic;
-                    document.getElementById('gDivisi').value = g.divisi;
+                    gembaSetDivisiValue('gDivisi', g.divisi, true);
                     document.getElementById('gBeforeDesc').value = g.beforeDesc;
                     document.getElementById('gAfterDesc').value = g.afterDesc || '';
                     document.getElementById('gReporter').value = g.reporter;
@@ -7468,7 +7531,11 @@
             const status = document.getElementById('gStatus').value;
             const dueDate = document.getElementById('gDueDate').value;
             const pic = sanitizeInput(document.getElementById('gPic').value);
-            const divisi = sanitizeInput(document.getElementById('gDivisi').value);
+            const divisi = gembaResolveDivisi('gDivisi', !!id);
+            if (!divisi) {
+                showToast('Pilih Divisi PIC dari daftar yang tersedia', 'error');
+                return;
+            }
             const beforeDesc = sanitizeInput(document.getElementById('gBeforeDesc').value);
             const beforeImg = document.getElementById('gBeforeImg').value;
             const afterDesc = sanitizeInput(document.getElementById('gAfterDesc').value);
@@ -7644,6 +7711,7 @@
         function openGembaQcModal(action, id = null) {
             const form = document.getElementById('gembaQcForm');
             form.reset();
+            gembaSetDivisiValue('gqcDivisi', '');
             document.getElementById('gqcId').value = '';
             document.getElementById('gqcBeforePreview').classList.add('hide');
             document.getElementById('gqcAfterPreview').classList.add('hide');
@@ -7666,7 +7734,7 @@
                     document.getElementById('gqcStatus').value = g.status;
                     document.getElementById('gqcDueDate').value = g.dueDate;
                     document.getElementById('gqcPic').value = g.pic;
-                    document.getElementById('gqcDivisi').value = g.divisi;
+                    gembaSetDivisiValue('gqcDivisi', g.divisi, true);
                     document.getElementById('gqcBeforeDesc').value = g.beforeDesc;
                     document.getElementById('gqcAfterDesc').value = g.afterDesc || '';
                     document.getElementById('gqcReporter').value = g.reporter;
@@ -7698,7 +7766,11 @@
             const status = document.getElementById('gqcStatus').value;
             const dueDate = document.getElementById('gqcDueDate').value;
             const pic = sanitizeInput(document.getElementById('gqcPic').value);
-            const divisi = sanitizeInput(document.getElementById('gqcDivisi').value);
+            const divisi = gembaResolveDivisi('gqcDivisi', !!id);
+            if (!divisi) {
+                showToast('Pilih Divisi PIC dari daftar yang tersedia', 'error');
+                return;
+            }
             const beforeDesc = sanitizeInput(document.getElementById('gqcBeforeDesc').value);
             const beforeImg = document.getElementById('gqcBeforeImg').value;
             const afterDesc = sanitizeInput(document.getElementById('gqcAfterDesc').value);
