@@ -3000,7 +3000,13 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Upload Foto Before</label>
-                        <input type="file" id="gBeforeFile" accept="image/*" onchange="compressAndSetImage(this, 'gBeforePreview', 'gBeforeImg')" class="w-full text-xs text-slate-500 mb-1 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-rose-100 file:text-rose-700">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
+                            <input type="file" id="gBeforeFile" accept="image/*" onchange="compressAndSetImage(this, 'gBeforePreview', 'gBeforeImg')" class="w-full sm:min-w-0 sm:flex-1 text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-rose-100 file:text-rose-700">
+                            <input type="file" id="gBeforeCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'gBeforePreview', 'gBeforeImg'); this.value=''" class="hidden">
+                            <button type="button" onclick="document.getElementById('gBeforeCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Before langsung dari kamera" aria-label="Ambil Foto Before dari Kamera">
+                                <i class="fas fa-camera"></i><span>Kamera</span>
+                            </button>
+                        </div>
                         <input type="hidden" id="gBeforeImg">
                         <div id="gBeforePreview" class="hide mt-2 relative h-24 w-full rounded-xl border border-rose-200 overflow-hidden bg-white flex items-center justify-center group">
                             <img src="" class="h-full w-full object-cover">
@@ -3017,7 +3023,13 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Upload Foto After</label>
-                        <input type="file" id="gAfterFile" accept="image/*" onchange="compressAndSetImage(this, 'gAfterPreview', 'gAfterImg')" class="w-full text-xs text-slate-500 mb-1 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-700">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
+                            <input type="file" id="gAfterFile" accept="image/*" onchange="compressAndSetImage(this, 'gAfterPreview', 'gAfterImg')" class="w-full sm:min-w-0 sm:flex-1 text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-700">
+                            <input type="file" id="gAfterCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'gAfterPreview', 'gAfterImg'); this.value=''" class="hidden">
+                            <button type="button" onclick="document.getElementById('gAfterCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto After langsung dari kamera" aria-label="Ambil Foto After dari Kamera">
+                                <i class="fas fa-camera"></i><span>Kamera</span>
+                            </button>
+                        </div>
                         <input type="hidden" id="gAfterImg">
                         <div id="gAfterPreview" class="hide mt-2 relative h-24 w-full rounded-xl border border-emerald-200 overflow-hidden bg-white flex items-center justify-center group">
                             <img src="" class="h-full w-full object-cover">
@@ -3117,7 +3129,13 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Upload Foto Bukti Defect</label>
-                        <input type="file" id="gqcBeforeFile" accept="image/*" onchange="compressAndSetImage(this, 'gqcBeforePreview', 'gqcBeforeImg')" class="w-full text-xs text-slate-500 mb-1 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-100 file:text-indigo-700">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
+                            <input type="file" id="gqcBeforeFile" accept="image/*" onchange="compressAndSetImage(this, 'gqcBeforePreview', 'gqcBeforeImg')" class="w-full sm:min-w-0 sm:flex-1 text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-100 file:text-indigo-700">
+                            <input type="file" id="gqcBeforeCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'gqcBeforePreview', 'gqcBeforeImg'); this.value=''" class="hidden">
+                            <button type="button" onclick="document.getElementById('gqcBeforeCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Defect langsung dari kamera" aria-label="Ambil Foto Defect dari Kamera">
+                                <i class="fas fa-camera"></i><span>Kamera</span>
+                            </button>
+                        </div>
                         <input type="hidden" id="gqcBeforeImg">
                         <div id="gqcBeforePreview" class="hide mt-2 relative h-24 w-full rounded-xl border border-indigo-200 overflow-hidden bg-white flex items-center justify-center group">
                             <img src="" class="h-full w-full object-cover">
@@ -3134,7 +3152,13 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Upload Foto Perbaikan</label>
-                        <input type="file" id="gqcAfterFile" accept="image/*" onchange="compressAndSetImage(this, 'gqcAfterPreview', 'gqcAfterImg')" class="w-full text-xs text-slate-500 mb-1 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-700">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
+                            <input type="file" id="gqcAfterFile" accept="image/*" onchange="compressAndSetImage(this, 'gqcAfterPreview', 'gqcAfterImg')" class="w-full sm:min-w-0 sm:flex-1 text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-700">
+                            <input type="file" id="gqcAfterCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'gqcAfterPreview', 'gqcAfterImg'); this.value=''" class="hidden">
+                            <button type="button" onclick="document.getElementById('gqcAfterCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Perbaikan langsung dari kamera" aria-label="Ambil Foto Perbaikan dari Kamera">
+                                <i class="fas fa-camera"></i><span>Kamera</span>
+                            </button>
+                        </div>
                         <input type="hidden" id="gqcAfterImg">
                         <div id="gqcAfterPreview" class="hide mt-2 relative h-24 w-full rounded-xl border border-emerald-200 overflow-hidden bg-white flex items-center justify-center group">
                             <img src="" class="h-full w-full object-cover">
