@@ -2090,7 +2090,16 @@
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 mb-1">Nama Driver</label>
-                                <input type="text" id="loDriverName" maxlength="120" placeholder="Nama driver" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                                <select id="loDriverName" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-teal-500 outline-none">
+                                    <option value="">— Pilih Driver —</option>
+                                    <option value="Fajar">Fajar</option>
+                                    <option value="Ahmad Tazali">Ahmad Tazali</option>
+                                    <option value="Budiono">Budiono</option>
+                                    <option value="Djumedi">Djumedi</option>
+                                    <option value="Joko Slamet">Joko Slamet</option>
+                                    <option value="Rahim">Rahim</option>
+                                    <option value="Carma">Carma</option>
+                                </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 mb-1">Nomor Mobil</label>
@@ -9399,10 +9408,13 @@
             if (/\b(?:ship|shipping|shlp|shin|from|ftom|fom|frcm|fron|to|sales|upj|customer|reference|order|vehicle|number|driver|date|qty|quantity|seal|segel|atas|bawah|batch|filling|loading|plan|pian|gi|delivery|conditions?|standard|fob|bulk|mobil|tanggal|pt|jl|jalan|jakarta|indonesia|pertamina|tgmo|tmo|sae|api|lubricant|curah|material|description|address|alamat)\b/i.test(s)) return false;
             return s.split(/\s+/).filter(Boolean).length <= 5;
         }
+        /* Daftar pilihan driver pada form Loading Order (urutan tetap). */
+        const LO_DRIVER_OPTIONS = ['Fajar', 'Ahmad Tazali', 'Budiono', 'Djumedi', 'Joko Slamet', 'Rahim', 'Carma'];
         /* Daftar nama driver umum (ejaan baku + varian) untuk mengoreksi salah baca OCR
            satu karakter pada nama yang berawalan sama, mis. "Fojar" -> "Fajar". */
         const LO_DRIVER_NAMES = [
-            'Fajar', 'Budi', 'Agus', 'Andi', 'Asep', 'Ujang', 'Dedi', 'Dedy', 'Eko', 'Joko', 'Rudi', 'Rudy',
+            'Fajar', 'Ahmad Tazali', 'Tazali', 'Budiono', 'Djumedi', 'Joko Slamet', 'Rahim', 'Carma',
+            'Budi', 'Agus', 'Andi', 'Asep', 'Ujang', 'Dedi', 'Dedy', 'Eko', 'Joko', 'Rudi', 'Rudy',
             'Slamet', 'Wahyu', 'Bambang', 'Hendra', 'Heri', 'Hery', 'Hari', 'Iwan', 'Dodi', 'Dody', 'Yoga',
             'Rizky', 'Rizki', 'Riski', 'Dimas', 'Arif', 'Arief', 'Ahmad', 'Muhammad', 'Mochamad', 'Abdul',
             'Agung', 'Adi', 'Ade', 'Aan', 'Aceng', 'Aep', 'Darmawan', 'Darmadi', 'Darto', 'Endang', 'Engkos',
@@ -9422,6 +9434,84 @@
                 if (a[i] !== b[i]) { diff++; if (diff > 1) return false; }
             }
             return diff === 1;
+        }
+        /* Jarak edit Levenshtein sederhana untuk mencocokkan hasil OCR ke pilihan driver. */
+        function loLevenshtein(a, b) {
+            const m = a.length, n = b.length;
+            if (m === 0) return n;
+            if (n === 0) return m;
+            let prev = new Array(n + 1);
+            for (let j = 0; j <= n; j++) prev[j] = j;
+            for (let i = 1; i <= m; i++) {
+                const cur = [i];
+                for (let j = 1; j <= n; j++) {
+                    cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                }
+                prev = cur;
+            }
+            return prev[n];
+        }
+        /* Cocokkan nama driver hasil OCR ke salah satu pilihan dropdown (ejaan terdekat). */
+        function loResolveDriverOption(v) {
+            const norm = s => String(s || '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim();
+            const raw = norm(v);
+            if (!raw) return '';
+            const compact = raw.replace(/\s+/g, '');
+            for (const o of LO_DRIVER_OPTIONS) {
+                if (norm(o) === raw) return o;
+            }
+            const tokens = raw.split(' ').filter(Boolean);
+            for (const o of LO_DRIVER_OPTIONS) {
+                const on = norm(o);
+                const ot = on.split(' ');
+                const oc = ot.join('');
+                for (const t of tokens) {
+                    if (t.length < 4) continue;
+                    if (ot.includes(t) || t === oc) return o;
+                }
+            }
+            let best = '', bestD = 99;
+            for (const o of LO_DRIVER_OPTIONS) {
+                const on = norm(o);
+                const cands = [on.replace(/\s+/g, '')];
+                on.split(' ').forEach(t => { if (t.length >= 4) cands.push(t); });
+                for (const oc of cands) {
+                    let d = loLevenshtein(compact, oc);
+                    if (compact.length >= 4 && oc.startsWith(compact)) d = Math.min(d, 1);
+                    if (oc.length >= 4 && compact.startsWith(oc)) d = Math.min(d, 1);
+                    const maxD = oc.length >= 6 ? 2 : 1;
+                    if (d <= maxD && d < bestD) { bestD = d; best = o; }
+                }
+            }
+            return best;
+        }
+        function loRemoveLegacyDriverOption() {
+            const sel = document.getElementById('loDriverName');
+            if (!sel) return;
+            sel.querySelectorAll('option[data-legacy="1"]').forEach(o => o.remove());
+        }
+        /* Isi dropdown driver: untuk edit data lama, nilai di luar daftar dipertahankan
+           sebagai opsi sementara "(data lama)" agar tidak hilang tanpa sengaja. */
+        function loSetDriverValue(value, allowLegacy = false) {
+            const sel = document.getElementById('loDriverName');
+            if (!sel) return false;
+            loRemoveLegacyDriverOption();
+            const raw = String(value === null || value === undefined ? '' : value).trim();
+            if (!raw) { sel.value = ''; return false; }
+            const exact = LO_DRIVER_OPTIONS.find(n => n.toLowerCase() === raw.toLowerCase());
+            if (exact) { sel.value = exact; return true; }
+            if (allowLegacy) {
+                const opt = document.createElement('option');
+                opt.value = raw;
+                opt.textContent = raw + ' (data lama)';
+                opt.dataset.legacy = '1';
+                sel.appendChild(opt);
+                sel.value = raw;
+                return true;
+            }
+            const resolved = loResolveDriverOption(raw);
+            sel.value = resolved || '';
+            return !!resolved;
         }
         function loFixDriverName(v) {
             const s = String(v || '').replace(/\s+/g, ' ').trim();
@@ -10317,7 +10407,10 @@
             set('loDate', p.date);
             set('loDeliveryNote', p.deliveryNote);
             set('loOrderNo', p.orderNo);
-            set('loDriverName', p.driverName);
+            // Nama Driver: hasil OCR dipetakan ke pilihan dropdown; bila tidak dikenali
+            // biarkan kosong/terakhir agar petugas memilih manual.
+            const drvOpt = loResolveDriverOption(p.driverName);
+            if (drvOpt) loSetDriverValue(drvOpt, false);
             set('loVehicleNumber', p.vehicleNumber);
             set('loSealNumber', p.sealNumber);
             set('loSealBottom', p.sealBottom);
@@ -10872,7 +10965,9 @@
             LO_STATE.pendingDataUrl = ''; LO_STATE.pendingName = ''; LO_STATE.pendingMime = ''; LO_STATE.fileKind = '';
             LO_STATE.existingPath = ''; LO_STATE.ocrText = ''; LO_STATE.activeLogger = null; LO_STATE.saving = false;
             const f = document.getElementById('formLoadingOrder');
+            loRemoveLegacyDriverOption();
             if (f) f.reset();
+            const drvEl = document.getElementById('loDriverName'); if (drvEl) drvEl.value = '';
             const idEl = document.getElementById('loId'); if (idEl) idEl.value = '';
             const dateEl = document.getElementById('loDate'); if (dateEl) dateEl.value = whToday();
             const unitEl = document.getElementById('loQtyUnit'); if (unitEl) unitEl.value = 'L';
@@ -10901,7 +10996,7 @@
             setV('loDate', /^\d{4}-\d{2}-\d{2}/.test(String(r.date || '')) ? String(r.date).slice(0, 10) : '');
             setV('loDeliveryNote', r.deliveryNote || '');
             setV('loOrderNo', r.orderNo || '');
-            setV('loDriverName', r.driverName || '');
+            loSetDriverValue(r.driverName || '', true);
             setV('loVehicleNumber', r.vehicleNumber || '');
             setV('loSealNumber', r.sealNumber || '');
             setV('loSealBottom', r.sealBottom || '');
@@ -10942,6 +11037,10 @@
             const deliveryNote = sanitizeInput(whVal('loDeliveryNote')).trim().toUpperCase();
             const orderNo = sanitizeInput(whVal('loOrderNo')).trim().toUpperCase();
             const driverName = sanitizeInput(whVal('loDriverName')).trim();
+            const oldDriverName = editRec ? sanitizeInput(editRec.driverName || '').trim() : '';
+            if (driverName && !LO_DRIVER_OPTIONS.includes(driverName) && !(editRec && driverName === oldDriverName)) {
+                showToast('Nama Driver harus dipilih dari daftar driver.', 'error'); return;
+            }
             const vehicleNumber = sanitizeInput(whVal('loVehicleNumber')).trim().toUpperCase();
             const sealNumber = sanitizeInput(whVal('loSealNumber')).trim();
             const sealBottom = sanitizeInput(whVal('loSealBottom')).trim();
