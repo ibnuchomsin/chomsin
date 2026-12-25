@@ -2941,7 +2941,13 @@
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Upload Foto Perangkat</label>
                     <div class="space-y-2">
-                        <input type="file" id="aFile" accept="image/*" onchange="compressAndSetImage(this, 'aImagePreview', 'aImageUrl')" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <input type="file" id="aFile" accept="image/*" onchange="compressAndSetImage(this, 'aImagePreview', 'aImageUrl')" class="w-full sm:min-w-0 sm:flex-1 text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                            <input type="file" id="aImageCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'aImagePreview', 'aImageUrl'); this.value=''" class="hidden">
+                            <button type="button" onclick="document.getElementById('aImageCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-10 sm:h-9 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs sm:text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Perangkat langsung dari kamera" aria-label="Ambil Foto Perangkat dari Kamera">
+                                <i class="fas fa-camera"></i><span>Kamera</span>
+                            </button>
+                        </div>
                         <input type="hidden" id="aImageUrl">
                         <div id="aImagePreview" class="hide relative h-28 w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center group">
                             <img src="" class="h-full w-full object-cover">
