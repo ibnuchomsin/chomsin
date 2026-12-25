@@ -2972,6 +2972,21 @@
             </div>
             <form id="gembaForm" onsubmit="saveGemba(event)" class="space-y-4">
                 <input type="hidden" id="gId">
+                <div class="p-4 bg-rose-50/50 border border-rose-200 rounded-2xl">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Upload Foto Before</label>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
+                        <input type="file" id="gBeforeFile" accept="image/*" onchange="compressAndSetImage(this, 'gBeforePreview', 'gBeforeImg')" class="w-full sm:min-w-0 sm:flex-1 text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-rose-100 file:text-rose-700">
+                        <input type="file" id="gBeforeCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'gBeforePreview', 'gBeforeImg'); this.value=''" class="hidden">
+                        <button type="button" onclick="document.getElementById('gBeforeCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Before langsung dari kamera" aria-label="Ambil Foto Before dari Kamera">
+                            <i class="fas fa-camera"></i><span>Kamera</span>
+                        </button>
+                    </div>
+                    <input type="hidden" id="gBeforeImg">
+                    <div id="gBeforePreview" class="hide mt-2 relative h-24 w-full rounded-xl border border-rose-200 overflow-hidden bg-white flex items-center justify-center group">
+                        <img src="" class="h-full w-full object-cover">
+                        <button type="button" onclick="removeImage('gBeforePreview', 'gBeforeImg', 'gBeforeFile')" class="absolute top-1 right-1 w-6 h-6 bg-rose-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md" title="Hapus Foto"><i class="fas fa-times text-xs"></i></button>
+                    </div>
+                </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Kategori Temuan</label>
                     <select id="gKategori" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-rose-500 outline-none">
@@ -3059,21 +3074,6 @@
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Deskripsi Temuan / Bahaya</label>
                         <textarea id="gBeforeDesc" rows="2" required placeholder="Jelaskan kondisi bahaya..." class="w-full px-3 py-2 bg-white border border-rose-200 rounded-xl text-xs font-semibold outline-none focus:border-rose-500 resize-none"></textarea>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Upload Foto Before</label>
-                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
-                            <input type="file" id="gBeforeFile" accept="image/*" onchange="compressAndSetImage(this, 'gBeforePreview', 'gBeforeImg')" class="w-full sm:min-w-0 sm:flex-1 text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-rose-100 file:text-rose-700">
-                            <input type="file" id="gBeforeCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'gBeforePreview', 'gBeforeImg'); this.value=''" class="hidden">
-                            <button type="button" onclick="document.getElementById('gBeforeCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Before langsung dari kamera" aria-label="Ambil Foto Before dari Kamera">
-                                <i class="fas fa-camera"></i><span>Kamera</span>
-                            </button>
-                        </div>
-                        <input type="hidden" id="gBeforeImg">
-                        <div id="gBeforePreview" class="hide mt-2 relative h-24 w-full rounded-xl border border-rose-200 overflow-hidden bg-white flex items-center justify-center group">
-                            <img src="" class="h-full w-full object-cover">
-                            <button type="button" onclick="removeImage('gBeforePreview', 'gBeforeImg', 'gBeforeFile')" class="absolute top-1 right-1 w-6 h-6 bg-rose-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md" title="Hapus Foto"><i class="fas fa-times text-xs"></i></button>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="p-4 bg-emerald-50/50 border border-emerald-200 rounded-2xl space-y-3">
@@ -3121,6 +3121,21 @@
             </div>
             <form id="gembaQcForm" onsubmit="saveGembaQc(event)" class="space-y-4">
                 <input type="hidden" id="gqcId">
+                <div class="p-4 bg-indigo-50/50 border border-indigo-200 rounded-2xl">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Upload Foto Bukti Defect</label>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
+                        <input type="file" id="gqcBeforeFile" accept="image/*" onchange="compressAndSetImage(this, 'gqcBeforePreview', 'gqcBeforeImg')" class="w-full sm:min-w-0 sm:flex-1 text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-100 file:text-indigo-700">
+                        <input type="file" id="gqcBeforeCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'gqcBeforePreview', 'gqcBeforeImg'); this.value=''" class="hidden">
+                        <button type="button" onclick="document.getElementById('gqcBeforeCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Defect langsung dari kamera" aria-label="Ambil Foto Defect dari Kamera">
+                            <i class="fas fa-camera"></i><span>Kamera</span>
+                        </button>
+                    </div>
+                    <input type="hidden" id="gqcBeforeImg">
+                    <div id="gqcBeforePreview" class="hide mt-2 relative h-24 w-full rounded-xl border border-indigo-200 overflow-hidden bg-white flex items-center justify-center group">
+                        <img src="" class="h-full w-full object-cover">
+                        <button type="button" onclick="removeImage('gqcBeforePreview', 'gqcBeforeImg', 'gqcBeforeFile')" class="absolute top-1 right-1 w-6 h-6 bg-rose-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md" title="Hapus Foto"><i class="fas fa-times text-xs"></i></button>
+                    </div>
+                </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Judul Temuan QC</label>
                     <input type="text" id="gqcTitle" required placeholder="Contoh: Label Produk Rusak / Kontaminasi" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-indigo-500 outline-none">
@@ -3198,21 +3213,6 @@
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Deskripsi Temuan</label>
                         <textarea id="gqcBeforeDesc" rows="2" required placeholder="Jelaskan kondisi ketidaksesuaian standar..." class="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl text-xs font-semibold outline-none focus:border-indigo-500 resize-none"></textarea>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Upload Foto Bukti Defect</label>
-                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
-                            <input type="file" id="gqcBeforeFile" accept="image/*" onchange="compressAndSetImage(this, 'gqcBeforePreview', 'gqcBeforeImg')" class="w-full sm:min-w-0 sm:flex-1 text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-100 file:text-indigo-700">
-                            <input type="file" id="gqcBeforeCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'gqcBeforePreview', 'gqcBeforeImg'); this.value=''" class="hidden">
-                            <button type="button" onclick="document.getElementById('gqcBeforeCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Defect langsung dari kamera" aria-label="Ambil Foto Defect dari Kamera">
-                                <i class="fas fa-camera"></i><span>Kamera</span>
-                            </button>
-                        </div>
-                        <input type="hidden" id="gqcBeforeImg">
-                        <div id="gqcBeforePreview" class="hide mt-2 relative h-24 w-full rounded-xl border border-indigo-200 overflow-hidden bg-white flex items-center justify-center group">
-                            <img src="" class="h-full w-full object-cover">
-                            <button type="button" onclick="removeImage('gqcBeforePreview', 'gqcBeforeImg', 'gqcBeforeFile')" class="absolute top-1 right-1 w-6 h-6 bg-rose-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md" title="Hapus Foto"><i class="fas fa-times text-xs"></i></button>
-                        </div>
                     </div>
                 </div>
 
