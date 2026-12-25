@@ -2798,7 +2798,13 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Foto Kendala</label>
-                            <input type="file" id="tFile" accept="image/*" onchange="compressAndSetImage(this, 'tImagePreview', 'tImageUrl')" class="w-full text-[10px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 mb-1">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
+                                <input type="file" id="tFile" accept="image/*" onchange="compressAndSetImage(this, 'tImagePreview', 'tImageUrl')" class="w-full sm:min-w-0 sm:flex-1 text-[10px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+                                <input type="file" id="tImageCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'tImagePreview', 'tImageUrl'); this.value=''" class="hidden">
+                                <button type="button" onclick="document.getElementById('tImageCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Kendala langsung dari kamera" aria-label="Ambil Foto Kendala dari Kamera">
+                                    <i class="fas fa-camera"></i><span>Kamera</span>
+                                </button>
+                            </div>
                             <input type="hidden" id="tImageUrl">
                             <div id="tImagePreview" class="hide relative h-24 w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center group">
                                 <img src="" class="h-full w-full object-cover">
@@ -2819,7 +2825,13 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Foto Hasil Perbaikan</label>
-                            <input type="file" id="tAfterFile" accept="image/*" onchange="compressAndSetImage(this, 'tAfterImagePreview', 'tAfterImageUrl')" class="w-full text-[10px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-semibold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200 mb-1">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
+                                <input type="file" id="tAfterFile" accept="image/*" onchange="compressAndSetImage(this, 'tAfterImagePreview', 'tAfterImageUrl')" class="w-full sm:min-w-0 sm:flex-1 text-[10px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-semibold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200">
+                                <input type="file" id="tAfterImageCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'tAfterImagePreview', 'tAfterImageUrl'); this.value=''" class="hidden">
+                                <button type="button" onclick="document.getElementById('tAfterImageCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Hasil Perbaikan langsung dari kamera" aria-label="Ambil Foto Hasil Perbaikan dari Kamera">
+                                    <i class="fas fa-camera"></i><span>Kamera</span>
+                                </button>
+                            </div>
                             <input type="hidden" id="tAfterImageUrl">
                             <div id="tAfterImagePreview" class="hide relative h-24 w-full rounded-xl border border-slate-200 overflow-hidden bg-white flex items-center justify-center group">
                                 <img src="" class="h-full w-full object-cover">
