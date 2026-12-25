@@ -7228,12 +7228,12 @@
                                     <div class="bg-rose-50/50 p-2.5 rounded-xl border border-rose-100">
                                         <span class="block text-[10px] font-extrabold text-rose-700 uppercase mb-1">Before:</span>
                                         <p class="text-slate-600">${escapeHTML(g.beforeDesc)}</p>
-                                        ${g.beforeImg ? `<div class="mt-2 h-24 rounded-lg overflow-hidden cursor-pointer border border-rose-200 bg-white" onclick="zoomImage('${jsStr(g.beforeImg)}', 'Before HSE')"><img src="${escapeHTML(g.beforeImg)}" class="w-full h-full object-contain"></div>` : ''}
+                                        ${g.beforeImg ? `<div class="mt-2 overflow-hidden rounded-xl cursor-pointer border border-rose-200 bg-white shadow-sm" onclick="zoomImage('${jsStr(g.beforeImg)}', 'Before HSE')"><img src="${escapeHTML(g.beforeImg)}" alt="Foto Before Gemba HSE" class="block w-full h-auto"></div>` : ''}
                                     </div>
                                     <div class="bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100">
                                         <span class="block text-[10px] font-extrabold text-emerald-700 uppercase mb-1">After:</span>
                                         <p class="text-slate-600">${escapeHTML(g.afterDesc || 'Belum ada perbaikan.')}</p>
-                                        ${g.afterImg ? `<div class="mt-2 h-24 rounded-lg overflow-hidden cursor-pointer border border-emerald-200 bg-white" onclick="zoomImage('${jsStr(g.afterImg)}', 'After HSE')"><img src="${escapeHTML(g.afterImg)}" class="w-full h-full object-contain"></div>` : ''}
+                                        ${g.afterImg ? `<div class="mt-2 overflow-hidden rounded-xl cursor-pointer border border-emerald-200 bg-white shadow-sm" onclick="zoomImage('${jsStr(g.afterImg)}', 'After HSE')"><img src="${escapeHTML(g.afterImg)}" alt="Foto After Gemba HSE" class="block w-full h-auto"></div>` : ''}
                                     </div>
                                 </div>
                             </div>
@@ -7775,12 +7775,12 @@
                                     <div class="bg-indigo-50/50 p-2.5 rounded-xl border border-indigo-100">
                                         <span class="block text-[10px] font-extrabold text-indigo-700 uppercase mb-1">Defect (Before):</span>
                                         <p class="text-slate-600">${escapeHTML(g.beforeDesc)}</p>
-                                        ${g.beforeImg ? `<div class="mt-2 h-24 rounded-lg overflow-hidden cursor-pointer border border-indigo-200 bg-white" onclick="zoomImage('${jsStr(g.beforeImg)}', 'Before QC')"><img src="${escapeHTML(g.beforeImg)}" class="w-full h-full object-contain"></div>` : ''}
+                                        ${g.beforeImg ? `<div class="mt-2 overflow-hidden rounded-xl cursor-pointer border border-indigo-200 bg-white shadow-sm" onclick="zoomImage('${jsStr(g.beforeImg)}', 'Before QC')"><img src="${escapeHTML(g.beforeImg)}" alt="Foto Before Gemba QC" class="block w-full h-auto"></div>` : ''}
                                     </div>
                                     <div class="bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100">
                                         <span class="block text-[10px] font-extrabold text-emerald-700 uppercase mb-1">Korektif (After):</span>
                                         <p class="text-slate-600">${escapeHTML(g.afterDesc || 'Belum ada perbaikan.')}</p>
-                                        ${g.afterImg ? `<div class="mt-2 h-24 rounded-lg overflow-hidden cursor-pointer border border-emerald-200 bg-white" onclick="zoomImage('${jsStr(g.afterImg)}', 'After QC')"><img src="${escapeHTML(g.afterImg)}" class="w-full h-full object-contain"></div>` : ''}
+                                        ${g.afterImg ? `<div class="mt-2 overflow-hidden rounded-xl cursor-pointer border border-emerald-200 bg-white shadow-sm" onclick="zoomImage('${jsStr(g.afterImg)}', 'After QC')"><img src="${escapeHTML(g.afterImg)}" alt="Foto After Gemba QC" class="block w-full h-auto"></div>` : ''}
                                     </div>
                                 </div>
                             </div>
