@@ -879,7 +879,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="relative flex-1 min-w-[200px]">
                         <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" id="ticketSearch" oninput="debouncedRenderTickets()" placeholder="Cari ID tiket, judul, pelapor..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-brand-500 outline-none transition-all">
+                        <input type="text" id="ticketSearch" oninput="debouncedRenderTickets()" placeholder="Cari ID tiket, judul, pelapor, divisi..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-brand-500 outline-none transition-all">
                     </div>
                     <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
                         <input type="date" id="ticketStartDate" onchange="ticketFilterChanged()" class="bg-transparent text-xs py-1 outline-none text-slate-600 font-semibold cursor-pointer" title="Dari Tanggal">
@@ -2791,6 +2791,21 @@
                         <div>
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Nama Pelapor</label>
                             <input type="text" id="tCreatorName" required placeholder="Nama Anda" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-brand-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="tDivisiPic" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Divisi PIC</label>
+                            <select id="tDivisiPic" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-brand-500 outline-none">
+                                <option value="">Pilih Divisi PIC</option>
+                                <option value="Produksi">Produksi</option>
+                                <option value="Quality">Quality</option>
+                                <option value="Warehouse">Warehouse</option>
+                                <option value="Delivery">Delivery</option>
+                                <option value="Procurement">Procurement</option>
+                                <option value="System">System</option>
+                                <option value="HR LGA">HR LGA</option>
+                                <option value="Maintenance">Maintenance</option>
+                                <option value="Marketing">Marketing</option>
+                            </select>
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Deskripsi Masalah</label>
@@ -6526,7 +6541,7 @@
             const endD = document.getElementById('ticketEndDate')?.value;
 
             let filtered = TICKETS.filter(t => {
-                const s = (t.id || '').toLowerCase().includes(search) || (t.title || '').toLowerCase().includes(search) || (t.creatorName || '').toLowerCase().includes(search);
+                const s = (t.id || '').toLowerCase().includes(search) || (t.title || '').toLowerCase().includes(search) || (t.creatorName || '').toLowerCase().includes(search) || (t.divisiPic || '').toLowerCase().includes(search);
                 const pr = prioF === 'all' || t.priority === prioF;
                 const dt = isDateInRange(t.createdAt, startD, endD);
                 const isCorrectView = APP_STATE.ticketView === 'history' ? t.status === 'Selesai' : t.status !== 'Selesai';
@@ -6561,7 +6576,7 @@
                                     </div>
                                 </div>
                                 <h4 class="font-bold text-slate-800 text-sm">${escapeHTML(t.title)}</h4>
-                                <p class="text-[10px] text-slate-400 mb-2">Pelapor: <span class="font-bold text-slate-600">${escapeHTML(t.creatorName)}</span></p>
+                                <p class="text-[10px] text-slate-400 mb-2">Pelapor: <span class="font-bold text-slate-600">${escapeHTML(t.creatorName)}</span> &bull; Divisi PIC: <span class="font-bold text-slate-600">${escapeHTML(t.divisiPic || '-')}</span></p>
                                 
                                 <div class="grid grid-cols-1 gap-2 text-xs">
                                     <div class="bg-rose-50/50 p-2.5 rounded-xl border border-rose-100">
@@ -6624,6 +6639,7 @@
                         <div class="row"><div class="col-label">No. Registrasi / ID</div><div class="col-val">: <strong>${escapeHTML(t.id)}</strong></div></div>
                         <div class="row"><div class="col-label">Judul Kendala</div><div class="col-val">: ${escapeHTML(t.title)}</div></div>
                         <div class="row"><div class="col-label">Pelapor</div><div class="col-val">: ${escapeHTML(t.creatorName)}</div></div>
+                        <div class="row"><div class="col-label">Divisi PIC</div><div class="col-val">: ${escapeHTML(t.divisiPic || '-')}</div></div>
                         <div class="row"><div class="col-label">Status Penanganan</div><div class="col-val">: ${escapeHTML(t.status)}</div></div>
                         <div class="row"><div class="col-label">Tingkat Prioritas</div><div class="col-val">: ${escapeHTML(t.priority)}</div></div>
                         <div class="row"><div class="col-label">Tanggal Pelaporan</div><div class="col-val">: ${dateStr}</div></div>
@@ -6648,9 +6664,59 @@
             printWindow.document.close();
         }
 
+        /* ---------- Dropdown Divisi PIC Helpdesk & Tiket IT ---------- */
+        const TICKET_DIVISI_OPTIONS = ['Produksi', 'Quality', 'Warehouse', 'Delivery', 'Procurement', 'System', 'HR LGA', 'Maintenance', 'Marketing'];
+
+        function ticketNormalizeDivisi(value) {
+            const raw = String(value === null || value === undefined ? '' : value).trim();
+            if (!raw) return '';
+            const lower = raw.toLowerCase();
+            if (lower === 'warehmouse' || lower === 'warehouse') return 'Warehouse';
+            return TICKET_DIVISI_OPTIONS.find(d => d.toLowerCase() === lower) || '';
+        }
+
+        function ticketRemoveLegacyDivisiOption() {
+            const sel = document.getElementById('tDivisiPic');
+            if (!sel) return;
+            sel.querySelectorAll('option[data-legacy="1"]').forEach(o => o.remove());
+        }
+
+        function ticketSetDivisiValue(value, allowLegacy = false) {
+            const sel = document.getElementById('tDivisiPic');
+            if (!sel) return '';
+            ticketRemoveLegacyDivisiOption();
+            const raw = String(value === null || value === undefined ? '' : value).trim();
+            if (!raw) { sel.value = ''; return ''; }
+            const normalized = ticketNormalizeDivisi(raw);
+            if (normalized) { sel.value = normalized; return normalized; }
+            if (allowLegacy) {
+                const opt = document.createElement('option');
+                opt.value = raw;
+                opt.textContent = raw + ' (data lama)';
+                opt.dataset.legacy = '1';
+                sel.appendChild(opt);
+                sel.value = raw;
+                return raw;
+            }
+            sel.value = '';
+            return '';
+        }
+
+        function ticketResolveDivisi(isEdit) {
+            const sel = document.getElementById('tDivisiPic');
+            if (!sel) return '';
+            const raw = String(sel.value || '').trim();
+            const normalized = ticketNormalizeDivisi(raw);
+            if (normalized) return normalized;
+            const legacyOpt = sel.querySelector('option[data-legacy="1"]');
+            if (isEdit && legacyOpt && raw === legacyOpt.value) return legacyOpt.value;
+            return '';
+        }
+
         function openTicketModal(action, id = null) {
             const form = document.getElementById('ticketForm');
             form.reset();
+            ticketSetDivisiValue('');
             document.getElementById('tId').value = '';
             document.getElementById('tImagePreview').classList.add('hide');
             document.getElementById('tAfterImagePreview').classList.add('hide');
@@ -6669,6 +6735,7 @@
                     document.getElementById('tPriority').value = t.priority;
                     document.getElementById('tStatus').value = t.status;
                     document.getElementById('tCreatorName').value = t.creatorName;
+                    ticketSetDivisiValue(t.divisiPic, true);
                     document.getElementById('tDesc').value = t.desc;
                     document.getElementById('tPicTechnician').value = t.picTechnician || '';
                     document.getElementById('tAfterDesc').value = t.afterDesc || '';
@@ -6697,6 +6764,11 @@
             const priority = document.getElementById('tPriority').value;
             const status = document.getElementById('tStatus').value;
             const creatorName = sanitizeInput(document.getElementById('tCreatorName').value);
+            const divisiPic = ticketResolveDivisi(!!id);
+            if (!divisiPic) {
+                showToast('Pilih Divisi PIC dari daftar yang tersedia', 'error');
+                return;
+            }
             const desc = sanitizeInput(document.getElementById('tDesc').value);
             const image = document.getElementById('tImageUrl').value;
             const picTechnician = sanitizeInput(document.getElementById('tPicTechnician').value);
@@ -6707,7 +6779,7 @@
             if (id) {
                 const idx = TICKETS.findIndex(x => x.id === id);
                 if (idx > -1) {
-                    TICKETS[idx] = { ...TICKETS[idx], title, priority, status, creatorName, desc, image, picTechnician, afterDesc, afterImg };
+                    TICKETS[idx] = { ...TICKETS[idx], title, priority, status, creatorName, divisiPic, desc, image, picTechnician, afterDesc, afterImg };
                     updatedRecord = TICKETS[idx];
                 }
                 if (status === 'Selesai' && APP_STATE.ticketView === 'active') {
@@ -6718,7 +6790,7 @@
             } else {
                 updatedRecord = { 
                     id: 'TKT-' + Date.now().toString().slice(-6), 
-                    title, priority, status, creatorName, desc, image, picTechnician, afterDesc, afterImg, 
+                    title, priority, status, creatorName, divisiPic, desc, image, picTechnician, afterDesc, afterImg,
                     createdAt: new Date().toISOString() 
                 };
                 TICKETS.unshift(updatedRecord);
@@ -18565,6 +18637,7 @@
                     { label: 'Tanggal', render: r => formatDateShort(r.createdAt) },
                     { label: 'Judul', key: 'title' },
                     { label: 'Pelapor', key: 'creatorName' },
+                    { label: 'Divisi PIC', key: 'divisiPic' },
                     { label: 'Teknisi', key: 'picTechnician' },
                     { label: 'Prioritas', key: 'priority' },
                     { label: 'Status', key: 'status' },
@@ -18697,6 +18770,7 @@
                 { header: 'Status', key: 'status', width: 15 },
                 { header: 'Prioritas', key: 'priority', width: 15 },
                 { header: 'Pelapor', key: 'creatorName', width: 20 },
+                { header: 'Divisi PIC', key: 'divisiPic', width: 18 },
                 { header: 'Deskripsi Masalah', key: 'desc', width: 40 },
                 { header: 'Tindakan Perbaikan', key: 'afterDesc', width: 40 },
                 { header: 'Teknisi', key: 'picTechnician', width: 20 },
@@ -18711,8 +18785,8 @@
                 const t = data[index];
                 sheet.addRow({ ...t, createdAt: formatDateShort(t.createdAt) });
                 const rowIndex = index + 2;
-                await addBase64ImageToSheet(workbook, sheet, t.image, rowIndex, 10);
-                await addBase64ImageToSheet(workbook, sheet, t.afterImg, rowIndex, 11);
+                await addBase64ImageToSheet(workbook, sheet, t.image, rowIndex, 11);
+                await addBase64ImageToSheet(workbook, sheet, t.afterImg, rowIndex, 12);
                 sheet.getRow(rowIndex).alignment = { vertical: 'middle', wrapText: true };
             }
             const buffer = await workbook.xlsx.writeBuffer();
@@ -18854,6 +18928,7 @@
                 { header: 'Status', key: 'status', width: 15 },
                 { header: 'Prioritas', key: 'priority', width: 15 },
                 { header: 'Pelapor', key: 'creatorName', width: 20 },
+                { header: 'Divisi PIC', key: 'divisiPic', width: 18 },
                 { header: 'Deskripsi', key: 'desc', width: 40 },
                 { header: 'Tindakan', key: 'afterDesc', width: 40 },
                 { header: 'Teknisi', key: 'picTechnician', width: 20 },
@@ -18865,8 +18940,8 @@
             for (let i = 0; i < tickets.length; i++) {
                 const t = tickets[i];
                 sheet1.addRow({ ...t, createdAt: formatDateShort(t.createdAt) });
-                await addBase64ImageToSheet(workbook, sheet1, t.image, i + 2, 10);
-                await addBase64ImageToSheet(workbook, sheet1, t.afterImg, i + 2, 11);
+                await addBase64ImageToSheet(workbook, sheet1, t.image, i + 2, 11);
+                await addBase64ImageToSheet(workbook, sheet1, t.afterImg, i + 2, 12);
                 sheet1.getRow(i + 2).alignment = { vertical: 'middle', wrapText: true };
             }
 
@@ -19070,7 +19145,7 @@
 
         async function exportTicketsCSV() {
             const data = await getFilteredData(TICKETS, 'ticket', 'report');
-            const rows = [['ID', 'Tanggal', 'Judul', 'Status', 'Prioritas', 'Pelapor', 'Teknisi']];
+            const rows = [['ID', 'Tanggal', 'Judul', 'Status', 'Prioritas', 'Pelapor', 'Divisi PIC', 'Teknisi']];
             data.forEach(t => rows.push([
                 escapeCSVField(t.id),
                 escapeCSVField(formatDateShort(t.createdAt)),
@@ -19078,6 +19153,7 @@
                 escapeCSVField(t.status),
                 escapeCSVField(t.priority),
                 escapeCSVField(t.creatorName),
+                escapeCSVField(t.divisiPic || '-'),
                 escapeCSVField(t.picTechnician || '-')
             ]));
             exportToCSV(`Laporan_Tiket_${Date.now()}.csv`, rows);

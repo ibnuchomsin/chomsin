@@ -89,6 +89,7 @@ function requireMasterAdmin(): void {
 $MAP = [
     'loginCount' => 'login_count',  'createdAt' => 'created_at',
     'creatorName' => 'creator_name','picTechnician' => 'pic_technician',
+    'divisiPic' => 'divisi_pic',
     'afterDesc' => 'after_description', 'afterImg' => 'after_image',
     'beforeDesc' => 'before_description', 'beforeImg' => 'before_image',
     'dueDate' => 'due_date',        'purchaseDate' => 'purchase_date',
@@ -134,7 +135,7 @@ $TABLES = [
     ],
     'Tickets' => [
         'table' => 'tickets',
-        'cols'  => ['id','title','description','priority','status','image','creator_name','pic_technician','after_description','after_image','created_at'],
+        'cols'  => ['id','title','description','priority','status','image','creator_name','divisi_pic','pic_technician','after_description','after_image','created_at'],
     ],
     'Assets' => [
         'table' => 'assets',
@@ -824,7 +825,7 @@ function normalizePriceValue($value) {
 
 /** record app (camelCase) -> [kolom => nilai], termasuk konversi upload */
 function recordToColumns(array $record, array $cfg, string $sheetKey): array {
-    global $MAP, $DATETIME_COLS, $DATE_COLS, $FILE_IMAGE_COLS, $FILE_DOC_COLS, $IMG_EXTS, $DOC_EXTS;
+    global $DB, $MAP, $DATETIME_COLS, $DATE_COLS, $FILE_IMAGE_COLS, $FILE_DOC_COLS, $IMG_EXTS, $DOC_EXTS;
     $data = [];
     foreach ($record as $key => $value) {
         $col = $MAP[$key] ?? $key;
@@ -840,6 +841,37 @@ function recordToColumns(array $record, array $cfg, string $sheetKey): array {
             $price = normalizePriceValue($value);
             if ($price === false) fail('Harga tidak valid: harus berupa angka 0 atau lebih.', 400);
             $data[$col] = $price;
+            continue;
+        }
+        if ($col === 'divisi_pic' && $sheetKey === 'Tickets') {
+            $div = trim((string)$value);
+            if ($div === '') { $data[$col] = null; continue; }
+            if (strcasecmp($div, 'Warehmouse') === 0) $div = 'Warehouse';
+            $allowedDivisi = ['Produksi', 'Quality', 'Warehouse', 'Delivery', 'Procurement', 'System', 'HR LGA', 'Maintenance', 'Marketing'];
+            $matchDivisi = null;
+            foreach ($allowedDivisi as $optDivisi) {
+                if (strcasecmp($optDivisi, $div) === 0) { $matchDivisi = $optDivisi; break; }
+            }
+            if ($matchDivisi === null) {
+                // Data lama di luar daftar: izinkan hanya bila nilainya sama dengan yang sudah tersimpan (dipertahankan saat edit)
+                $ridLama = (string)($record['id'] ?? '');
+                $legacySama = false;
+                if ($ridLama !== '' && preg_match('/^[A-Za-z0-9._:-]{1,64}$/', $ridLama)) {
+                    $stLama = $DB->prepare('SELECT divisi_pic FROM tickets WHERE id = ? LIMIT 1');
+                    if ($stLama) {
+                        $stLama->bind_param('s', $ridLama);
+                        $stLama->execute();
+                        $resLama = $stLama->get_result();
+                        if ($resLama && ($rwLama = $resLama->fetch_assoc())) {
+                            $legacySama = (string)($rwLama['divisi_pic'] ?? '') === $div;
+                        }
+                        $stLama->close();
+                    }
+                }
+                if (!$legacySama) fail('Divisi PIC tidak valid. Pilih dari daftar yang tersedia.', 400);
+                $matchDivisi = $div;
+            }
+            $data[$col] = $matchDivisi;
             continue;
         }
         if (isset($cfg['num']) && in_array($col, $cfg['num'], true)) {
