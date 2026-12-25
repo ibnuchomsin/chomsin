@@ -2763,6 +2763,21 @@
             </div>
             <form id="ticketForm" onsubmit="saveTicket(event)" class="space-y-5">
                 <input type="hidden" id="tId">
+                <div class="p-4 bg-rose-50/50 border border-rose-200 rounded-2xl">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Foto Kendala</label>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
+                        <input type="file" id="tFile" accept="image/*" onchange="compressAndSetImage(this, 'tImagePreview', 'tImageUrl')" class="w-full sm:min-w-0 sm:flex-1 text-[10px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+                        <input type="file" id="tImageCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'tImagePreview', 'tImageUrl'); this.value=''" class="hidden">
+                        <button type="button" onclick="document.getElementById('tImageCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Kendala langsung dari kamera" aria-label="Ambil Foto Kendala dari Kamera">
+                            <i class="fas fa-camera"></i><span>Kamera</span>
+                        </button>
+                    </div>
+                    <input type="hidden" id="tImageUrl">
+                    <div id="tImagePreview" class="hide relative h-24 w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center group">
+                        <img src="" class="h-full w-full object-cover">
+                        <button type="button" onclick="removeImage('tImagePreview', 'tImageUrl', 'tFile')" class="absolute top-1 right-1 w-6 h-6 bg-rose-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md" title="Hapus Foto"><i class="fas fa-times text-xs"></i></button>
+                    </div>
+                </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="space-y-4">
                         <h4 class="text-xs font-extrabold text-rose-700 uppercase border-b border-rose-100 pb-2"><i class="fas fa-triangle-exclamation mr-1"></i> Data Kendala</h4>
@@ -2810,21 +2825,6 @@
                         <div>
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Deskripsi Masalah</label>
                             <textarea id="tDesc" rows="3" required placeholder="Jelaskan detail kendala..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-brand-500 outline-none resize-none"></textarea>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Foto Kendala</label>
-                            <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
-                                <input type="file" id="tFile" accept="image/*" onchange="compressAndSetImage(this, 'tImagePreview', 'tImageUrl')" class="w-full sm:min-w-0 sm:flex-1 text-[10px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
-                                <input type="file" id="tImageCamera" accept="image/*" capture="environment" onchange="compressAndSetImage(this, 'tImagePreview', 'tImageUrl'); this.value=''" class="hidden">
-                                <button type="button" onclick="document.getElementById('tImageCamera').click()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-[11px] font-bold shadow-sm transition-colors" title="Ambil Foto Kendala langsung dari kamera" aria-label="Ambil Foto Kendala dari Kamera">
-                                    <i class="fas fa-camera"></i><span>Kamera</span>
-                                </button>
-                            </div>
-                            <input type="hidden" id="tImageUrl">
-                            <div id="tImagePreview" class="hide relative h-24 w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center group">
-                                <img src="" class="h-full w-full object-cover">
-                                <button type="button" onclick="removeImage('tImagePreview', 'tImageUrl', 'tFile')" class="absolute top-1 right-1 w-6 h-6 bg-rose-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md" title="Hapus Foto"><i class="fas fa-times text-xs"></i></button>
-                            </div>
                         </div>
                     </div>
 
