@@ -56,6 +56,8 @@ const LOGIN_ATTEMPT_MAX_ROWS = 5000;   // batas ukuran file saat diserang
 // Master Material: daftar referensi kecil, disimpan sebagai JSON di tools/data/
 // (folder tools sudah diblokir dari web). Tidak perlu tabel/izin CREATE MySQL.
 const MASTER_MATERIAL_FILE   = __DIR__ . '/tools/data/master_materials.json';
+// Riwayat perubahan harga Master Produk / Material / Curah (satu tabel MySQL)
+const PRICE_HISTORY_TABLE    = 'master_price_history';
 $IMG_EXTS  = ['jpeg','jpg','png','gif','webp'];
 $DOC_EXTS  = ['pdf','doc','docx','xls','xlsx','csv','txt'];
 
@@ -1058,6 +1060,165 @@ function materialsRecord(array $rec, bool $withNewId = true): array
 }
 
 /* ------------------------------------------------------------
+ * Riwayat perubahan harga Master Produk / Material / Curah
+ *  - Harga dibandingkan dalam satuan sen (integer) agar 12500 == 12500.00.
+ *  - NULL berarti harga belum diisi / dikosongkan.
+ *  - Entri hanya dibuat server bila harga benar-benar berubah.
+ * ------------------------------------------------------------ */
+function priceCents($value): ?int
+{
+    if ($value === null) return null;
+    if (is_string($value) && trim($value) === '') return null;
+    $num = normalizePriceValue($value);
+    if ($num === null || $num === false) return null;
+    return (int)round((float)$num * 100);
+}
+
+/** Identitas pengubah (username + nama) untuk dicatat di riwayat harga. */
+function priceHistoryActor(): array
+{
+    static $actor = null;
+    if ($actor !== null) return $actor;
+    global $DB;
+    $username = trim((string)($_SESSION['kaizen_username'] ?? ''));
+    if ($username === '') $username = 'sistem';
+    $name = $username;
+    $uid = (string)($_SESSION['kaizen_user_id'] ?? '');
+    if ($uid !== '' && isset($DB) && $DB instanceof mysqli) {
+        try {
+            $stmt = $DB->prepare('SELECT name, username FROM users WHERE id = ? LIMIT 1');
+            if ($stmt) {
+                $stmt->bind_param('s', $uid);
+                $stmt->execute();
+                $res = $stmt->get_result();
+                if ($res && ($row = $res->fetch_assoc())) {
+                    $nm = trim((string)($row['name'] ?? ''));
+                    $un = trim((string)($row['username'] ?? ''));
+                    if ($nm !== '') $name = $nm;
+                    if ($username === 'sistem' && $un !== '') $username = $un;
+                }
+                $stmt->close();
+            }
+        } catch (Throwable $e) {
+            // fallback: pakai username dari sesi
+        }
+    }
+    $actor = [materialsText($username, 100) ?: 'sistem', materialsText($name, 150) ?: $username];
+    return $actor;
+}
+
+function priceHistoryRowToApp(array $row): array
+{
+    return [
+        'id'            => (string)($row['id'] ?? ''),
+        'masterType'    => (string)($row['master_type'] ?? ''),
+        'recordId'      => (string)($row['record_id'] ?? ''),
+        'recordCode'    => (string)($row['record_code'] ?? ''),
+        'recordName'    => (string)($row['record_name'] ?? ''),
+        'oldPrice'      => array_key_exists('old_price', $row) && $row['old_price'] !== null ? (string)$row['old_price'] : null,
+        'newPrice'      => array_key_exists('new_price', $row) && $row['new_price'] !== null ? (string)$row['new_price'] : null,
+        'source'        => (string)($row['change_source'] ?? 'edit'),
+        'changedBy'     => (string)($row['changed_by'] ?? ''),
+        'changedByName' => (string)($row['changed_by_name'] ?? ''),
+        'changedAt'     => str_replace(' ', 'T', (string)($row['changed_at'] ?? '')),
+    ];
+}
+
+/** Baca riwayat harga (opsional difilter per jenis master & record), terbaru dulu. */
+function priceHistoryRead(?string $type = null, ?string $recordId = null): array
+{
+    global $DB;
+    $sql = 'SELECT * FROM `' . PRICE_HISTORY_TABLE . '`';
+    $where = [];
+    $params = [];
+    $types = '';
+    if ($type !== null) { $where[] = '`master_type` = ?'; $params[] = $type; $types .= 's'; }
+    if ($recordId !== null) { $where[] = '`record_id` = ?'; $params[] = $recordId; $types .= 's'; }
+    if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
+    $sql .= ' ORDER BY `changed_at` DESC, `id` DESC';
+    try {
+        $stmt = $DB->prepare($sql);
+        if (!$stmt) {
+            if ((int)$DB->errno === 1146) return [];   // tabel belum dimigrasi
+            fail('Gagal membaca riwayat harga: ' . dbErrorText((int)$DB->errno), 500);
+        }
+        if ($types !== '') $stmt->bind_param($types, ...$params);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $out = [];
+        while ($res && ($row = $res->fetch_assoc())) $out[] = priceHistoryRowToApp($row);
+        $stmt->close();
+        return $out;
+    } catch (mysqli_sql_exception $e) {
+        if ((int)$e->getCode() === 1146) return [];
+        fail('Gagal membaca riwayat harga: ' . dbErrorText((int)$e->getCode()), 500);
+    }
+    return [];
+}
+
+/** Catat satu perubahan harga bila harga lama dan baru berbeda (integer sen). */
+function priceHistoryInsert(string $type, string $recordId, ?string $recordCode, ?string $recordName, $oldPrice, $newPrice, string $source = 'edit'): void
+{
+    if (!in_array($type, ['product', 'material', 'curah'], true)) return;
+    $oldCents = priceCents($oldPrice);
+    $newCents = priceCents($newPrice);
+    if ($oldCents === $newCents) return;
+    if (!in_array($source, ['edit', 'import'], true)) $source = 'edit';
+    global $DB;
+    [$actor, $actorName] = priceHistoryActor();
+
+    $pType    = $type;
+    $pRid     = substr($recordId, 0, 64);
+    $pCode    = $recordCode === null ? null : materialsText($recordCode, 64);
+    $pName    = $recordName === null ? null : materialsText($recordName, 255);
+    $pOld     = $oldCents === null ? null : number_format($oldCents / 100, 2, '.', '');
+    $pNew     = $newCents === null ? null : number_format($newCents / 100, 2, '.', '');
+    $pSource  = $source;
+    $pBy      = $actor;
+    $pByName  = $actorName;
+    // changed_at memakai NOW() MySQL (zona waktu server lokal, sama dengan kolom created_at)
+    $sql = 'INSERT INTO `' . PRICE_HISTORY_TABLE . '` (`master_type`,`record_id`,`record_code`,`record_name`,`old_price`,`new_price`,`change_source`,`changed_by`,`changed_by_name`,`changed_at`) VALUES (?,?,?,?,?,?,?,?,?,NOW())';
+    try {
+        $stmt = $DB->prepare($sql);
+    } catch (mysqli_sql_exception $e) {
+        fail('Gagal menyimpan riwayat harga: ' . dbErrorText((int)$e->getCode()), 500);
+    }
+    if (!$stmt) fail('Gagal menyimpan riwayat harga: ' . dbErrorText((int)$DB->errno), 500);
+    $stmt->bind_param('sssssssss', $pType, $pRid, $pCode, $pName, $pOld, $pNew, $pSource, $pBy, $pByName);
+    try {
+        $ok = $stmt->execute();
+    } catch (mysqli_sql_exception $e) {
+        $stmt->close();
+        fail('Gagal menyimpan riwayat harga: ' . dbErrorText((int)$e->getCode()), 500);
+    }
+    if (!$ok) {
+        $errno = (int)$stmt->errno;
+        $stmt->close();
+        fail('Gagal menyimpan riwayat harga: ' . dbErrorText($errno), 500);
+    }
+    $stmt->close();
+}
+
+/** Hapus riwayat milik satu record master (dipanggil saat record master dihapus). */
+function priceHistoryDeleteRecord(string $type, string $recordId): void
+{
+    global $DB;
+    try {
+        $stmt = $DB->prepare('DELETE FROM `' . PRICE_HISTORY_TABLE . '` WHERE `master_type` = ? AND `record_id` = ?');
+        if (!$stmt) {
+            if ((int)$DB->errno === 1146) return;
+            fail('Gagal menghapus riwayat harga: ' . dbErrorText((int)$DB->errno), 500);
+        }
+        $stmt->bind_param('ss', $type, $recordId);
+        $stmt->execute();
+        $stmt->close();
+    } catch (mysqli_sql_exception $e) {
+        if ((int)$e->getCode() === 1146) return;   // tabel belum dimigrasi: hapus master tetap jalan
+        fail('Gagal menghapus riwayat harga: ' . dbErrorText((int)$e->getCode()), 500);
+    }
+}
+
+/* ------------------------------------------------------------
  * Ambil request
  * ------------------------------------------------------------ */
 /* ---- 0. Pelindung lintas-situs (CSRF mentah): ----
@@ -1586,6 +1747,8 @@ case 'getInitialData': {
     }
     // Master Material memakai penyimpanan JSON (tanpa tabel MySQL)
     $payload['Materials'] = materialsRead();
+    // Riwayat perubahan harga (Produk / Material / Curah); kosong bila tabel belum dimigrasi
+    $payload['PriceHistory'] = priceHistoryRead();
     respond(['ok' => true] + $payload);
 }
 
@@ -1667,6 +1830,20 @@ case 'saveRecord': {
         unset($data['file_data']);   // tidak ada berkas baru — jangan reset yang lama
     }
 
+    // Master Produk & Curah: catat harga lama sebelum upsert (dalam transaksi yang sama)
+    $trackedType = $sheet === 'Products' ? 'product' : ($sheet === 'Curahs' ? 'curah' : null);
+    $oldRow = null;
+    if ($trackedType !== null) {
+        $DB->begin_transaction();
+        $stOld = $DB->prepare('SELECT * FROM `' . $cfg['table'] . '` WHERE id = ? LIMIT 1 FOR UPDATE');
+        if (!$stOld) fail('Gagal memeriksa harga lama: ' . $DB->error, 500);
+        $stOld->bind_param('s', $rid);
+        $stOld->execute();
+        $resOld = $stOld->get_result();
+        if ($resOld && ($rowOld = $resOld->fetch_assoc())) $oldRow = $rowOld;
+        $stOld->close();
+    }
+
     $cols = array_keys($data);
     $ph   = implode(',', array_fill(0, count($cols), '?'));
     $upd  = [];
@@ -1683,6 +1860,20 @@ case 'saveRecord': {
     if (!$stmt->execute()) fail('Simpan gagal: ' . $stmt->error, 500);
     $stmt->close();
 
+    // Catat perubahan harga (hanya bila record sudah ada & kolom price ikut dikirim)
+    if ($trackedType !== null) {
+        if ($oldRow !== null && array_key_exists('price', $data)) {
+            $codeCol = $sheet === 'Products' ? 'part_no' : 'curah_id';
+            $nameCol = $sheet === 'Products' ? 'part_name' : 'name';
+            $codeNow = (array_key_exists($codeCol, $data) && $data[$codeCol] !== null && $data[$codeCol] !== '')
+                ? (string)$data[$codeCol] : (string)($oldRow[$codeCol] ?? '');
+            $nameNow = (array_key_exists($nameCol, $data) && $data[$nameCol] !== null && $data[$nameCol] !== '')
+                ? (string)$data[$nameCol] : (string)($oldRow[$nameCol] ?? '');
+            priceHistoryInsert($trackedType, $rid, $codeNow, $nameNow, $oldRow['price'] ?? null, $data['price'], 'edit');
+        }
+        $DB->commit();
+    }
+
     // Balas dengan isi record final dari DB (kolom foto/dokumen sudah berupa path uploads/,
     // password tetap di-mask oleh rowToApp) -> dipakai klien untuk menyegarkan cache lokal
     $sel = $DB->prepare('SELECT * FROM `' . $cfg['table'] . '` WHERE id = ? LIMIT 1');
@@ -1698,7 +1889,12 @@ case 'saveRecord': {
         $sel->close();
     }
 
-    respond(['ok' => true, 'sheetName' => $sheet, 'id' => $rid, 'record' => $final]);
+    $resp = ['ok' => true, 'sheetName' => $sheet, 'id' => $rid, 'record' => $final];
+    if ($trackedType !== null) {
+        $resp['priceHistoryTarget'] = ['masterType' => $trackedType, 'recordId' => $rid];
+        $resp['priceHistory'] = priceHistoryRead($trackedType, $rid);
+    }
+    respond($resp);
 }
 
 /* ------------------------------------------------------------
@@ -1724,8 +1920,10 @@ case 'saveMaterial': {
 
     $list = materialsRead();
     $found = false;
+    $oldRow = null;
     foreach ($list as $i => $row) {
         if ((string)($row['id'] ?? '') === $rec['id']) {
+            $oldRow = $row;
             $rec['createdAt'] = (string)($row['createdAt'] ?? $rec['createdAt']);
             $list[$i] = $rec;
             $found = true;
@@ -1733,8 +1931,25 @@ case 'saveMaterial': {
         }
     }
     if (!$found) $list[] = $rec;
-    if (!materialsWrite($list)) fail('Gagal menyimpan master material di server.', 500);
-    respond(['ok' => true, 'record' => $rec, 'items' => array_values($list)]);
+
+    // Riwayat harga + penyimpanan JSON material: bila salah satu gagal, riwayat dibatalkan
+    $DB->begin_transaction();
+    if ($oldRow !== null) {
+        priceHistoryInsert('material', $rec['id'], $rec['materialId'], $rec['name'], $oldRow['price'] ?? null, $rec['price'], 'edit');
+    }
+    if (!materialsWrite($list)) {
+        $DB->rollback();
+        fail('Gagal menyimpan master material di server.', 500);
+    }
+    $DB->commit();
+
+    respond([
+        'ok' => true,
+        'record' => $rec,
+        'items' => array_values($list),
+        'priceHistoryTarget' => ['masterType' => 'material', 'recordId' => $rec['id']],
+        'priceHistory' => priceHistoryRead('material', $rec['id']),
+    ]);
 }
 
 case 'deleteMaterial': {
@@ -1745,7 +1960,13 @@ case 'deleteMaterial': {
     $list = materialsRead();
     $sisa = array_values(array_filter($list, static fn(array $row): bool => (string)($row['id'] ?? '') !== $id));
     if (count($sisa) === count($list)) fail('Data material tidak ditemukan', 404);
-    if (!materialsWrite($sisa)) fail('Gagal menghapus master material di server.', 500);
+    $DB->begin_transaction();
+    priceHistoryDeleteRecord('material', $id);
+    if (!materialsWrite($sisa)) {
+        $DB->rollback();
+        fail('Gagal menghapus master material di server.', 500);
+    }
+    $DB->commit();
     respond(['ok' => true, 'id' => $id, 'items' => $sisa]);
 }
 
@@ -1758,6 +1979,7 @@ case 'importMaterials': {
 
     $list = materialsRead();
     $added = 0; $updated = 0; $skipped = 0;
+    $pendingHistory = [];
     foreach ($records as $raw) {
         if (!is_array($raw)) { $skipped++; continue; }
         $hasStatus = array_key_exists('status', $raw) && is_scalar($raw['status']) && trim((string)$raw['status']) !== '';
@@ -1790,6 +2012,9 @@ case 'importMaterials': {
             if (!$hasStatus) $rec['status'] = normalizeMasterStatus($old['status'] ?? '');
             $rec['id'] = (string)($old['id'] ?? $rec['id']);
             $rec['createdAt'] = (string)($old['createdAt'] ?? $rec['createdAt']);
+            if (priceCents($old['price'] ?? null) !== priceCents($rec['price'] ?? null)) {
+                $pendingHistory[] = [$rec['id'], $rec['materialId'], $rec['name'], $old['price'] ?? null, $rec['price']];
+            }
             $list[$match] = $rec;
             $updated++;
         } else {
@@ -1801,7 +2026,16 @@ case 'importMaterials': {
             $added++;
         }
     }
-    if (!materialsWrite($list)) fail('Gagal menyimpan hasil impor master material.', 500);
+    // Riwayat harga hasil impor + penyimpanan JSON material dalam satu transaksi
+    $DB->begin_transaction();
+    foreach ($pendingHistory as $h) {
+        priceHistoryInsert('material', $h[0], $h[1], $h[2], $h[3], $h[4], 'import');
+    }
+    if (!materialsWrite($list)) {
+        $DB->rollback();
+        fail('Gagal menyimpan hasil impor master material.', 500);
+    }
+    $DB->commit();
     respond([
         'ok' => true,
         'added' => $added,
@@ -1809,6 +2043,7 @@ case 'importMaterials': {
         'skipped' => $skipped,
         'total' => count($list),
         'items' => array_values($list),
+        'priceHistory' => priceHistoryRead(),
     ]);
 }
 
@@ -1854,10 +2089,26 @@ case 'deleteRecord': {
     if ($id === '') fail('recordId wajib ada');
     if (!preg_match('/^[A-Za-z0-9._:-]{1,64}$/', $id)) fail('recordId tidak valid');
 
+    // Hapus riwayat harga bersama record master (Produk / Curah) dalam satu transaksi
+    $trackedType = $sheet === 'Products' ? 'product' : ($sheet === 'Curahs' ? 'curah' : null);
+    if ($trackedType !== null) {
+        $DB->begin_transaction();
+        priceHistoryDeleteRecord($trackedType, $id);
+    }
     $stmt = $DB->prepare('DELETE FROM `' . $cfg['table'] . '` WHERE id = ?');
+    if (!$stmt) {
+        if ($trackedType !== null) $DB->rollback();
+        fail('Hapus gagal: ' . $DB->error, 500);
+    }
     $stmt->bind_param('s', $id);
-    if (!$stmt->execute()) fail('Hapus gagal: ' . $stmt->error, 500);
+    if (!$stmt->execute()) {
+        $err = $stmt->error;
+        $stmt->close();
+        if ($trackedType !== null) $DB->rollback();
+        fail('Hapus gagal: ' . $err, 500);
+    }
     $stmt->close();
+    if ($trackedType !== null) $DB->commit();
 
     respond(['ok' => true, 'sheetName' => $sheet, 'id' => $id]);
 }

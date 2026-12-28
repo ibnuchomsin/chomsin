@@ -2563,7 +2563,7 @@
                                 <th class="text-right">Qty Stok</th>
                                 <th class="text-right">Harga</th>
                                 <th class="text-center">Status</th>
-                                <th class="text-center w-24">Aksi</th>
+                                <th class="text-center w-28">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="mpTableBody"></tbody>
@@ -2692,7 +2692,7 @@
                                 <th class="text-right">Harga</th>
                                 <th>Keterangan</th>
                                 <th class="text-center">Status</th>
-                                <th class="text-center w-24">Aksi</th>
+                                <th class="text-center w-28">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="mcuTableBody"></tbody>
@@ -2749,7 +2749,7 @@
                                 <th class="text-right">Harga</th>
                                 <th>Keterangan</th>
                                 <th class="text-center">Status</th>
-                                <th class="text-center w-24">Aksi</th>
+                                <th class="text-center w-28">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="mmTableBody"></tbody>
@@ -4680,6 +4680,51 @@
         </div>
     </div>
 
+    <!-- MODAL RIWAYAT PERUBAHAN HARGA (Master Produk / Material / Curah) -->
+    <div id="modalPriceHistory" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="closeModal('modalPriceHistory')">
+        <div class="bg-white max-w-3xl w-full rounded-3xl overflow-hidden shadow-2xl modal-animate max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+            <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-start gap-3 bg-slate-50">
+                <div class="flex items-start gap-3 min-w-0">
+                    <div class="w-9 h-9 shrink-0 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center"><i class="fas fa-clock-rotate-left"></i></div>
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-slate-800 text-sm">Riwayat Perubahan Harga</h3>
+                        <p id="priceHistorySubtitle" class="text-[11px] text-slate-500 mt-0.5 break-words"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('modalPriceHistory')" class="text-slate-400 hover:text-slate-600 shrink-0" aria-label="Tutup riwayat harga"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto">
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                    <span id="priceHistoryCurrent" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-[11px] font-bold"></span>
+                    <span id="priceHistoryCount" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold"></span>
+                </div>
+                <div id="priceHistoryTableWrap" class="border border-slate-200 rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto max-h-[55vh] overflow-y-auto">
+                        <table class="w-full text-left border-collapse master-table min-w-[680px]">
+                            <thead class="sticky top-0 z-10">
+                                <tr>
+                                    <th class="w-10 text-center">No</th>
+                                    <th>Tanggal</th>
+                                    <th class="text-right">Harga Lama</th>
+                                    <th class="text-right">Harga Baru</th>
+                                    <th>Diubah Oleh</th>
+                                    <th class="text-center">Sumber</th>
+                                </tr>
+                            </thead>
+                            <tbody id="priceHistoryTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="priceHistoryEmpty" class="hide p-8 text-center border border-dashed border-slate-200 rounded-2xl">
+                    <div class="w-12 h-12 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center text-lg mx-auto mb-3"><i class="fas fa-clock-rotate-left"></i></div>
+                    <h4 class="font-bold text-slate-700 text-sm">Belum ada riwayat perubahan harga</h4>
+                    <p class="text-xs text-slate-500 mt-1">Riwayat akan tercatat otomatis setelah harga diubah melalui Edit atau Impor.</p>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-3"><i class="fas fa-circle-info mr-1"></i>Tanggal, bulan, dan tahun perubahan mengikuti waktu server. Riwayat hanya tercatat bila harga benar-benar berubah.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL GANTI FOTO PROFIL (akun sendiri) -->
     <div id="profilePhotoModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="closeModal('profilePhotoModal')">
         <div class="bg-white max-w-sm w-full max-h-[92vh] overflow-y-auto rounded-3xl shadow-2xl modal-animate" onclick="event.stopPropagation()">
@@ -4977,6 +5022,7 @@
                 localStorage.setItem('kaizen_master_suppliers', JSON.stringify(MSP_DATA));
                 localStorage.setItem('kaizen_master_curahs', JSON.stringify(MCU_DATA));
                 localStorage.setItem('kaizen_master_materials', JSON.stringify(MMT_DATA));
+                localStorage.setItem('kaizen_price_history', JSON.stringify(PRICE_HISTORY));
                 localStorage.setItem('kaizen_wh', JSON.stringify(WH_DATA));
                 localStorage.setItem('kaizen_wh_loading', JSON.stringify(WH_LOADING));
                 updateSidebarBadges();
@@ -5033,6 +5079,11 @@
                     try { d = JSON.parse(txt); } catch (e) { /* respons bukan JSON (mis. fatal error PHP) */ }
                     if (!d) throw new Error('Server membalas tidak normal (HTTP ' + res.status + ').');
                     if (!d.ok) throw new Error(d.error || 'Server menolak menyimpan data.');
+                    // Riwayat harga Produk/Curah: ganti entri record ini dengan hasil final server
+                    if (d.priceHistoryTarget && Array.isArray(d.priceHistory)) {
+                        phReplaceRecord(d.priceHistoryTarget.masterType, d.priceHistoryTarget.recordId, d.priceHistory);
+                        phRefreshMasterView(d.priceHistoryTarget.masterType);
+                    }
                     // Sinkronkan cache lokal dengan hasil server: kolom foto/dokumen base64
                     // diganti path uploads yang disimpan server (mencegah duplikasi file saat edit)
                     if (record && d.record) {
@@ -5082,6 +5133,7 @@
         let MSP_DATA = JSON.parse(localStorage.getItem('kaizen_master_suppliers')) || [];
         let MCU_DATA = JSON.parse(localStorage.getItem('kaizen_master_curahs')) || [];
         let MMT_DATA = JSON.parse(localStorage.getItem('kaizen_master_materials')) || [];
+        let PRICE_HISTORY = JSON.parse(localStorage.getItem('kaizen_price_history')) || [];   // riwayat perubahan harga Produk/Material/Curah
         let WH_DATA = JSON.parse(localStorage.getItem('kaizen_wh')) || [];   // transaksi gudang (inbound/outbound)
         let WH_LOADING = JSON.parse(localStorage.getItem('kaizen_wh_loading')) || [];   // Loading Order Warehouse (OCR kamera/PDF)
         function debounce(func, wait) {
@@ -5351,6 +5403,7 @@
                     if (serverData.Suppliers) MSP_DATA = serverData.Suppliers;
                     if (serverData.Curahs) MCU_DATA = serverData.Curahs;
                     if (Array.isArray(serverData.Materials)) MMT_DATA = serverData.Materials;
+                    if (Array.isArray(serverData.PriceHistory)) PRICE_HISTORY = serverData.PriceHistory;
                     if (serverData.WhTx) WH_DATA = serverData.WhTx;
                     if (serverData.WhLoading) WH_LOADING = serverData.WhLoading;
 
@@ -8117,6 +8170,135 @@
             return '<td class="md-status-cell"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold"><i class="fas fa-circle-check"></i>Aktif</span></td>';
         }
 
+        /* Riwayat perubahan harga Master Produk / Material / Curah.
+           Disimpan server di tabel master_price_history; tanggal ditampilkan
+           sebagai tanggal-bulan-tahun Indonesia (contoh: 29 Desember 2026). */
+        const PH_BULAN_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        function phParseDateParts(iso) {
+            const s = String(iso || '').trim();
+            const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+            if (m) {
+                const mo = parseInt(m[2], 10);
+                if (mo >= 1 && mo <= 12) return { y: parseInt(m[1], 10), mo, d: parseInt(m[3], 10), h: m[4] || '', mi: m[5] || '' };
+            }
+            const dt = new Date(s);
+            if (!s || isNaN(dt.getTime())) return null;
+            return {
+                y: dt.getFullYear(), mo: dt.getMonth() + 1, d: dt.getDate(),
+                h: String(dt.getHours()).padStart(2, '0'), mi: String(dt.getMinutes()).padStart(2, '0')
+            };
+        }
+        function phTanggal(iso) {
+            const p = phParseDateParts(iso);
+            return p ? `${p.d} ${PH_BULAN_ID[p.mo - 1]} ${p.y}` : (iso || '-');
+        }
+        function phJam(iso) {
+            const p = phParseDateParts(iso);
+            return p && p.h !== '' ? `${p.h}:${p.mi}` : '';
+        }
+        function phSort(list) {
+            return (Array.isArray(list) ? list : []).slice().sort((a, b) => {
+                const ta = String((a && a.changedAt) || ''), tb = String((b && b.changedAt) || '');
+                if (ta !== tb) return tb.localeCompare(ta);
+                return (Number((b && b.id) || 0) - Number((a && a.id) || 0));
+            });
+        }
+        function phForRecord(type, id) {
+            return phSort((PRICE_HISTORY || []).filter(h => h && h.masterType === type && String(h.recordId) === String(id)));
+        }
+        function phReplaceRecord(type, id, list) {
+            const sisa = (PRICE_HISTORY || []).filter(h => !(h && h.masterType === type && String(h.recordId) === String(id)));
+            PRICE_HISTORY = phSort(sisa.concat(Array.isArray(list) ? list : []));
+            persistData();
+        }
+        function phRefreshMasterView(type) {
+            if (type === 'product' && APP_STATE.activeTab === 'master-produk') renderMasterProducts();
+            else if (type === 'curah' && APP_STATE.activeTab === 'master-curah') renderMasterCurahs();
+            else if (type === 'material' && APP_STATE.activeTab === 'master-material') renderMasterMaterials();
+        }
+        function phRemoveRecords(type, ids) {
+            const set = new Set((ids || []).map(String));
+            PRICE_HISTORY = (PRICE_HISTORY || []).filter(h => !(h && h.masterType === type && set.has(String(h.recordId))));
+        }
+        function mdPriceHistoryButtonHtml(type, id) {
+            const n = phForRecord(type, id).length;
+            const badge = n > 0
+                ? `<span class="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-violet-600 text-white text-[8px] leading-[14px] font-extrabold text-center shadow-sm pointer-events-none">${n > 99 ? '99+' : n}</span>`
+                : '';
+            return `<button type="button" onclick="openPriceHistoryModal('${type}', '${jsStr(id)}')" class="relative w-7 h-7 rounded-lg bg-slate-100 hover:bg-violet-600 hover:text-white text-slate-500 transition-colors" title="Riwayat Harga${n ? ' (' + n + ' perubahan)' : ''}" aria-label="Riwayat Harga"><i class="fas fa-clock-rotate-left text-[10px]"></i>${badge}</button>`;
+        }
+        function phPriceHtml(v) {
+            if (v === null || v === undefined || String(v).trim() === '') {
+                return '<span class="text-slate-400 italic font-semibold">Kosong</span>';
+            }
+            return escapeHTML(mdPriceText(v) || String(v));
+        }
+        function phDeltaIcon(oldPrice, newPrice) {
+            const a = mdPriceValue(oldPrice), b = mdPriceValue(newPrice);
+            if (a === b) return '';
+            if (a === null) return ' <i class="fas fa-plus text-[9px] text-blue-500" title="Harga diisi"></i>';
+            if (b === null) return ' <i class="fas fa-minus text-[9px] text-slate-400" title="Harga dikosongkan"></i>';
+            if (b > a) return ' <i class="fas fa-arrow-trend-up text-[9px] text-rose-500" title="Harga naik"></i>';
+            return ' <i class="fas fa-arrow-trend-down text-[9px] text-emerald-600" title="Harga turun"></i>';
+        }
+        function openPriceHistoryModal(type, id) {
+            const peran = (APP_STATE.currentUser || {}).role || '';
+            if (!['superadmin', 'admin'].includes(peran)) { showToast('Riwayat harga hanya untuk Admin!', 'error'); return; }
+            const cfg = {
+                product: { arr: MP_DATA, label: 'Produk', code: r => r.partNo, name: r => r.partName },
+                curah: { arr: MCU_DATA, label: 'Curah', code: r => r.curahId, name: r => r.name },
+                material: { arr: MMT_DATA, label: 'Material', code: r => r.materialId, name: r => r.name }
+            }[type];
+            if (!cfg) return;
+            const rec = (cfg.arr || []).find(x => String(x.id) === String(id));
+            if (!rec) { showToast('Data master tidak ditemukan.', 'error'); return; }
+            const entries = phForRecord(type, id);
+
+            const subtitle = document.getElementById('priceHistorySubtitle');
+            if (subtitle) subtitle.innerHTML = `<span class="font-bold text-slate-600">${escapeHTML(cfg.label)}</span> <span class="font-mono">${escapeHTML(cfg.code(rec) || '-')}</span> &middot; ${escapeHTML(cfg.name(rec) || '-')}`;
+            const cur = document.getElementById('priceHistoryCurrent');
+            if (cur) {
+                const curText = mdPriceText(rec.price);
+                cur.innerHTML = `<i class="fas fa-tag"></i><span>Harga saat ini:</span> ${curText ? `<span class="font-mono">${escapeHTML(curText)}</span>` : '<span class="font-semibold text-slate-400">Belum diisi</span>'}`;
+            }
+            const cnt = document.getElementById('priceHistoryCount');
+            if (cnt) cnt.innerHTML = `<i class="fas fa-clock-rotate-left"></i>${entries.length} riwayat perubahan`;
+
+            const body = document.getElementById('priceHistoryTableBody');
+            if (body) {
+                body.innerHTML = entries.map((h, i) => {
+                    const src = String(h.source || 'edit').toLowerCase() === 'import' ? 'import' : 'edit';
+                    const srcLabel = src === 'import' ? 'Impor' : 'Edit';
+                    const srcClass = src === 'import'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-sky-50 text-sky-700 border-sky-200';
+                    const byName = String(h.changedByName || h.changedBy || '-');
+                    const byUser = String(h.changedBy || '');
+                    const jam = phJam(h.changedAt);
+                    return `
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="text-center text-slate-400 align-top">${i + 1}</td>
+                        <td class="whitespace-nowrap align-top">
+                            <div class="font-bold text-slate-700">${escapeHTML(phTanggal(h.changedAt))}</div>
+                            ${jam ? `<div class="text-[10px] text-slate-400 font-semibold mt-0.5">${escapeHTML(jam)}</div>` : ''}
+                        </td>
+                        <td class="text-right font-mono text-[11px] whitespace-nowrap align-top">${phPriceHtml(h.oldPrice)}</td>
+                        <td class="text-right font-mono text-[11px] whitespace-nowrap align-top"><span class="font-bold">${phPriceHtml(h.newPrice)}</span>${phDeltaIcon(h.oldPrice, h.newPrice)}</td>
+                        <td class="whitespace-normal align-top">
+                            <div class="font-bold text-slate-700">${escapeHTML(byName)}</div>
+                            ${byUser && byUser !== byName ? `<div class="text-[10px] text-slate-400 font-mono mt-0.5">${escapeHTML(byUser)}</div>` : ''}
+                        </td>
+                        <td class="text-center align-top"><span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-bold ${srcClass}">${srcLabel}</span></td>
+                    </tr>`;
+                }).join('');
+            }
+            const wrap = document.getElementById('priceHistoryTableWrap');
+            const empty = document.getElementById('priceHistoryEmpty');
+            if (wrap) wrap.classList.toggle('hide', entries.length === 0);
+            if (empty) empty.classList.toggle('hide', entries.length > 0);
+            openModal('modalPriceHistory');
+        }
+
         function renderMasterProducts() {
             const tbody = document.getElementById('mpTableBody');
             if (!tbody) return;
@@ -8141,6 +8323,7 @@
                     ${mdStatusCellHtml(p)}
                     <td class="text-center">
                         <div class="flex items-center justify-center gap-1">
+                            ${mdPriceHistoryButtonHtml('product', p.id)}
                             <button onclick="openMasterProductModal('edit', '${p.id}')" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-500 transition-colors" title="Edit Produk"><i class="fas fa-pen text-[10px]"></i></button>
                             <button onclick="triggerDelete('produk', '${p.id}')" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-red-600 hover:text-white text-slate-500 transition-colors" title="Hapus Produk"><i class="fas fa-trash text-[10px]"></i></button>
                         </div>
@@ -8363,6 +8546,7 @@
                     ${mdStatusCellHtml(c)}
                     <td class="text-center">
                         <div class="flex items-center justify-center gap-1">
+                            ${mdPriceHistoryButtonHtml('curah', c.id)}
                             <button onclick="openMasterCurahModal('edit', '${c.id}')" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-cyan-600 hover:text-white text-slate-500 transition-colors" title="Edit Curah"><i class="fas fa-pen text-[10px]"></i></button>
                             <button onclick="triggerDelete('curah', '${c.id}')" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-red-600 hover:text-white text-slate-500 transition-colors" title="Hapus Curah"><i class="fas fa-trash text-[10px]"></i></button>
                         </div>
@@ -8581,6 +8765,7 @@
                     ${mdStatusCellHtml(m)}
                     <td class="text-center">
                         <div class="flex items-center justify-center gap-1">
+                            ${mdPriceHistoryButtonHtml('material', m.id)}
                             <button onclick="openMasterMaterialModal('edit', '${m.id}')" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-500 transition-colors" title="Edit Material"><i class="fas fa-pen text-[10px]"></i></button>
                             <button onclick="triggerDelete('material', '${m.id}')" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-red-600 hover:text-white text-slate-500 transition-colors" title="Hapus Material"><i class="fas fa-trash text-[10px]"></i></button>
                         </div>
@@ -8629,6 +8814,9 @@
                     try { d = JSON.parse(txt); } catch (e) { /* respons bukan JSON */ }
                     if (!d) throw new Error('Server membalas tidak normal (HTTP ' + res.status + ').');
                     if (!d.ok) throw new Error(d.error || 'Server menolak menyimpan data.');
+                    if (d.priceHistoryTarget && Array.isArray(d.priceHistory)) {
+                        phReplaceRecord(d.priceHistoryTarget.masterType, d.priceHistoryTarget.recordId, d.priceHistory);
+                    }
                     if (d.record && d.record.id) {
                         MMT_DATA = MMT_DATA.map(x => x.id === d.record.id ? d.record : x);
                         persistData();
@@ -8742,6 +8930,7 @@
                 try { d = JSON.parse(txt); } catch (err) { /* bukan JSON */ }
                 if (!d) throw new Error('Server membalas tidak normal (HTTP ' + res.status + ').');
                 if (!d.ok) throw new Error(d.error || 'Impor ditolak server.');
+                if (Array.isArray(d.priceHistory)) PRICE_HISTORY = phSort(d.priceHistory);
                 MMT_DATA = Array.isArray(d.items) ? d.items : MMT_DATA;
                 persistData();
                 renderMasterMaterials();
@@ -18634,6 +18823,9 @@
             if (type === 'supplier') MSP_DATA = MSP_DATA.filter(x => x.id !== id);
             if (type === 'curah') MCU_DATA = MCU_DATA.filter(x => x.id !== id);
             if (type === 'material') MMT_DATA = MMT_DATA.filter(x => x.id !== id);
+            if (type === 'produk') phRemoveRecords('product', ids);
+            if (type === 'curah') phRemoveRecords('curah', ids);
+            if (type === 'material') phRemoveRecords('material', ids);
             if (type === 'wh-tx') WH_DATA = WH_DATA.filter(x => x.id !== id);
             if (type === 'wh-loading') WH_LOADING = WH_LOADING.filter(x => x.id !== id);
             if (type === 'customer') {
