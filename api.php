@@ -178,7 +178,7 @@ $TABLES = [
     ],
     'Customers' => [
         'table' => 'master_customers',
-        'cols'  => ['id','cust_id','name','address','created_at'],
+        'cols'  => ['id','cust_id','name','address','status','created_at'],
     ],
     'Suppliers' => [
         'table' => 'master_suppliers',
@@ -859,7 +859,7 @@ function recordToColumns(array $record, array $cfg, string $sheetKey): array {
             $data[$col] = $price;
             continue;
         }
-        if ($col === 'status' && in_array($sheetKey, ['Products', 'Suppliers', 'Curahs'], true)) {
+        if ($col === 'status' && in_array($sheetKey, ['Products', 'Customers', 'Suppliers', 'Curahs'], true)) {
             $data[$col] = normalizeMasterStatus($value, true);
             continue;
         }
