@@ -173,7 +173,7 @@ $TABLES = [
     // Master Data (mirror QMS #products / #customers): dikelola Admin & Superadmin
     'Products' => [
         'table' => 'master_products',
-        'cols'  => ['id','part_no','part_name','brand','size_val','size_str','min_stock','max_stock','current_stock','customer_name','price','created_at'],
+        'cols'  => ['id','part_no','part_name','brand','size_val','size_str','min_stock','max_stock','current_stock','customer_name','price','status','created_at'],
         'num'   => ['size_val','min_stock','max_stock','current_stock'],
     ],
     'Customers' => [
@@ -182,11 +182,11 @@ $TABLES = [
     ],
     'Suppliers' => [
         'table' => 'master_suppliers',
-        'cols'  => ['id','sup_id','name','address','contact','created_at'],
+        'cols'  => ['id','sup_id','name','address','contact','status','created_at'],
     ],
     'Curahs' => [
         'table' => 'master_curahs',
-        'cols'  => ['id','curah_id','name','unit','price','description','created_at'],
+        'cols'  => ['id','curah_id','name','unit','price','description','status','created_at'],
     ],
     // Transaksi gudang (Warehouse inbound/outbound): id "WH-<ts>-<i>" dari client.
     // partNo/partName dipetakan otomatis ke part_no/part_name via $MAP,
@@ -823,6 +823,22 @@ function normalizePriceValue($value) {
     return round($num, 2);
 }
 
+/**
+ * Status master data (Produk/Supplier/Curah/Material): hanya 'Aktif' atau 'Tidak Aktif'.
+ * Nilai kosong (termasuk data lama tanpa status) -> 'Aktif'. $strict = true menolak nilai lain.
+ */
+function normalizeMasterStatus($value, bool $strict = false): string {
+    if ($value !== null && !is_scalar($value)) {
+        if ($strict) fail('Status tidak valid. Pilih Aktif atau Tidak Aktif.', 400);
+        return 'Aktif';
+    }
+    $s = strtolower(trim(preg_replace('/\s+/u', ' ', (string)($value ?? '')) ?? ''));
+    if ($s === '' || $s === 'aktif' || $s === 'active') return 'Aktif';
+    if (in_array($s, ['tidak aktif', 'tidakaktif', 'non aktif', 'nonaktif', 'non-aktif', 'inactive'], true)) return 'Tidak Aktif';
+    if ($strict) fail('Status tidak valid. Pilih Aktif atau Tidak Aktif.', 400);
+    return 'Aktif';
+}
+
 /** record app (camelCase) -> [kolom => nilai], termasuk konversi upload */
 function recordToColumns(array $record, array $cfg, string $sheetKey): array {
     global $DB, $MAP, $DATETIME_COLS, $DATE_COLS, $FILE_IMAGE_COLS, $FILE_DOC_COLS, $IMG_EXTS, $DOC_EXTS;
@@ -841,6 +857,10 @@ function recordToColumns(array $record, array $cfg, string $sheetKey): array {
             $price = normalizePriceValue($value);
             if ($price === false) fail('Harga tidak valid: harus berupa angka 0 atau lebih.', 400);
             $data[$col] = $price;
+            continue;
+        }
+        if ($col === 'status' && in_array($sheetKey, ['Products', 'Suppliers', 'Curahs'], true)) {
+            $data[$col] = normalizeMasterStatus($value, true);
             continue;
         }
         if ($col === 'divisi_pic' && $sheetKey === 'Tickets') {
@@ -979,7 +999,10 @@ function materialsRead(): array
     if (!is_array($rows)) return [];
     $out = [];
     foreach ($rows as $row) {
-        if (is_array($row)) $out[] = $row;
+        if (is_array($row)) {
+            $row['status'] = normalizeMasterStatus($row['status'] ?? '');
+            $out[] = $row;
+        }
     }
     return $out;
 }
@@ -1029,6 +1052,7 @@ function materialsRecord(array $rec, bool $withNewId = true): array
         'price'       => materialsPriceText($rec['price'] ?? ($rec['harga'] ?? '')),
         'category'    => strtoupper(materialsText($rec['category'] ?? '', 128)),
         'description' => materialsText($rec['description'] ?? '', 2000),
+        'status'      => normalizeMasterStatus($rec['status'] ?? ''),
         'createdAt'   => $createdAt,
     ];
 }
@@ -1693,6 +1717,7 @@ case 'saveMaterial': {
     if (!is_array($input)) fail('record wajib diisi');
     $priceInput = array_key_exists('price', $input) ? $input['price'] : ($input['harga'] ?? null);
     if (normalizePriceValue($priceInput) === false) fail('Harga tidak valid: harus berupa angka 0 atau lebih.', 400);
+    if (array_key_exists('status', $input)) normalizeMasterStatus($input['status'], true);
     $rec = materialsRecord($input);
     if ($rec['name'] === '') fail('Nama material wajib diisi');
     if ($rec['materialId'] === '') fail('Kode material wajib diisi');
@@ -1735,6 +1760,7 @@ case 'importMaterials': {
     $added = 0; $updated = 0; $skipped = 0;
     foreach ($records as $raw) {
         if (!is_array($raw)) { $skipped++; continue; }
+        $hasStatus = array_key_exists('status', $raw) && is_scalar($raw['status']) && trim((string)$raw['status']) !== '';
         $rec = materialsRecord($raw);
         if ($rec['name'] === '') { $skipped++; continue; }
 
@@ -1760,6 +1786,8 @@ case 'importMaterials': {
             foreach (['materialId', 'unit', 'category', 'description', 'price'] as $k) {
                 if ($rec[$k] === '') $rec[$k] = (string)($old[$k] ?? '');
             }
+            // Status lama dipertahankan bila kolom Status tidak ada/kosong di baris impor
+            if (!$hasStatus) $rec['status'] = normalizeMasterStatus($old['status'] ?? '');
             $rec['id'] = (string)($old['id'] ?? $rec['id']);
             $rec['createdAt'] = (string)($old['createdAt'] ?? $rec['createdAt']);
             $list[$match] = $rec;
