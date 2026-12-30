@@ -234,15 +234,17 @@
             width: 100vw; height: 100vh; border-radius: 0; overflow: auto;
         }
 
-        /* Kolom Supplier / No PO / Qty di papan bisa disembunyikan lewat menu
+        /* Kolom Supplier / No SJ Masuk / No PO / Qty di papan bisa disembunyikan lewat menu
            "Kolom" tanpa mengubah data (hanya tampilan).
-           Urutan kolom tabel: 1 No, 2 Supplier, 3 Material, 4 No PO, 5 Qty, ... */
+           Urutan kolom tabel: 1 No, 2 Supplier, 3 No SJ Masuk, 4 Material, 5 No PO, 6 Qty, ... */
         #rcvBoardTable.rcv-hide-supplier thead th:nth-child(2),
         #rcvBoardTable.rcv-hide-supplier tbody td:nth-child(2),
-        #rcvBoardTable.rcv-hide-nopo thead th:nth-child(4),
-        #rcvBoardTable.rcv-hide-nopo tbody td:nth-child(4),
-        #rcvBoardTable.rcv-hide-qty thead th:nth-child(5),
-        #rcvBoardTable.rcv-hide-qty tbody td:nth-child(5) { display: none; }
+        #rcvBoardTable.rcv-hide-sj thead th:nth-child(3),
+        #rcvBoardTable.rcv-hide-sj tbody td:nth-child(3),
+        #rcvBoardTable.rcv-hide-nopo thead th:nth-child(5),
+        #rcvBoardTable.rcv-hide-nopo tbody td:nth-child(5),
+        #rcvBoardTable.rcv-hide-qty thead th:nth-child(6),
+        #rcvBoardTable.rcv-hide-qty tbody td:nth-child(6) { display: none; }
 
         /* ==== Report Material Receipt: layar penuh ====
            Judul + tombol fullscreen tetap menempel di pojok kanan atas. */
@@ -1416,12 +1418,13 @@
                         <input type="date" id="rcvBoardDate" onchange="renderRcvBoard()" class="flex-1 min-w-[132px] sm:flex-none px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:bg-white focus:border-amber-500 outline-none" title="Tanggal Kedatangan">
                         <span id="rcvBoardClock" class="shrink-0 px-3 py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl text-xs font-black font-mono tabular-nums" title="Jam sekarang">--:--:--</span>
                         <div id="rcvColWrap" class="relative shrink-0">
-                            <button type="button" id="rcvColToggleBtn" onclick="rcvColMenuToggle(event)" class="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Tampilkan / sembunyikan kolom Supplier, No PO, Qty" aria-label="Tampilkan atau sembunyikan kolom" aria-expanded="false" aria-controls="rcvColMenu">
+                            <button type="button" id="rcvColToggleBtn" onclick="rcvColMenuToggle(event)" class="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5" title="Tampilkan / sembunyikan kolom Supplier, No SJ Masuk, No PO, Qty" aria-label="Tampilkan atau sembunyikan kolom" aria-expanded="false" aria-controls="rcvColMenu">
                                 <i class="fas fa-eye" id="rcvColIcon"></i><i class="fas fa-chevron-down text-[9px]"></i><span id="rcvColBadge" class="hide inline-flex min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-black items-center justify-center">0</span>
                             </button>
                             <div id="rcvColMenu" class="hide absolute right-0 mt-1 w-52 bg-white border border-slate-200 rounded-xl shadow-xl z-30 overflow-hidden">
                                 <div class="px-3 py-2 border-b border-slate-100 bg-slate-50 text-[10px] font-black uppercase tracking-wide text-slate-400">Tampilkan kolom</div>
                                 <label class="w-full px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-amber-50 flex items-center gap-2 cursor-pointer transition-colors"><input type="checkbox" id="rcvCol_supplier" onchange="rcvSetCol('supplier', this.checked)" class="w-3.5 h-3.5 accent-amber-500"> Supplier</label>
+                                <label class="w-full px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-amber-50 flex items-center gap-2 cursor-pointer transition-colors"><input type="checkbox" id="rcvCol_sj" onchange="rcvSetCol('sj', this.checked)" class="w-3.5 h-3.5 accent-amber-500"> No SJ Masuk</label>
                                 <label class="w-full px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-amber-50 flex items-center gap-2 cursor-pointer transition-colors"><input type="checkbox" id="rcvCol_nopo" onchange="rcvSetCol('nopo', this.checked)" class="w-3.5 h-3.5 accent-amber-500"> No PO</label>
                                 <label class="w-full px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-amber-50 flex items-center gap-2 cursor-pointer transition-colors"><input type="checkbox" id="rcvCol_qty" onchange="rcvSetCol('qty', this.checked)" class="w-3.5 h-3.5 accent-amber-500"> Qty</label>
                             </div>
@@ -1448,6 +1451,7 @@
                             <tr>
                                 <th class="w-10 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">No</th>
                                 <th class="min-w-[104px] lg:w-[18%] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-1.5">Supplier</th>
+                                <th class="min-w-[120px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-1.5">No SJ Masuk</th>
                                 <th class="border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Material</th>
                                 <th class="text-center w-28 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">No PO</th>
                                 <th class="text-center w-20 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Qty</th>
@@ -12906,7 +12910,7 @@
                 .map(r => {
                     const m = qcReceivingMeta(r);
                     return [r.id, r.date, r.ref, r.item, r.status, r.inspector,
-                        m.qty, m.driver, m.car, m.clockInAt, m.checkedAt, rcvPoList(m).join(',')].join('~');
+                        m.sj, m.qty, m.driver, m.car, m.clockInAt, m.checkedAt, rcvPoList(m).join(',')].join('~');
                 })
                 .sort()
                 .join('||');
@@ -13176,6 +13180,7 @@
         const RCV_COL_KEY = 'kaizen_rcv_hidden_cols';
         const RCV_COL_DEFS = [
             { key: 'supplier', label: 'Supplier' },
+            { key: 'sj', label: 'No SJ Masuk' },
             { key: 'nopo', label: 'No PO' },
             { key: 'qty', label: 'Qty' }
         ];
@@ -13260,6 +13265,7 @@
                 const items = g.items;
                 const first = items[0];
                 const meta = first.meta;
+                const pair = qcReceivingRefPair(first.r);
                 const statuses = items.map(it => it.r.status);
                 const semuaOk = statuses.every(s => s === 'PASS');
                 const semuaNg = statuses.every(s => s === 'NG');
@@ -13283,7 +13289,8 @@
                 return `
                 <tr class="hover:bg-amber-50/40">
                     <td class="text-center border border-slate-100 align-top py-1">${baris(`<span class="text-xs font-bold">${i + 1}</span>`)}</td>
-                    <td class="min-w-[104px] font-bold text-[11px] text-slate-800 border border-slate-100 px-1.5 align-top py-1"><div class="flex items-start min-h-[28px] py-0.5 uppercase leading-tight break-words">${escapeHTML(first.r.ref || '-')}</div></td>
+                    <td class="min-w-[104px] font-bold text-[11px] text-slate-800 border border-slate-100 px-1.5 align-top py-1"><div class="flex items-start min-h-[28px] py-0.5 uppercase leading-tight break-words">${escapeHTML(pair.supplier || '-')}</div></td>
+                    <td class="min-w-[120px] font-mono font-bold text-[11px] text-slate-700 border border-slate-100 px-1.5 align-top py-1"><div class="flex items-start min-h-[28px] py-0.5 uppercase leading-tight break-all">${pair.sj ? escapeHTML(pair.sj) : '<span class="text-slate-300">—</span>'}</div></td>
                     <td class="border border-slate-100 align-top py-1">${materialLines}</td>
                     <td class="text-center border border-slate-100 px-1 align-top py-1">${poLines}</td>
                     <td class="border border-slate-100 align-top py-1">${qtyLines}</td>
@@ -13308,6 +13315,9 @@
                             <textarea rows="1" data-rcv-field="supplier" data-rcv-row="${n}" placeholder="Supplier..." oninput="rcvAutoGrow(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" class="w-full min-w-0 flex-1 px-1.5 py-1.5 bg-transparent text-[11px] font-bold text-slate-800 outline-none uppercase placeholder:text-slate-300 placeholder:font-semibold resize-none overflow-hidden leading-tight break-words"></textarea>
                             <button type="button" onclick="rcvOpenSupplierPicker(${n})" class="shrink-0 mt-1 w-5 h-5 inline-flex items-center justify-center text-cyan-600 hover:text-white hover:bg-cyan-500 bg-cyan-50 border border-cyan-200 rounded transition-colors" title="Pilih supplier dari Master Supplier"><i class="fas fa-plus text-[9px]"></i></button>
                         </div>
+                    </td>
+                    <td class="min-w-[120px] border border-slate-100 px-1 align-top py-1">
+                        <input type="text" data-rcv-field="sj" data-rcv-row="${n}" placeholder="No SJ Masuk..." title="Nomor Surat Jalan Masuk dari supplier" class="w-full px-1.5 py-1.5 bg-transparent font-mono text-[11px] font-bold text-slate-700 outline-none uppercase placeholder:text-slate-300 placeholder:font-semibold">
                     </td>
                     <td class="border border-slate-100 px-1 align-top py-1">
                         <div class="flex flex-col gap-0.5" data-rcv-mat-wrap="${n}">
@@ -13405,6 +13415,7 @@
                     { header: 'No', key: 'no', width: 6 },
                     { header: 'Tanggal', key: 'date', width: 12 },
                     { header: 'Supplier', key: 'supplier', width: 30 },
+                    { header: 'No SJ Masuk', key: 'sj', width: 22 },
                     { header: 'Material', key: 'material', width: 34 },
                     { header: 'No PO', key: 'po', width: 22 },
                     { header: 'Qty', key: 'qty', width: 10 },
@@ -13419,19 +13430,23 @@
                 hdr.alignment = { vertical: 'middle', horizontal: 'center' };
                 hdr.height = 22;
                 hdr.eachCell(cell => { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD97706' } }; });
-                rows.forEach(({ r, meta }, i) => sheet.addRow({
-                    no: i + 1,
-                    date: day,
-                    supplier: r.ref || '-',
-                    material: r.item || '-',
-                    qty: meta.qty || '-',
-                    driver: meta.driver || '-',
-                    car: meta.car || '-',
-                    clock: meta.clockInAt ? qcClockHM(meta.clockInAt) : '-',
-                    finish: meta.checkedAt ? qcClockHM(meta.checkedAt) : '-',
-                    po: rcvPoList(meta).join(', ') || '-',
-                    status: rcvBoardStatusText(r.status)
-                }));
+                rows.forEach(({ r, meta }, i) => {
+                    const pair = qcReceivingRefPair(r);
+                    sheet.addRow({
+                        no: i + 1,
+                        date: day,
+                        supplier: pair.supplier || '-',
+                        sj: pair.sj || '-',
+                        material: r.item || '-',
+                        qty: meta.qty || '-',
+                        driver: meta.driver || '-',
+                        car: meta.car || '-',
+                        clock: meta.clockInAt ? qcClockHM(meta.clockInAt) : '-',
+                        finish: meta.checkedAt ? qcClockHM(meta.checkedAt) : '-',
+                        po: rcvPoList(meta).join(', ') || '-',
+                        status: rcvBoardStatusText(r.status)
+                    });
+                });
                 sheet.views = [{ state: 'frozen', ySplit: 1 }];
                 const buffer = await workbook.xlsx.writeBuffer();
                 saveAs(new Blob([buffer]), `Kedatangan_Material_${day}.xlsx`);
@@ -13446,20 +13461,24 @@
             const rows = rcvBoardRows();
             if (!rows.length) return showToast('Tidak ada kedatangan material pada tanggal ini.', 'error');
             const day = (document.getElementById('rcvBoardDate') || {}).value || qcToday();
-            const data = [['No', 'Tanggal', 'Supplier', 'Material', 'No PO', 'Qty', 'Driver', 'Mobil', 'Clock In', 'Finish Cek', 'Status']];
-            rows.forEach(({ r, meta }, i) => data.push([
-                String(i + 1),
-                escapeCSVField(day),
-                escapeCSVField(r.ref || '-'),
-                escapeCSVField(r.item || '-'),
-                escapeCSVField(rcvPoList(meta).join(', ') || '-'),
-                escapeCSVField(meta.qty || '-'),
-                escapeCSVField(meta.driver || '-'),
-                escapeCSVField(meta.car || '-'),
-                escapeCSVField(meta.clockInAt ? qcClockHM(meta.clockInAt) : '-'),
-                escapeCSVField(meta.checkedAt ? qcClockHM(meta.checkedAt) : '-'),
-                escapeCSVField(rcvBoardStatusText(r.status))
-            ]));
+            const data = [['No', 'Tanggal', 'Supplier', 'No SJ Masuk', 'Material', 'No PO', 'Qty', 'Driver', 'Mobil', 'Clock In', 'Finish Cek', 'Status']];
+            rows.forEach(({ r, meta }, i) => {
+                const pair = qcReceivingRefPair(r);
+                data.push([
+                    String(i + 1),
+                    escapeCSVField(day),
+                    escapeCSVField(pair.supplier || '-'),
+                    escapeCSVField(pair.sj || '-'),
+                    escapeCSVField(r.item || '-'),
+                    escapeCSVField(rcvPoList(meta).join(', ') || '-'),
+                    escapeCSVField(meta.qty || '-'),
+                    escapeCSVField(meta.driver || '-'),
+                    escapeCSVField(meta.car || '-'),
+                    escapeCSVField(meta.clockInAt ? qcClockHM(meta.clockInAt) : '-'),
+                    escapeCSVField(meta.checkedAt ? qcClockHM(meta.checkedAt) : '-'),
+                    escapeCSVField(rcvBoardStatusText(r.status))
+                ]);
+            });
             exportToCSV(`Kedatangan_Material_${day}.csv`, data);
         }
 
@@ -15586,6 +15605,7 @@
                 return el ? sanitizeInput(el.value).toUpperCase() : '';
             };
             const supplier = pick('supplier');
+            const sj = pick('sj');
             const driver = pick('driver');
             const car = pick('car');
             const poList = [...document.querySelectorAll(`[data-rcv-field="po"][data-rcv-row="${rowNo}"]`)]
@@ -15618,7 +15638,7 @@
                 param: '',
                 inspector,
                 status: '',
-                note: JSON.stringify({ text: '', qty: it.qty, driver: driver, car: car, po: poList, clockInAt: stamp }),
+                note: JSON.stringify({ text: '', qty: it.qty, driver: driver, car: car, po: poList, sj: sj, clockInAt: stamp }),
                 createdAt: stamp
             }));
 
