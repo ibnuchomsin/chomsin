@@ -2014,84 +2014,42 @@
             </div>
         </section>
 
-        <!-- ===== WAREHOUSE: Planning Pengambilan Curah ===== -->
+        <!-- ===== WAREHOUSE: Planning Pengambilan Curah (papan inline ala Material Receipt) ===== -->
         <section id="view-wh-curah-plan" class="p-3 md:p-5 space-y-4 hide">
-            <!-- MODAL FORM PLANNING PENGAMBILAN CURAH -->
-            <div id="modalPlanCurah" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 hide opacity-0 transition-opacity duration-200" onclick="if (event.target === this) loPlanCloseForm()">
-                <div class="bg-slate-50 w-full max-w-lg rounded-2xl shadow-2xl modal-animate flex flex-col max-h-[94vh] overflow-hidden" onclick="event.stopPropagation()">
-                    <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
-                        <div class="min-w-0">
-                            <h3 class="text-sm font-extrabold text-slate-800"><i class="fas fa-truck-ramp-box text-amber-500 mr-1.5"></i> Form Planning Pengambilan Curah</h3>
-                            <p class="text-[10px] text-slate-500 font-semibold mt-0.5">Rencana pengambilan curah: nama curah, nomor mobil, driver, tanggal pengambilan, dan qty.</p>
+            <div id="loPlanCard" class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col gap-3">
+                <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-amber-50 p-2.5 rounded-xl text-amber-600 border border-amber-100 shrink-0"><i class="fas fa-truck-ramp-box"></i></div>
+                        <div>
+                            <h2 class="text-sm font-extrabold text-slate-800">Papan Informasi Planning Pengambilan Curah</h2>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Warehouse &ndash; Planning Curah <span id="loPlanCountBadge" class="ml-1 align-middle inline-flex min-w-[18px] h-4 px-1.5 rounded-full bg-amber-100 text-amber-700 text-[9px] font-black items-center justify-center">0</span></p>
                         </div>
-                        <button type="button" onclick="loPlanCloseForm()" class="shrink-0 w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center" title="Tutup (Esc)"><i class="fas fa-times"></i></button>
-                    </div>
-                    <form id="formCurahPlan" onsubmit="loPlanSave(event)" class="p-4 space-y-3 overflow-y-auto" autocomplete="off">
-                        <input type="hidden" id="planId">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div class="sm:col-span-2">
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nama Curah <span class="text-rose-500">*</span></label>
-                                <input type="text" id="planCurahName" list="loCurahList" maxlength="255" required placeholder="mis. nama curah / material" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nomor Mobil</label>
-                                <input type="text" id="planVehicle" maxlength="32" placeholder="mis. B 9862 BFU" class="w-full text-xs font-mono font-semibold uppercase border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nama Driver</label>
-                                <input type="text" id="planDriver" list="planDriverList" maxlength="120" placeholder="mis. Fajar" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                                <datalist id="planDriverList"></datalist>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Tanggal Pengambilan <span class="text-rose-500">*</span></label>
-                                <input type="date" id="planPickupDate" required class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Qty <span class="text-rose-500">*</span></label>
-                                <div class="flex gap-2">
-                                    <input type="number" id="planQty" step="0.001" min="0" required placeholder="0" class="w-full text-xs font-mono font-semibold border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                                    <input type="text" id="planQtyUnit" maxlength="12" value="L" placeholder="L" class="w-16 text-xs font-bold uppercase text-center border border-slate-200 rounded-lg px-2 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex gap-2 pt-2 border-t border-slate-100">
-                            <button type="submit" id="loPlanBtnSave" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white py-2.5 rounded-xl text-xs font-extrabold shadow-sm flex justify-center items-center"><i class="fas fa-floppy-disk mr-2"></i> Simpan Planning</button>
-                            <button type="button" onclick="loPlanCloseForm()" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fas fa-xmark mr-1"></i> Tutup</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <!-- Daftar Planning Pengambilan Curah -->
-            <div id="loPlanCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <div class="bg-amber-50 p-1.5 rounded-lg text-amber-600"><i class="fas fa-truck-ramp-box text-sm"></i></div>
-                        <h2 class="text-sm font-extrabold text-slate-800">Planning Pengambilan Curah</h2>
-                        <span id="loPlanCountBadge" class="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">0</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-[10px] font-semibold text-slate-400 hidden sm:inline">Diurutkan dari tanggal pengambilan terdekat</span>
-                        <button type="button" id="loBtnOpenPlan" onclick="loPlanOpenForm()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition-colors" title="Tambah Planning Pengambilan Curah baru">
-                            <i class="fas fa-plus"></i><span>Planning Pengambilan Curah</span>
+                        <button type="button" id="loBtnAddPlanRow" onclick="loPlanAddRow()" class="shrink-0 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-md shadow-amber-500/20 transition-all flex items-center gap-2 whitespace-nowrap" title="Tambah baris kosong">
+                            <i class="fas fa-plus"></i> Tambah Baris
                         </button>
                     </div>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-50 text-slate-500 uppercase text-[0.6rem]">
+                    <table id="loPlanTable" class="w-full text-left border-collapse">
+                        <thead class="bg-amber-100">
                             <tr>
-                                <th class="px-3 py-2 font-bold">Nama Curah</th>
-                                <th class="px-3 py-2 font-bold">Nomor Mobil</th>
-                                <th class="px-3 py-2 font-bold">Nama Driver</th>
-                                <th class="px-3 py-2 font-bold">Tanggal Pengambilan</th>
-                                <th class="px-3 py-2 font-bold text-right">Qty</th>
-                                <th class="px-3 py-2 font-bold text-center">Aksi</th>
+                                <th class="w-10 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">No</th>
+                                <th class="min-w-[190px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Curah</th>
+                                <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nomor Mobil</th>
+                                <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Driver</th>
+                                <th class="w-40 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Tanggal Pengambilan</th>
+                                <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Qty</th>
+                                <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Edit / Hapus</th>
                             </tr>
                         </thead>
                         <tbody id="loPlanBody" class="divide-y divide-slate-100"></tbody>
                     </table>
                 </div>
+                <datalist id="loPlanCurahList"></datalist>
+                <datalist id="planDriverList"></datalist>
             </div>
         </section>
 
@@ -6165,10 +6123,6 @@
                 const loModal = document.getElementById('modalLoadingOrder');
                 if (loModal) loModal.classList.add('hide', 'opacity-0');
             }
-            if (tabId !== 'wh-curah-plan') {
-                const planModal = document.getElementById('modalPlanCurah');
-                if (planModal) planModal.classList.add('hide', 'opacity-0');
-            }
 
             const activeNav = document.getElementById(`nav-${tabId}`);
             if (activeNav) {
@@ -9753,10 +9707,12 @@
 
         /* ---------- Daftar & pencocokan Master Curah ---------- */
         function loFillCurahList() {
-            const dl = document.getElementById('loCurahList');
-            if (!dl) return;
-            dl.innerHTML = (Array.isArray(MCU_DATA) ? MCU_DATA : []).map(m =>
+            const opts = (Array.isArray(MCU_DATA) ? MCU_DATA : []).map(m =>
                 `<option value="${escapeHTML(m.name || '')}">${escapeHTML(m.curahId || '')}</option>`).join('');
+            ['loCurahList', 'loPlanCurahList'].forEach(id => {
+                const dl = document.getElementById(id);
+                if (dl) dl.innerHTML = opts;
+            });
         }
         function loNormTokens(s) {
             const STOP = new Set(['CURAH', 'BULK', 'NEW', 'FORMULA', 'LOOSE']);
@@ -11616,8 +11572,6 @@
             if (e.key !== 'Escape') return;
             const el = document.getElementById('modalLoadingOrder');
             if (el && !el.classList.contains('hide')) loCloseForm();
-            const planEl = document.getElementById('modalPlanCurah');
-            if (planEl && !planEl.classList.contains('hide')) loPlanCloseForm();
         });
         function loResetForm() {
             loOcrJobSeq++;
@@ -12044,8 +11998,8 @@
             }).join('') : `<tr><td colspan="8" class="px-3 py-8 text-center text-slate-400 font-semibold">${emptyMsg}</td></tr>`;
         }
 
-        /* ---------- Planning Pengambilan Curah ---------- */
-        const PLAN_STATE = { editId: null, saving: false };
+        /* ---------- Planning Pengambilan Curah (papan inline ala Material Receipt) ---------- */
+        const PLAN_STATE = { editId: null, saving: false, slots: 5, drafts: [] };
 
         /* Samakan ejaan nama driver dengan pilihan baku (tanpa beda huruf besar/kecil). */
         function loPlanCanonicalDriver(v) {
@@ -12090,19 +12044,180 @@
             });
         }
 
+        /* Simpan isian baris kosong yang belum disimpan (urutan baris kosong) agar tidak hilang saat papan digambar ulang. */
+        function loPlanCaptureDrafts() {
+            const rows = Array.from(document.querySelectorAll('#loPlanBody tr[data-plan-blank]'));
+            if (!rows.length) return;
+            PLAN_STATE.drafts = rows.map(tr => {
+                const val = f => { const el = tr.querySelector(`[data-plan-field="${f}"]`); return el ? String(el.value || '') : ''; };
+                return {
+                    curahName: val('curahName'),
+                    vehicle: val('vehicle'),
+                    driver: val('driver'),
+                    pickupDate: val('pickupDate'),
+                    qty: val('qty'),
+                    qtyUnit: val('qtyUnit') || 'L'
+                };
+            });
+        }
+
+        function loPlanReadFields(root, attr) {
+            const get = f => { const el = root.querySelector(`[${attr}="${f}"]`); return el ? String(el.value || '') : ''; };
+            return {
+                curahName: sanitizeInput(get('curahName')).trim(),
+                vehicleNumber: sanitizeInput(get('vehicle')).trim().toUpperCase(),
+                driverName: loPlanCanonicalDriver(sanitizeInput(get('driver')).trim()),
+                pickupDate: get('pickupDate').trim(),
+                qtyRaw: get('qty').trim(),
+                qtyUnit: (sanitizeInput(get('qtyUnit')).trim() || 'L').toUpperCase()
+            };
+        }
+
+        function loPlanValidFields(d) {
+            if (!d.curahName) { showToast('Nama Curah wajib diisi.', 'error'); return false; }
+            if (!d.pickupDate || !/^\d{4}-\d{2}-\d{2}$/.test(d.pickupDate)) { showToast('Tanggal Pengambilan wajib diisi dengan format yang valid.', 'error'); return false; }
+            if (d.qtyRaw === '' || !Number.isFinite(Number(d.qtyRaw)) || Number(d.qtyRaw) < 0) { showToast('Qty wajib diisi berupa angka 0 atau lebih.', 'error'); return false; }
+            return true;
+        }
+
+        async function loPlanPersist(d, editId, btn) {
+            if (PLAN_STATE.saving) return false;
+            const editRec = editId ? (Array.isArray(WH_CURAH_PLANS) ? WH_CURAH_PLANS : []).find(x => x.id === editId) : null;
+            PLAN_STATE.saving = true;
+            const oldHtml = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.classList.add('opacity-60', 'cursor-wait'); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; }
+            try {
+                const match = loMatchCurah(d.curahName);
+                const rec = {
+                    id: editRec ? editRec.id : `PLAN-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    curahId: match.master ? (match.master.curahId || '') : '',
+                    curahName: d.curahName,
+                    vehicleNumber: d.vehicleNumber,
+                    driverName: d.driverName,
+                    pickupDate: d.pickupDate,
+                    qty: Number(d.qtyRaw),
+                    qtyUnit: d.qtyUnit,
+                    pic: editRec && editRec.pic ? editRec.pic : ((APP_STATE.currentUser || {}).name || 'User'),
+                    createdAt: editRec && editRec.createdAt ? editRec.createdAt : new Date().toISOString()
+                };
+                const ok = await syncToSheet('WhCurahPlan', rec);
+                if (!ok) return false;
+                if (editRec) WH_CURAH_PLANS = WH_CURAH_PLANS.map(x => x.id === rec.id ? rec : x);
+                else WH_CURAH_PLANS.unshift(rec);
+                persistData();
+                showToast(editRec ? 'Planning Pengambilan Curah berhasil diperbarui.' : 'Planning Pengambilan Curah berhasil disimpan.', 'success');
+                return true;
+            } catch (err) {
+                console.error('Simpan Planning Pengambilan Curah gagal:', err);
+                if (String(err && err.message) !== 'SESSION_EXPIRED') showToast('Gagal menyimpan Planning Pengambilan Curah: ' + ((err && err.message) || 'coba lagi.'), 'error');
+                return false;
+            } finally {
+                PLAN_STATE.saving = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-60', 'cursor-wait');
+                    btn.innerHTML = oldHtml;
+                }
+            }
+        }
+
+        function loPlanResetForm() {
+            PLAN_STATE.editId = null;
+            PLAN_STATE.drafts = [];
+            PLAN_STATE.slots = 5;
+        }
+
+        function loPlanAddRow() {
+            loPlanCaptureDrafts();
+            const dataCount = (Array.isArray(WH_CURAH_PLANS) ? WH_CURAH_PLANS : []).length;
+            PLAN_STATE.slots = Math.max(Number(PLAN_STATE.slots) || 5, dataCount + 1) + 1;
+            renderCurahPlans();
+        }
+
+        function loPlanEdit(id) {
+            const r = (Array.isArray(WH_CURAH_PLANS) ? WH_CURAH_PLANS : []).find(x => x.id === id);
+            if (!r) { showToast('Data planning pengambilan curah tidak ditemukan.', 'error'); return; }
+            loPlanCaptureDrafts();
+            PLAN_STATE.editId = r.id;
+            renderCurahPlans();
+            const row = document.querySelector('#loPlanBody tr[data-plan-edit-row]');
+            if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+
+        function loPlanCancelEdit() {
+            loPlanCaptureDrafts();
+            PLAN_STATE.editId = null;
+            renderCurahPlans();
+        }
+
+        async function loPlanSaveRow(pos) {
+            if (PLAN_STATE.saving) return;
+            const tr = document.querySelector(`#loPlanBody tr[data-plan-blank="${pos}"]`);
+            if (!tr) return;
+            const d = loPlanReadFields(tr, 'data-plan-field');
+            if (!loPlanValidFields(d)) return;
+            const btn = tr.querySelector('[data-plan-save]');
+            const ok = await loPlanPersist(d, null, btn);
+            if (!ok) return;
+            // Buang baris kosong yang baru tersimpan agar draft baris lain tidak bergeser.
+            tr.remove();
+            renderCurahPlans();
+        }
+
+        async function loPlanSaveEdit() {
+            if (PLAN_STATE.saving) return;
+            const id = PLAN_STATE.editId;
+            const tr = document.querySelector('#loPlanBody tr[data-plan-edit-row]');
+            if (!id || !tr) return;
+            const d = loPlanReadFields(tr, 'data-plan-edit-field');
+            if (!loPlanValidFields(d)) return;
+            const btn = tr.querySelector('[data-plan-save]');
+            const ok = await loPlanPersist(d, id, btn);
+            if (!ok) return;
+            loPlanCaptureDrafts();
+            PLAN_STATE.editId = null;
+            renderCurahPlans();
+        }
+
         function renderCurahPlans() {
             const body = document.getElementById('loPlanBody');
             if (!body) return;
+            loPlanCaptureDrafts();
+            loFillCurahList();
             loPlanFillDriverList();
             const rows = loPlanSorted();
             const badge = document.getElementById('loPlanCountBadge');
             if (badge) badge.textContent = String(rows.length);
             const today = whToday();
             const canDel = bolehHapusData();
-            body.innerHTML = rows.length ? rows.map(r => {
-                const qtyNum = Number(r.qty);
-                const qtyTxt = (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qtyNum)) ? '-' : qtyNum.toLocaleString('id-ID', { maximumFractionDigits: 3 });
+            const editId = PLAN_STATE.editId;
+            const inpCls = 'w-full min-w-0 px-1.5 py-1.5 bg-transparent text-xs font-semibold text-slate-700 outline-none placeholder:text-slate-300 placeholder:font-semibold';
+            const enterAttr = fn => `onkeydown="if(event.key==='Enter'){event.preventDefault();${fn}}"`;
+
+            const dataRows = rows.map((r, i) => {
                 const d = String(r.pickupDate || '').slice(0, 10);
+                const qtyNum = Number(r.qty);
+                const qtyVal = (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qtyNum)) ? '' : qtyNum;
+                if (editId && r.id === editId) {
+                    return `<tr data-plan-edit-row="${escapeHTML(r.id)}" class="bg-amber-50/40 align-top">
+                        <td class="text-center text-xs font-bold border border-slate-100 text-slate-500 py-1.5">${i + 1}</td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-edit-field="curahName" list="loPlanCurahList" maxlength="255" value="${escapeHTML(r.curahName || '')}" placeholder="Nama curah..." class="${inpCls}" ${enterAttr('loPlanSaveEdit()')}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-edit-field="vehicle" maxlength="32" value="${escapeHTML(r.vehicleNumber || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr('loPlanSaveEdit()')}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-edit-field="driver" list="planDriverList" maxlength="120" value="${escapeHTML(r.driverName || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr('loPlanSaveEdit()')}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-plan-edit-field="pickupDate" value="${escapeHTML(/^\d{4}-\d{2}-\d{2}/.test(d) ? d : '')}" class="${inpCls}" ${enterAttr('loPlanSaveEdit()')}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1">
+                            <div class="flex items-center gap-0.5">
+                                <input type="number" step="0.001" min="0" data-plan-edit-field="qty" value="${escapeHTML(qtyVal)}" placeholder="Qty" class="${inpCls} text-center font-mono font-bold" ${enterAttr('loPlanSaveEdit()')}>
+                                <input type="text" data-plan-edit-field="qtyUnit" maxlength="12" value="${escapeHTML(r.qtyUnit || 'L')}" placeholder="L" class="w-10 shrink-0 px-1 py-1.5 bg-transparent text-center text-[11px] font-bold text-slate-600 uppercase outline-none" ${enterAttr('loPlanSaveEdit()')}>
+                            </div>
+                        </td>
+                        <td class="text-center border border-slate-100 px-1 align-top py-1 whitespace-nowrap">
+                            <button type="button" data-plan-save onclick="loPlanSaveEdit()" class="text-emerald-600 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded-lg" title="Simpan perubahan"><i class="fas fa-check"></i></button>
+                            <button type="button" onclick="loPlanCancelEdit()" class="text-slate-500 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 p-1.5 rounded-lg ml-1" title="Batal"><i class="fas fa-xmark"></i></button>
+                        </td>
+                    </tr>`;
+                }
+                const qtyTxt = (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qtyNum)) ? '-' : qtyNum.toLocaleString('id-ID', { maximumFractionDigits: 3 });
                 const isPast = !!d && d < today;
                 const isToday = !!d && d === today;
                 const dateCls = isToday ? 'text-amber-700' : (isPast ? 'text-slate-400' : 'text-slate-700');
@@ -12110,120 +12225,43 @@
                     ? ' <span class="ml-1 text-[9px] font-bold uppercase bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full">Hari ini</span>'
                     : (isPast ? ' <span class="ml-1 text-[9px] font-bold uppercase bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full">Lewat</span>' : '');
                 return `<tr class="hover:bg-amber-50/40 align-top">
-                    <td class="px-3 py-2 font-semibold text-slate-700">${escapeHTML(r.curahName || '-')}</td>
-                    <td class="px-3 py-2 font-mono text-[11px] font-semibold text-slate-600 whitespace-nowrap">${escapeHTML(r.vehicleNumber || '-')}</td>
-                    <td class="px-3 py-2 font-semibold text-slate-700">${escapeHTML(r.driverName || '-')}</td>
-                    <td class="px-3 py-2 whitespace-nowrap"><span class="font-mono font-bold ${dateCls}">${escapeHTML(d ? whDateDisp(d) : '-')}</span>${dateTag}</td>
-                    <td class="px-3 py-2 text-right font-mono font-bold text-slate-700 whitespace-nowrap">${escapeHTML(qtyTxt)} <span class="text-[10px] text-slate-400 font-sans">${escapeHTML(r.qtyUnit || '')}</span></td>
-                    <td class="px-3 py-2 text-center whitespace-nowrap">
+                    <td class="text-center text-xs font-bold border border-slate-100 text-slate-500 py-1.5">${i + 1}</td>
+                    <td class="min-w-[190px] border border-slate-100 px-2 py-1.5 font-bold text-xs text-slate-800 uppercase">${escapeHTML(r.curahName || '-')}</td>
+                    <td class="min-w-[130px] border border-slate-100 px-2 py-1.5 font-mono text-[11px] font-semibold text-slate-600 uppercase whitespace-nowrap">${escapeHTML(r.vehicleNumber || '-')}</td>
+                    <td class="min-w-[130px] border border-slate-100 px-2 py-1.5 text-xs font-semibold text-slate-700 uppercase">${escapeHTML(r.driverName || '-')}</td>
+                    <td class="border border-slate-100 px-2 py-1.5 whitespace-nowrap"><span class="font-mono text-xs font-bold ${dateCls}">${escapeHTML(d ? whDateDisp(d) : '-')}</span>${dateTag}</td>
+                    <td class="border border-slate-100 px-2 py-1.5 text-right font-mono text-xs font-bold text-slate-700 whitespace-nowrap">${escapeHTML(qtyTxt)} <span class="text-[10px] text-slate-400 font-sans">${escapeHTML(r.qtyUnit || '')}</span></td>
+                    <td class="text-center border border-slate-100 px-1 py-1 whitespace-nowrap">
                         <button type="button" onclick="loPlanEdit('${jsStr(r.id)}')" class="text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 p-1.5 rounded-lg" title="Edit"><i class="fas fa-pen"></i></button>
                         ${canDel ? `<button type="button" onclick="triggerDelete('wh-plan', '${jsStr(r.id)}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 p-1.5 rounded-lg ml-1" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
                     </td>
                 </tr>`;
-            }).join('') : `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400 font-semibold">Belum ada planning pengambilan curah. Klik <span class="text-amber-600">+ Planning Pengambilan Curah</span> untuk menambahkan.</td></tr>`;
-        }
+            }).join('');
 
-        function loPlanOpenForm() {
-            loPlanResetForm();
-            loFillCurahList();
-            loPlanFillDriverList();
-            openModal('modalPlanCurah');
-        }
-
-        function loPlanCloseForm() {
-            closeModal('modalPlanCurah');
-        }
-
-        function loPlanResetForm() {
-            PLAN_STATE.editId = null;
-            const f = document.getElementById('formCurahPlan');
-            if (f) f.reset();
-            const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-            setV('planId', '');
-            setV('planCurahName', '');
-            setV('planVehicle', '');
-            setV('planDriver', '');
-            setV('planPickupDate', whToday());
-            setV('planQty', '');
-            setV('planQtyUnit', 'L');
-            const btn = document.getElementById('loPlanBtnSave');
-            if (btn) btn.innerHTML = '<i class="fas fa-floppy-disk mr-2"></i> Simpan Planning';
-        }
-
-        function loPlanEdit(id) {
-            const r = (Array.isArray(WH_CURAH_PLANS) ? WH_CURAH_PLANS : []).find(x => x.id === id);
-            if (!r) { showToast('Data planning pengambilan curah tidak ditemukan.', 'error'); return; }
-            PLAN_STATE.editId = r.id;
-            loFillCurahList();
-            loPlanFillDriverList();
-            const setV = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = (v === null || v === undefined) ? '' : String(v); };
-            setV('planId', r.id);
-            setV('planCurahName', r.curahName || '');
-            setV('planVehicle', r.vehicleNumber || '');
-            setV('planDriver', r.driverName || '');
-            setV('planPickupDate', /^\d{4}-\d{2}-\d{2}/.test(String(r.pickupDate || '')) ? String(r.pickupDate).slice(0, 10) : '');
-            const qn = Number(r.qty);
-            setV('planQty', (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qn)) ? '' : qn);
-            setV('planQtyUnit', r.qtyUnit || 'L');
-            const btn = document.getElementById('loPlanBtnSave');
-            if (btn) btn.innerHTML = '<i class="fas fa-floppy-disk mr-2"></i> Simpan Perubahan';
-            openModal('modalPlanCurah');
-        }
-
-        async function loPlanSave(e) {
-            if (e) e.preventDefault();
-            if (PLAN_STATE.saving) return;
-            const id = whVal('planId').trim();
-            const editRec = id ? (Array.isArray(WH_CURAH_PLANS) ? WH_CURAH_PLANS : []).find(x => x.id === id) : null;
-            const curahName = sanitizeInput(whVal('planCurahName')).trim();
-            const vehicleNumber = sanitizeInput(whVal('planVehicle')).trim().toUpperCase();
-            const driverName = loPlanCanonicalDriver(sanitizeInput(whVal('planDriver')));
-            const pickupDate = whVal('planPickupDate').trim();
-            const qtyRaw = whVal('planQty').trim();
-            const qtyUnit = (sanitizeInput(whVal('planQtyUnit')).trim() || 'L').toUpperCase();
-            if (!curahName) { showToast('Nama Curah wajib diisi.', 'error'); return; }
-            if (!pickupDate || !/^\d{4}-\d{2}-\d{2}$/.test(pickupDate)) { showToast('Tanggal Pengambilan wajib diisi dengan format yang valid.', 'error'); return; }
-            if (qtyRaw === '' || !Number.isFinite(Number(qtyRaw)) || Number(qtyRaw) < 0) { showToast('Qty wajib diisi berupa angka 0 atau lebih.', 'error'); return; }
-            const btn = document.getElementById('loPlanBtnSave');
-            const oldHtml = btn ? btn.innerHTML : '';
-            let savedOk = false;
-            PLAN_STATE.saving = true;
-            if (btn) { btn.disabled = true; btn.classList.add('opacity-60', 'cursor-wait'); btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...'; }
-            try {
-                const match = loMatchCurah(curahName);
-                const rec = {
-                    id: editRec ? editRec.id : `PLAN-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                    curahId: match.master ? (match.master.curahId || '') : '',
-                    curahName,
-                    vehicleNumber,
-                    driverName,
-                    pickupDate,
-                    qty: Number(qtyRaw),
-                    qtyUnit,
-                    pic: editRec && editRec.pic ? editRec.pic : ((APP_STATE.currentUser || {}).name || 'User'),
-                    createdAt: editRec && editRec.createdAt ? editRec.createdAt : new Date().toISOString()
-                };
-                const ok = await syncToSheet('WhCurahPlan', rec);
-                if (!ok) return;
-                if (editRec) WH_CURAH_PLANS = WH_CURAH_PLANS.map(x => x.id === rec.id ? rec : x);
-                else WH_CURAH_PLANS.unshift(rec);
-                persistData();
-                savedOk = true;
-                loPlanResetForm();
-                loPlanCloseForm();
-                renderCurahPlans();
-                showToast(editRec ? 'Planning Pengambilan Curah berhasil diperbarui.' : 'Planning Pengambilan Curah berhasil disimpan.', 'success');
-            } catch (err) {
-                console.error('Simpan Planning Pengambilan Curah gagal:', err);
-                if (String(err && err.message) !== 'SESSION_EXPIRED') showToast('Gagal menyimpan Planning Pengambilan Curah: ' + ((err && err.message) || 'coba lagi.'), 'error');
-            } finally {
-                PLAN_STATE.saving = false;
-                if (btn) {
-                    btn.disabled = false;
-                    btn.classList.remove('opacity-60', 'cursor-wait');
-                    if (!savedOk) btn.innerHTML = oldHtml;
-                }
+            const total = Math.max(Number(PLAN_STATE.slots) || 5, rows.length + 1);
+            let blanks = '';
+            for (let pos = 0; rows.length + 1 + pos <= total; pos++) {
+                const n = rows.length + 1 + pos;
+                const dft = PLAN_STATE.drafts[pos] || {};
+                const pv = (dft.pickupDate || '').slice(0, 10);
+                blanks += `<tr data-plan-blank="${pos}" class="hover:bg-amber-50/40 align-top">
+                    <td class="text-center text-xs font-bold border border-slate-100 text-slate-400 py-1.5">${n}</td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-field="curahName" list="loPlanCurahList" maxlength="255" value="${escapeHTML(dft.curahName || '')}" placeholder="Nama curah..." class="${inpCls}" ${enterAttr(`loPlanSaveRow(${pos})`)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-field="vehicle" maxlength="32" value="${escapeHTML(dft.vehicle || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr(`loPlanSaveRow(${pos})`)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-field="driver" list="planDriverList" maxlength="120" value="${escapeHTML(dft.driver || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr(`loPlanSaveRow(${pos})`)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-plan-field="pickupDate" value="${escapeHTML(pv)}" class="${inpCls}" ${enterAttr(`loPlanSaveRow(${pos})`)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1">
+                        <div class="flex items-center gap-0.5">
+                            <input type="number" step="0.001" min="0" data-plan-field="qty" value="${escapeHTML(dft.qty || '')}" placeholder="Qty" class="${inpCls} text-center font-mono font-bold" ${enterAttr(`loPlanSaveRow(${pos})`)}>
+                            <input type="text" data-plan-field="qtyUnit" maxlength="12" value="${escapeHTML(dft.qtyUnit || 'L')}" placeholder="L" class="w-10 shrink-0 px-1 py-1.5 bg-transparent text-center text-[11px] font-bold text-slate-600 uppercase outline-none" ${enterAttr(`loPlanSaveRow(${pos})`)}>
+                        </div>
+                    </td>
+                    <td class="text-center border border-slate-100 px-1 align-top py-1 whitespace-nowrap">
+                        <button type="button" data-plan-save onclick="loPlanSaveRow(${pos})" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-colors" title="Simpan planning ini"><i class="fas fa-plus text-[9px]"></i> Simpan</button>
+                    </td>
+                </tr>`;
             }
+            body.innerHTML = dataRows + blanks;
         }
 
         /* ---------- Export Riwayat Loading Order (Excel XLSX / CSV / PDF) ---------- */
@@ -19163,7 +19201,7 @@
             if (type === 'material') renderMasterMaterials();
             if (type === 'wh-tx') { renderWhLedger(); renderWhTransaksi(); renderWhStockReport(); }
             if (type === 'wh-loading') { loResetForm(); renderLoadingOrders(); if (APP_STATE.activeTab === 'wh-loading-report') renderLoadingReport(); }
-            if (type === 'wh-plan') { loPlanResetForm(); renderCurahPlans(); }
+            if (type === 'wh-plan') { loPlanResetForm(); renderCurahPlans(); }   // reset edit/draft lalu gambar ulang papan
             renderDashboard();
         }
 
