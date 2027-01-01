@@ -499,6 +499,10 @@
                             <i class="fas fa-chart-simple text-xs w-4 text-center"></i>
                             <span>Stock Report</span>
                         </a>
+                        <a href="?tab=wh-curah-plan" onclick="navigateTab(event, 'wh-curah-plan')" id="nav-wh-curah-plan" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
+                            <i class="fas fa-truck-ramp-box text-xs w-4 text-center"></i>
+                            <span>Planning Curah</span>
+                        </a>
                         <a href="?tab=wh-loading-order" onclick="navigateTab(event, 'wh-loading-order')" id="nav-wh-loading-order" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
                             <i class="fas fa-clipboard-list text-xs w-4 text-center"></i>
                             <span>Loading Order</span>
@@ -2010,6 +2014,87 @@
             </div>
         </section>
 
+        <!-- ===== WAREHOUSE: Planning Pengambilan Curah ===== -->
+        <section id="view-wh-curah-plan" class="p-3 md:p-5 space-y-4 hide">
+            <!-- MODAL FORM PLANNING PENGAMBILAN CURAH -->
+            <div id="modalPlanCurah" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 hide opacity-0 transition-opacity duration-200" onclick="if (event.target === this) loPlanCloseForm()">
+                <div class="bg-slate-50 w-full max-w-lg rounded-2xl shadow-2xl modal-animate flex flex-col max-h-[94vh] overflow-hidden" onclick="event.stopPropagation()">
+                    <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-extrabold text-slate-800"><i class="fas fa-truck-ramp-box text-amber-500 mr-1.5"></i> Form Planning Pengambilan Curah</h3>
+                            <p class="text-[10px] text-slate-500 font-semibold mt-0.5">Rencana pengambilan curah: nama curah, nomor mobil, driver, tanggal pengambilan, dan qty.</p>
+                        </div>
+                        <button type="button" onclick="loPlanCloseForm()" class="shrink-0 w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center" title="Tutup (Esc)"><i class="fas fa-times"></i></button>
+                    </div>
+                    <form id="formCurahPlan" onsubmit="loPlanSave(event)" class="p-4 space-y-3 overflow-y-auto" autocomplete="off">
+                        <input type="hidden" id="planId">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nama Curah <span class="text-rose-500">*</span></label>
+                                <input type="text" id="planCurahName" list="loCurahList" maxlength="255" required placeholder="mis. nama curah / material" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nomor Mobil</label>
+                                <input type="text" id="planVehicle" maxlength="32" placeholder="mis. B 9862 BFU" class="w-full text-xs font-mono font-semibold uppercase border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nama Driver</label>
+                                <input type="text" id="planDriver" list="planDriverList" maxlength="120" placeholder="mis. Fajar" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
+                                <datalist id="planDriverList"></datalist>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Tanggal Pengambilan <span class="text-rose-500">*</span></label>
+                                <input type="date" id="planPickupDate" required class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Qty <span class="text-rose-500">*</span></label>
+                                <div class="flex gap-2">
+                                    <input type="number" id="planQty" step="0.001" min="0" required placeholder="0" class="w-full text-xs font-mono font-semibold border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
+                                    <input type="text" id="planQtyUnit" maxlength="12" value="L" placeholder="L" class="w-16 text-xs font-bold uppercase text-center border border-slate-200 rounded-lg px-2 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 pt-2 border-t border-slate-100">
+                            <button type="submit" id="loPlanBtnSave" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white py-2.5 rounded-xl text-xs font-extrabold shadow-sm flex justify-center items-center"><i class="fas fa-floppy-disk mr-2"></i> Simpan Planning</button>
+                            <button type="button" onclick="loPlanCloseForm()" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fas fa-xmark mr-1"></i> Tutup</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Daftar Planning Pengambilan Curah -->
+            <div id="loPlanCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <div class="bg-amber-50 p-1.5 rounded-lg text-amber-600"><i class="fas fa-truck-ramp-box text-sm"></i></div>
+                        <h2 class="text-sm font-extrabold text-slate-800">Planning Pengambilan Curah</h2>
+                        <span id="loPlanCountBadge" class="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[10px] font-semibold text-slate-400 hidden sm:inline">Diurutkan dari tanggal pengambilan terdekat</span>
+                        <button type="button" id="loBtnOpenPlan" onclick="loPlanOpenForm()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition-colors" title="Tambah Planning Pengambilan Curah baru">
+                            <i class="fas fa-plus"></i><span>Planning Pengambilan Curah</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 text-slate-500 uppercase text-[0.6rem]">
+                            <tr>
+                                <th class="px-3 py-2 font-bold">Nama Curah</th>
+                                <th class="px-3 py-2 font-bold">Nomor Mobil</th>
+                                <th class="px-3 py-2 font-bold">Nama Driver</th>
+                                <th class="px-3 py-2 font-bold">Tanggal Pengambilan</th>
+                                <th class="px-3 py-2 font-bold text-right">Qty</th>
+                                <th class="px-3 py-2 font-bold text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="loPlanBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
         <!-- ===== WAREHOUSE: Loading Order (OCR kamera/PDF lokal di browser) ===== -->
         <section id="view-wh-loading-order" class="p-3 md:p-5 space-y-4 hide">
             <!-- FILTER PERIODE DATA LOADING ORDER -->
@@ -2175,79 +2260,6 @@
                 </div>
             </div>
 
-            <!-- MODAL FORM PLANNING PENGAMBILAN CURAH -->
-            <div id="modalPlanCurah" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 hide opacity-0 transition-opacity duration-200" onclick="if (event.target === this) loPlanCloseForm()">
-                <div class="bg-slate-50 w-full max-w-lg rounded-2xl shadow-2xl modal-animate flex flex-col max-h-[94vh] overflow-hidden" onclick="event.stopPropagation()">
-                    <div class="px-4 py-3 border-b border-slate-200 bg-white flex items-center justify-between gap-3 shrink-0">
-                        <div class="min-w-0">
-                            <h3 class="text-sm font-extrabold text-slate-800"><i class="fas fa-truck-ramp-box text-amber-500 mr-1.5"></i> Form Planning Pengambilan Curah</h3>
-                            <p class="text-[10px] text-slate-500 font-semibold mt-0.5">Rencana pengambilan curah: nama curah, nomor mobil, driver, tanggal pengambilan, dan qty.</p>
-                        </div>
-                        <button type="button" onclick="loPlanCloseForm()" class="shrink-0 w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center" title="Tutup (Esc)"><i class="fas fa-times"></i></button>
-                    </div>
-                    <form id="formCurahPlan" onsubmit="loPlanSave(event)" class="p-4 space-y-3 overflow-y-auto" autocomplete="off">
-                        <input type="hidden" id="planId">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div class="sm:col-span-2">
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nama Curah <span class="text-rose-500">*</span></label>
-                                <input type="text" id="planCurahName" list="loCurahList" maxlength="255" required placeholder="mis. nama curah / material" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nomor Mobil</label>
-                                <input type="text" id="planVehicle" maxlength="32" placeholder="mis. B 9862 BFU" class="w-full text-xs font-mono font-semibold uppercase border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Nama Driver</label>
-                                <input type="text" id="planDriver" list="planDriverList" maxlength="120" placeholder="mis. Fajar" class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                                <datalist id="planDriverList"></datalist>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Tanggal Pengambilan <span class="text-rose-500">*</span></label>
-                                <input type="date" id="planPickupDate" required class="w-full text-xs font-medium border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Qty <span class="text-rose-500">*</span></label>
-                                <div class="flex gap-2">
-                                    <input type="number" id="planQty" step="0.001" min="0" required placeholder="0" class="w-full text-xs font-mono font-semibold border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                                    <input type="text" id="planQtyUnit" maxlength="12" value="L" placeholder="L" class="w-16 text-xs font-bold uppercase text-center border border-slate-200 rounded-lg px-2 py-2 bg-slate-50 focus:bg-white focus:border-amber-500 outline-none">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex gap-2 pt-2 border-t border-slate-100">
-                            <button type="submit" id="loPlanBtnSave" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white py-2.5 rounded-xl text-xs font-extrabold shadow-sm flex justify-center items-center"><i class="fas fa-floppy-disk mr-2"></i> Simpan Planning</button>
-                            <button type="button" onclick="loPlanCloseForm()" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fas fa-xmark mr-1"></i> Tutup</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <!-- PLANNING PENGAMBILAN CURAH -->
-            <div id="loPlanCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <div class="bg-amber-50 p-1.5 rounded-lg text-amber-600"><i class="fas fa-truck-ramp-box text-sm"></i></div>
-                        <h2 class="text-sm font-extrabold text-slate-800">Planning Pengambilan Curah</h2>
-                        <span id="loPlanCountBadge" class="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">0</span>
-                    </div>
-                    <span class="text-[10px] font-semibold text-slate-400">Diurutkan dari tanggal pengambilan terdekat</span>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-50 text-slate-500 uppercase text-[0.6rem]">
-                            <tr>
-                                <th class="px-3 py-2 font-bold">Nama Curah</th>
-                                <th class="px-3 py-2 font-bold">Nomor Mobil</th>
-                                <th class="px-3 py-2 font-bold">Nama Driver</th>
-                                <th class="px-3 py-2 font-bold">Tanggal Pengambilan</th>
-                                <th class="px-3 py-2 font-bold text-right">Qty</th>
-                                <th class="px-3 py-2 font-bold text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="loPlanBody" class="divide-y divide-slate-100"></tbody>
-                    </table>
-                </div>
-            </div>
-
             <!-- Riwayat Loading Order -->
             <div id="loHistoryCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                 <div class="px-4 py-3 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-2">
@@ -2256,14 +2268,11 @@
                         <h2 class="text-sm font-extrabold text-slate-800">Riwayat Loading Order</h2>
                         <span id="loCountBadge" class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                    <div class="flex items-center gap-2 w-full md:w-auto">
                         <button type="button" id="loBtnOpenForm" onclick="loOpenForm()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-sm transition-colors" title="Ambil / Unggah Loading Order baru">
                             <i class="fas fa-plus"></i><span>Loading Order</span>
                         </button>
-                        <button type="button" id="loBtnOpenPlan" onclick="loPlanOpenForm()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition-colors" title="Tambah Planning Pengambilan Curah baru">
-                            <i class="fas fa-plus"></i><span>Planning Pengambilan Curah</span>
-                        </button>
-                        <div class="relative flex-1 min-w-[160px] md:w-64 md:flex-none">
+                        <div class="relative flex-1 md:w-64 md:flex-none">
                             <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                             <input type="text" id="loSearch" oninput="loSearchChanged()" placeholder="Cari driver, mobil, order, batch..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:bg-white focus:border-teal-500">
                         </div>
@@ -4290,6 +4299,7 @@
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhLedger" value="wh-ledger" class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500"><span>Report Detail</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhPrintdn" value="wh-printdn" class="w-3.5 h-3.5 rounded text-orange-600 focus:ring-orange-500"><span>Print DN</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhStockreport" value="wh-stockreport" class="w-3.5 h-3.5 rounded text-purple-600 focus:ring-purple-500"><span>Stock Report</span></label>
+                            <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhCurahPlan" value="wh-curah-plan" class="w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500"><span>Planning Curah</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhLoadingOrder" value="wh-loading-order" class="w-3.5 h-3.5 rounded text-teal-600 focus:ring-teal-500"><span>Loading Order</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhLoadingReport" value="wh-loading-report" class="w-3.5 h-3.5 rounded text-cyan-600 focus:ring-cyan-500"><span>Report Loading Order</span></label>
                             <p class="text-[9px] text-slate-400 italic">* Semua dicentang / kosong semua = seluruh sub-menu tampil.</p>
@@ -5871,7 +5881,7 @@
         /* Kunci link "?tab=<modul>" (menu sidebar): hanya nama tab yang sah */
         function tabDariURL() {
             const t = (new URLSearchParams(location.search).get('tab') || '').trim();
-            const TAB_SAHSIH = ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-loading-order', 'wh-loading-report', 'documents', 'reports', 'users', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'];
+            const TAB_SAHSIH = ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-curah-plan', 'wh-loading-order', 'wh-loading-report', 'documents', 'reports', 'users', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'];
             if (!TAB_SAHSIH.includes(t) || t === 'dashboard') return null;   // null = pakai default
             return t;
         }
@@ -6135,7 +6145,7 @@
             }
 
             APP_STATE.activeTab = tabId;
-            ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-loading-order', 'wh-loading-report', 'reports', 'documents', 'users', 'master', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].forEach(t => {
+            ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-curah-plan', 'wh-loading-order', 'wh-loading-report', 'reports', 'documents', 'users', 'master', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].forEach(t => {
                 const el = document.getElementById(`view-${t}`);
                 if (el) el.classList.add('hide');
 
@@ -6154,6 +6164,8 @@
             if (tabId !== 'wh-loading-order') {
                 const loModal = document.getElementById('modalLoadingOrder');
                 if (loModal) loModal.classList.add('hide', 'opacity-0');
+            }
+            if (tabId !== 'wh-curah-plan') {
                 const planModal = document.getElementById('modalPlanCurah');
                 if (planModal) planModal.classList.add('hide', 'opacity-0');
             }
@@ -6168,7 +6180,7 @@
                 activeMobileNav.className = "flex flex-col items-center gap-1 text-[10px] font-semibold text-brand-400";
             }
 
-            const titles = { dashboard: 'Dashboard Analytics', tickets: 'Helpdesk & Tiket IT', assets: 'Pendataan Aset IT', gemba: 'Audit Gemba HSE (5R)', 'gemba-qc': 'Audit Gemba QC', 'qc-lab': 'QC Lab (Laboratory Analysis)', 'qc-patrol': 'QC Patrol (In-Process Inspection)', 'qc-outgoing': 'QC Outgoing (Pre-Delivery)', 'qc-receiving': 'QC Receiving (Incoming Material)', 'qc-rcv-board': 'Material Receipt', 'qc-gr-report': 'Report Material Receipt', 'qc-scan': 'Scan Barcode & QR', 'report-supplier': 'Report Supplier', 'emp-profile': 'Employee Profile', 'wh-transaksi': 'Warehouse — Transaksi', 'wh-ledger': 'Warehouse — Report Detail', 'wh-printdn': 'Warehouse - Print DN', 'wh-stockreport': 'Warehouse - Stock Report', 'wh-loading-order': 'Warehouse - Loading Order', 'wh-loading-report': 'Warehouse - Report Loading Order', reports: 'Pusat Laporan & Ekspor', documents: 'Arsip Dokumen', users: 'Manajemen User', 'master-produk': 'Master Data Produk', 'master-customer': 'Master Data Customer', 'master-supplier': 'Master Data Supplier', 'master-curah': 'Master Data Curah', 'master-material': 'Master Data Material' };
+            const titles = { dashboard: 'Dashboard Analytics', tickets: 'Helpdesk & Tiket IT', assets: 'Pendataan Aset IT', gemba: 'Audit Gemba HSE (5R)', 'gemba-qc': 'Audit Gemba QC', 'qc-lab': 'QC Lab (Laboratory Analysis)', 'qc-patrol': 'QC Patrol (In-Process Inspection)', 'qc-outgoing': 'QC Outgoing (Pre-Delivery)', 'qc-receiving': 'QC Receiving (Incoming Material)', 'qc-rcv-board': 'Material Receipt', 'qc-gr-report': 'Report Material Receipt', 'qc-scan': 'Scan Barcode & QR', 'report-supplier': 'Report Supplier', 'emp-profile': 'Employee Profile', 'wh-transaksi': 'Warehouse — Transaksi', 'wh-ledger': 'Warehouse — Report Detail', 'wh-printdn': 'Warehouse - Print DN', 'wh-stockreport': 'Warehouse - Stock Report', 'wh-curah-plan': 'Warehouse - Planning Pengambilan Curah', 'wh-loading-order': 'Warehouse - Loading Order', 'wh-loading-report': 'Warehouse - Report Loading Order', reports: 'Pusat Laporan & Ekspor', documents: 'Arsip Dokumen', users: 'Manajemen User', 'master-produk': 'Master Data Produk', 'master-customer': 'Master Data Customer', 'master-supplier': 'Master Data Supplier', 'master-curah': 'Master Data Curah', 'master-material': 'Master Data Material' };
             document.getElementById('headerTitle').textContent = titles[tabId] || 'Portal';
 
             // Sub-menu QC: auto-buka + sorot parent saat salah satu tab QC aktif
@@ -6220,6 +6232,7 @@
             if (tabId === 'wh-ledger') renderWhLedger();
             if (tabId === 'wh-printdn') renderWhPrintDn();
             if (tabId === 'wh-stockreport') renderWhStockReport();
+            if (tabId === 'wh-curah-plan') renderCurahPlans();
             if (tabId === 'wh-loading-order') renderLoadingOrders();
             if (tabId === 'wh-loading-report') renderLoadingReport();
         }
@@ -9079,7 +9092,7 @@
         /* ===================== WAREHOUSE (mirror QMS: Transaksi / Ledger / Print DN) =====================
            Transaksi disimpan di tabel wh_transactions (sheet 'WhTx'), produk & customer dari Master Data.
            Stok = Qty Stok di Master Produk (saldo awal) + total Inbound - total Outbound. */
-        const WH_TABS = ['wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-loading-order', 'wh-loading-report'];
+        const WH_TABS = ['wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-curah-plan', 'wh-loading-order', 'wh-loading-report'];
 
         // Izin 'warehouse' = saklar induk; tanpa sub-izin sama sekali -> semua sub-menu tampil
         function whChildAllowed(perms, tabId) {
@@ -9102,6 +9115,7 @@
             { tab: 'wh-ledger', icon: 'fa-file-invoice', label: 'Report Detail', color: 'bg-indigo-50 text-indigo-600' },
             { tab: 'wh-printdn', icon: 'fa-print', label: 'Print DN', color: 'bg-blue-50 text-blue-600' },
             { tab: 'wh-stockreport', icon: 'fa-chart-simple', label: 'Stock Report', color: 'bg-purple-50 text-purple-600' },
+            { tab: 'wh-curah-plan', icon: 'fa-truck-ramp-box', label: 'Planning Curah', color: 'bg-amber-50 text-amber-600' },
             { tab: 'wh-loading-order', icon: 'fa-clipboard-list', label: 'Loading Order', color: 'bg-teal-50 text-teal-600' },
             { tab: 'wh-loading-report', icon: 'fa-chart-pie', label: 'Report Loading Order', color: 'bg-cyan-50 text-cyan-600' }
         ];
@@ -11960,7 +11974,6 @@
             if (!view) return;
             initLoPeriodFilter();
             loFillCurahList();
-            renderCurahPlans();
             const { allList, list, rows } = loHistoryFiltered();
             const today = whToday();
             const month = today.slice(0, 7);
@@ -18265,7 +18278,7 @@
             updateProfilePhotoPreview('uPhotoPreview', 'uPhotoFallback', 'uPhotoData', '', 'U');
             setPasswordHidden('uPassword', 'eyeIconUser');
             
-            ['permTicket', 'permAsset', 'permGemba', 'permGembaQc', 'permDocument', 'permQcAudit', 'permQcLab', 'permQcPatrol', 'permQcOutgoing', 'permQcReceiving', 'permQcRcvBoard', 'permQcGrReport', 'permQcScan', 'permRsSupplier', 'permEmpProfile', 'permWarehouse', 'permWhTransaksi', 'permWhLedger', 'permWhPrintdn', 'permWhStockreport', 'permWhLoadingOrder', 'permWhLoadingReport'].forEach(cb => document.getElementById(cb).checked = false);
+            ['permTicket', 'permAsset', 'permGemba', 'permGembaQc', 'permDocument', 'permQcAudit', 'permQcLab', 'permQcPatrol', 'permQcOutgoing', 'permQcReceiving', 'permQcRcvBoard', 'permQcGrReport', 'permQcScan', 'permRsSupplier', 'permEmpProfile', 'permWarehouse', 'permWhTransaksi', 'permWhLedger', 'permWhPrintdn', 'permWhStockreport', 'permWhCurahPlan', 'permWhLoadingOrder', 'permWhLoadingReport'].forEach(cb => document.getElementById(cb).checked = false);
             document.getElementById('qcSubPermsBox').classList.add('hide');
             document.getElementById('whSubPermsBox').classList.add('hide');
 
@@ -18314,7 +18327,7 @@
                     const adaQcSub = Object.keys(qcSubIds).some(t => perms.includes(t));
                     Object.keys(qcSubIds).forEach(t => document.getElementById(qcSubIds[t]).checked = adaQcSub ? perms.includes(t) : true);
                     if (u.role === 'superadmin' || perms.includes('warehouse')) document.getElementById('permWarehouse').checked = true;
-                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-loading-order': 'permWhLoadingOrder', 'wh-loading-report': 'permWhLoadingReport' };
+                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-curah-plan': 'permWhCurahPlan', 'wh-loading-order': 'permWhLoadingOrder', 'wh-loading-report': 'permWhLoadingReport' };
                     const adaWhSub = Object.keys(whSubIds).some(t => perms.includes(t));
                     Object.keys(whSubIds).forEach(t => document.getElementById(whSubIds[t]).checked = adaWhSub ? perms.includes(t) : true);
                     loadMfaSettings(u.id);   // muat setting Verifikasi 2 Langkah user ini
@@ -18373,7 +18386,7 @@
                 }
                 if(document.getElementById('permWarehouse').checked) {
                     permissions.push('warehouse');
-                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-loading-order': 'permWhLoadingOrder', 'wh-loading-report': 'permWhLoadingReport' };
+                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-curah-plan': 'permWhCurahPlan', 'wh-loading-order': 'permWhLoadingOrder', 'wh-loading-report': 'permWhLoadingReport' };
                     const whIds = Object.keys(whSubIds);
                     const whChecked = whIds.filter(t => document.getElementById(whSubIds[t]).checked);
                     if (whChecked.length > 0 && whChecked.length < whIds.length) whChecked.forEach(t => permissions.push(t));
