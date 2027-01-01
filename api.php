@@ -121,6 +121,7 @@ $MAP = [
     // Warehouse: Planning Pengambilan Curah & Material
     'pickupDate' => 'pickup_date',
     'materialId' => 'material_id',  'materialName' => 'material_name',
+    'supplierName' => 'supplier_name',
 ];
 $REVERSE = array_flip($MAP);
 
@@ -216,11 +217,13 @@ $TABLES = [
         'num'   => ['qty'],
     ],
     // Warehouse: Planning Pengambilan Material (rencana pengambilan material per tanggal).
-    // materialId/materialName -> material_id/material_name ($MAP), pickupDate -> pickup_date, qty numeric.
+    // supplierName -> supplier_name, materialId/materialName -> material_id/material_name ($MAP),
+    // pickupDate -> pickup_date, qty numeric; items = JSON daftar material per baris planning.
     'WhMaterialPlan' => [
         'table' => 'wh_material_plans',
-        'cols'  => ['id','material_id','material_name','vehicle_number','driver_name','pickup_date','qty','qty_unit','pic','created_at'],
+        'cols'  => ['id','supplier_name','material_id','material_name','items','vehicle_number','driver_name','pickup_date','qty','qty_unit','pic','created_at'],
         'num'   => ['qty'],
+        'json'  => ['items'],
     ],
 ];
 

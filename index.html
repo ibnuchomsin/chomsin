@@ -2041,19 +2041,39 @@
                         <thead class="bg-amber-100">
                             <tr>
                                 <th class="w-10 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">No</th>
-                                <th class="min-w-[190px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Material</th>
+                                <th class="min-w-[150px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Supplier</th>
+                                <th class="min-w-[230px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Material</th>
                                 <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nomor Mobil</th>
                                 <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Driver</th>
                                 <th class="w-40 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Tanggal Pengambilan</th>
-                                <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Qty</th>
+                                <th class="w-32 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Qty</th>
                                 <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Edit / Hapus</th>
                             </tr>
                         </thead>
                         <tbody id="loMatPlanBody" class="divide-y divide-slate-100"></tbody>
                     </table>
                 </div>
+                <datalist id="loMatPlanSupplierList"></datalist>
                 <datalist id="loMatPlanMaterialList"></datalist>
                 <datalist id="loMatPlanDriverList"></datalist>
+
+                <!-- Modal pilih material dari Master Material (khusus Planning Material) -->
+                <div id="modalMatPlanMaterial" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hide opacity-0 transition-opacity duration-200" onclick="closeModal('modalMatPlanMaterial')">
+                    <div class="bg-white w-full max-w-md rounded-2xl overflow-hidden shadow-2xl modal-animate flex flex-col max-h-[80vh]" onclick="event.stopPropagation()">
+                        <div class="px-4 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                            <h3 class="font-bold text-slate-800 text-sm"><i class="fas fa-boxes-stacked text-indigo-500 mr-1"></i> Pilih Material</h3>
+                            <button type="button" onclick="closeModal('modalMatPlanMaterial')" class="text-slate-400 hover:text-slate-600" title="Tutup"><i class="fas fa-times"></i></button>
+                        </div>
+                        <div class="p-3 border-b border-slate-100">
+                            <input type="text" id="matPlanMaterialSearch" oninput="loMatPlanRenderMaterialPicker()" placeholder="Cari nama material / kode / kategori..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-indigo-500">
+                        </div>
+                        <div id="matPlanMaterialPickList" class="flex-1 overflow-y-auto"></div>
+                        <div class="px-3 py-2 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-semibold text-slate-400">Bisa juga ketik manual di kolom Material.</span>
+                            <button type="button" onclick="loMatPlanMaterialManual()" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 transition-colors">Ketik Manual</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -12057,6 +12077,7 @@
 
         /* ---------- Planning Pengambilan Material (papan inline ala Material Receipt) ---------- */
         const MAT_PLAN_STATE = { editId: null, saving: false, slots: 5, drafts: [] };
+        const MAT_PLAN_MAX_ITEMS = 10;
 
         /* Samakan ejaan nama driver dengan pilihan baku (tanpa beda huruf besar/kecil). */
         function loMatPlanCanonicalDriver(v) {
@@ -12088,6 +12109,23 @@
             dl.innerHTML = names.sort((a, b) => a.localeCompare(b, 'id')).map(n => `<option value="${escapeHTML(n)}"></option>`).join('');
         }
 
+        /* Daftar saran supplier dari Master Supplier */
+        function loMatPlanFillSupplierList() {
+            const dl = document.getElementById('loMatPlanSupplierList');
+            if (!dl) return;
+            const seen = new Set();
+            const names = [];
+            (Array.isArray(MSP_DATA) ? MSP_DATA : []).forEach(s => {
+                const n = String((s && s.name) || '').replace(/\s+/g, ' ').trim();
+                if (!n) return;
+                const k = n.toUpperCase();
+                if (seen.has(k)) return;
+                seen.add(k);
+                names.push(n);
+            });
+            dl.innerHTML = names.sort((a, b) => a.localeCompare(b, 'id')).map(n => `<option value="${escapeHTML(n)}"></option>`).join('');
+        }
+
         /* Cocokkan nama material ke Master Material (materialId/name). */
         function loMatchMaterial(name) {
             const raw = String(name || '').trim();
@@ -12106,6 +12144,23 @@
             return { master: exact || partial };
         }
 
+        /* Daftar item material pada satu record (kompatibel data lama 1 material). */
+        function loMatPlanItems(r) {
+            if (!r) return [];
+            if (Array.isArray(r.items) && r.items.length) {
+                return r.items.map(it => ({
+                    materialId: (it && it.materialId) || '',
+                    materialName: String((it && (it.materialName || it.name)) || ''),
+                    qty: it ? it.qty : '',
+                    qtyUnit: String((it && (it.qtyUnit || it.unit)) || 'L')
+                }));
+            }
+            if (r.materialName || r.materialId) {
+                return [{ materialId: r.materialId || '', materialName: r.materialName || '', qty: r.qty, qtyUnit: r.qtyUnit || 'L' }];
+            }
+            return [];
+        }
+
         /* Urutkan dari tanggal pengambilan terdekat; tanggal kosong di akhir. */
         function loMatPlanSorted() {
             return (Array.isArray(WH_MATERIAL_PLANS) ? WH_MATERIAL_PLANS : []).slice().sort((a, b) => {
@@ -12118,38 +12173,59 @@
             });
         }
 
+        /* Baca isian 1 baris papan (dipakai untuk draf baris kosong & simpan). */
+        function loMatPlanReadDomRow(tr) {
+            const get = f => { const el = tr.querySelector(`[data-mp-field="${f}"]`); return el ? String(el.value || '') : ''; };
+            const matLines = Array.from(tr.querySelectorAll('[data-mp-mats] [data-mp-mat-line]'));
+            const qtyLines = Array.from(tr.querySelectorAll('[data-mp-qtys] [data-mp-qty-line]'));
+            const items = matLines.map((ln, i) => {
+                const ql = qtyLines[i] || null;
+                return {
+                    materialName: ((ln.querySelector('[data-mp-material]') || {}).value) || '',
+                    qty: ((ql && ql.querySelector('[data-mp-qty]') || {}).value) || '',
+                    qtyUnit: ((ql && ql.querySelector('[data-mp-unit]') || {}).value) || 'L'
+                };
+            });
+            if (!items.length) items.push({ materialName: '', qty: '', qtyUnit: 'L' });
+            return {
+                supplier: get('supplier'),
+                vehicle: get('vehicle'),
+                driver: get('driver'),
+                pickupDate: get('pickupDate'),
+                materials: items
+            };
+        }
+
         function loMatPlanCaptureDrafts() {
             const rows = Array.from(document.querySelectorAll('#loMatPlanBody tr[data-mat-plan-blank]'));
             if (!rows.length) return;
-            MAT_PLAN_STATE.drafts = rows.map(tr => {
-                const val = f => { const el = tr.querySelector(`[data-mat-plan-field="${f}"]`); return el ? String(el.value || '') : ''; };
-                return {
-                    materialName: val('materialName'),
-                    vehicle: val('vehicle'),
-                    driver: val('driver'),
-                    pickupDate: val('pickupDate'),
-                    qty: val('qty'),
-                    qtyUnit: val('qtyUnit') || 'L'
-                };
-            });
+            MAT_PLAN_STATE.drafts = rows.map(tr => loMatPlanReadDomRow(tr));
         }
 
-        function loMatPlanReadFields(root, attr) {
-            const get = f => { const el = root.querySelector(`[${attr}="${f}"]`); return el ? String(el.value || '') : ''; };
+        function loMatPlanReadFields(tr) {
+            const d = loMatPlanReadDomRow(tr);
+            const items = d.materials.map((it, i) => ({
+                lineNo: i + 1,
+                materialName: sanitizeInput(it.materialName).trim(),
+                qtyRaw: String(it.qty || '').trim(),
+                qtyUnit: sanitizeInput(it.qtyUnit).trim().toUpperCase()
+            })).filter(it => it.materialName !== '' || it.qtyRaw !== '');
             return {
-                materialName: sanitizeInput(get('materialName')).trim(),
-                vehicleNumber: sanitizeInput(get('vehicle')).trim().toUpperCase(),
-                driverName: loMatPlanCanonicalDriver(sanitizeInput(get('driver')).trim()),
-                pickupDate: get('pickupDate').trim(),
-                qtyRaw: get('qty').trim(),
-                qtyUnit: sanitizeInput(get('qtyUnit')).trim().toUpperCase()
+                supplierName: sanitizeInput(d.supplier).trim(),
+                vehicleNumber: sanitizeInput(d.vehicle).trim().toUpperCase(),
+                driverName: loMatPlanCanonicalDriver(sanitizeInput(d.driver).trim()),
+                pickupDate: String(d.pickupDate || '').trim(),
+                items
             };
         }
 
         function loMatPlanValidFields(d) {
-            if (!d.materialName) { showToast('Nama Material wajib diisi.', 'error'); return false; }
+            if (!d.items.length) { showToast('Nama Material wajib diisi.', 'error'); return false; }
+            for (const it of d.items) {
+                if (!it.materialName) { showToast(`Nama Material pada baris material ke-${it.lineNo} wajib diisi.`, 'error'); return false; }
+                if (it.qtyRaw === '' || !Number.isFinite(Number(it.qtyRaw)) || Number(it.qtyRaw) < 0) { showToast(`Qty untuk ${it.materialName} wajib diisi berupa angka 0 atau lebih.`, 'error'); return false; }
+            }
             if (!d.pickupDate || !/^\d{4}-\d{2}-\d{2}$/.test(d.pickupDate)) { showToast('Tanggal Pengambilan wajib diisi dengan format yang valid.', 'error'); return false; }
-            if (d.qtyRaw === '' || !Number.isFinite(Number(d.qtyRaw)) || Number(d.qtyRaw) < 0) { showToast('Qty wajib diisi berupa angka 0 atau lebih.', 'error'); return false; }
             return true;
         }
 
@@ -12160,17 +12236,28 @@
             const oldHtml = btn ? btn.innerHTML : '';
             if (btn) { btn.disabled = true; btn.classList.add('opacity-60', 'cursor-wait'); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; }
             try {
-                const match = loMatchMaterial(d.materialName);
-                const unit = d.qtyUnit || ((match.master && match.master.unit) ? String(match.master.unit).toUpperCase() : 'L');
+                const items = d.items.map(it => {
+                    const match = loMatchMaterial(it.materialName);
+                    const masterUnit = match.master && match.master.unit ? String(match.master.unit).toUpperCase() : '';
+                    return {
+                        materialId: match.master ? (match.master.materialId || '') : '',
+                        materialName: it.materialName,
+                        qty: Number(it.qtyRaw),
+                        qtyUnit: it.qtyUnit || masterUnit || 'L'
+                    };
+                });
+                const first = items[0];
                 const rec = {
                     id: editRec ? editRec.id : `MPLAN-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                    materialId: match.master ? (match.master.materialId || '') : '',
-                    materialName: d.materialName,
+                    supplierName: d.supplierName,
+                    materialId: first.materialId,
+                    materialName: first.materialName,
+                    items,
                     vehicleNumber: d.vehicleNumber,
                     driverName: d.driverName,
                     pickupDate: d.pickupDate,
-                    qty: Number(d.qtyRaw),
-                    qtyUnit: unit,
+                    qty: first.qty,
+                    qtyUnit: first.qtyUnit,
                     pic: editRec && editRec.pic ? editRec.pic : ((APP_STATE.currentUser || {}).name || 'User'),
                     createdAt: editRec && editRec.createdAt ? editRec.createdAt : new Date().toISOString()
                 };
@@ -12228,7 +12315,7 @@
             if (MAT_PLAN_STATE.saving) return;
             const tr = document.querySelector(`#loMatPlanBody tr[data-mat-plan-blank="${pos}"]`);
             if (!tr) return;
-            const d = loMatPlanReadFields(tr, 'data-mat-plan-field');
+            const d = loMatPlanReadFields(tr);
             if (!loMatPlanValidFields(d)) return;
             const btn = tr.querySelector('[data-mat-save]');
             const ok = await loMatPlanPersist(d, null, btn);
@@ -12242,7 +12329,7 @@
             const id = MAT_PLAN_STATE.editId;
             const tr = document.querySelector('#loMatPlanBody tr[data-mat-plan-edit-row]');
             if (!id || !tr) return;
-            const d = loMatPlanReadFields(tr, 'data-mat-plan-edit-field');
+            const d = loMatPlanReadFields(tr);
             if (!loMatPlanValidFields(d)) return;
             const btn = tr.querySelector('[data-mat-save]');
             const ok = await loMatPlanPersist(d, id, btn);
@@ -12252,11 +12339,128 @@
             renderMaterialPlans();
         }
 
+        /* ---------- Material: pilih dari Master Material / tambah banyak material per baris ---------- */
+        let matPlanMaterialTarget = null;
+
+        function loMatPlanMaterialPickerHtml(q) {
+            const list = rcvMaterialOptions();
+            const term = String(q || '').trim().toLowerCase();
+            const rows = list.filter(m => !term || [m.name, m.materialId, m.category, m.unit]
+                .some(v => String(v || '').toLowerCase().includes(term)));
+            if (!rows.length) {
+                const kosong = list.length
+                    ? 'Tidak ada material yang cocok.'
+                    : 'Belum ada data Master Material. Tambahkan lewat Master Data &rarr; Master Material.';
+                return `<div class="px-4 py-6 text-center text-xs font-semibold text-slate-400">${kosong}</div>`;
+            }
+            return rows.map(m => `<button type="button" onclick="loMatPlanPickMaterial('${jsStr(m.id)}')" class="w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left hover:bg-indigo-50 border-b border-slate-100">
+                <span class="min-w-0">
+                    <span class="block text-xs font-bold text-slate-800 uppercase break-words">${escapeHTML(m.name || '-')}</span>
+                    <span class="block text-[10px] font-semibold text-slate-400">${escapeHTML(m.category || 'Tanpa kategori')}${m.unit ? ' &bull; ' + escapeHTML(m.unit) : ''}</span>
+                </span>
+                <span class="shrink-0 text-[10px] font-mono font-semibold text-slate-400">${escapeHTML(m.materialId || '-')}</span>
+            </button>`).join('');
+        }
+
+        function loMatPlanRenderMaterialPicker() {
+            const box = document.getElementById('matPlanMaterialPickList');
+            if (!box) return;
+            const q = (document.getElementById('matPlanMaterialSearch') || {}).value || '';
+            box.innerHTML = loMatPlanMaterialPickerHtml(q);
+        }
+
+        function loMatPlanOpenMaterialPicker(btn) {
+            const line = btn && btn.closest ? btn.closest('[data-mp-mat-line]') : null;
+            matPlanMaterialTarget = line ? line.querySelector('[data-mp-material]') : null;
+            if (!matPlanMaterialTarget) return;
+            const search = document.getElementById('matPlanMaterialSearch');
+            if (search) search.value = '';
+            loMatPlanRenderMaterialPicker();
+            openModal('modalMatPlanMaterial');
+            setTimeout(() => { if (search) search.focus(); }, 60);
+        }
+
+        function loMatPlanPickMaterial(id) {
+            const m = (Array.isArray(MMT_DATA) ? MMT_DATA : []).find(x => x.id === id);
+            const input = matPlanMaterialTarget;
+            closeModal('modalMatPlanMaterial');
+            matPlanMaterialTarget = null;
+            if (!m || !input) return;
+            input.value = String(m.name || '').toUpperCase();
+            loMatPlanSetUnitForInput(input, m.unit ? String(m.unit).toUpperCase() : '');
+            input.focus();
+        }
+
+        function loMatPlanMaterialManual() {
+            const input = matPlanMaterialTarget;
+            closeModal('modalMatPlanMaterial');
+            matPlanMaterialTarget = null;
+            if (input) input.focus();
+        }
+
+        /* Set satuan pada baris qty pasangan input material ini. */
+        function loMatPlanSetUnitForInput(input, unit) {
+            const line = input.closest('[data-mp-mat-line]');
+            const tr = input.closest('tr');
+            if (!line || !tr) return;
+            const matLines = Array.from(tr.querySelectorAll('[data-mp-mats] [data-mp-mat-line]'));
+            const idx = matLines.indexOf(line);
+            const qtyLine = tr.querySelectorAll('[data-mp-qtys] [data-mp-qty-line]')[idx];
+            const unitInput = qtyLine ? qtyLine.querySelector('[data-mp-unit]') : null;
+            if (unitInput && unit) unitInput.value = unit;
+        }
+
+        function loMatPlanSyncUnit(input) {
+            const m = loMatchMaterial(input.value);
+            if (m.master && m.master.unit) loMatPlanSetUnitForInput(input, String(m.master.unit).toUpperCase());
+        }
+
+        function loMatPlanAddMaterial(btn) {
+            const tr = btn.closest('tr');
+            if (!tr) return;
+            const matsWrap = tr.querySelector('[data-mp-mats]');
+            const qtysWrap = tr.querySelector('[data-mp-qtys]');
+            if (!matsWrap || !qtysWrap) return;
+            const count = matsWrap.querySelectorAll('[data-mp-mat-line]').length;
+            if (count >= MAT_PLAN_MAX_ITEMS) { showToast(`Maksimal ${MAT_PLAN_MAX_ITEMS} jenis material dalam satu planning.`, 'error'); return; }
+            const isEdit = tr.hasAttribute('data-mat-plan-edit-row');
+            const enterFn = isEdit ? 'loMatPlanSaveEdit()' : `loMatPlanSaveRow(${tr.getAttribute('data-mat-plan-blank')})`;
+            const inpCls = 'w-full min-w-0 px-1.5 py-1.5 bg-transparent text-xs font-semibold text-slate-700 outline-none placeholder:text-slate-300 placeholder:font-semibold';
+            const enterAttr = `onkeydown="if(event.key==='Enter'){event.preventDefault();${enterFn}}"`;
+            matsWrap.insertAdjacentHTML('beforeend', `<div class="flex items-center gap-0.5" data-mp-mat-line>
+                <input type="text" data-mp-material list="loMatPlanMaterialList" maxlength="255" value="" placeholder="Nama material..." class="${inpCls}" onchange="loMatPlanSyncUnit(this)" ${enterAttr}>
+                <button type="button" onclick="loMatPlanOpenMaterialPicker(this)" class="shrink-0 w-5 h-5 inline-flex items-center justify-center text-indigo-600 hover:text-white hover:bg-indigo-500 bg-indigo-50 border border-indigo-200 rounded transition-colors" title="Pilih material dari Master Material"><i class="fas fa-list-ul text-[9px]"></i></button>
+                <button type="button" onclick="loMatPlanRemoveMaterial(this)" class="shrink-0 w-5 h-5 inline-flex items-center justify-center text-red-500 hover:text-white hover:bg-red-500 bg-red-50 border border-red-200 rounded transition-colors" title="Hapus material ini"><i class="fas fa-times text-[9px]"></i></button>
+            </div>`);
+            qtysWrap.insertAdjacentHTML('beforeend', `<div class="flex items-center gap-0.5" data-mp-qty-line>
+                <input type="number" step="0.001" min="0" data-mp-qty value="" placeholder="Qty" class="${inpCls} text-center font-mono font-bold" ${enterAttr}>
+                <input type="text" data-mp-unit maxlength="12" value="L" placeholder="L" class="w-10 shrink-0 px-1 py-1.5 bg-transparent text-center text-[11px] font-bold text-slate-600 uppercase outline-none" ${enterAttr}>
+            </div>`);
+            const inp = matsWrap.lastElementChild ? matsWrap.lastElementChild.querySelector('[data-mp-material]') : null;
+            if (inp) inp.focus();
+        }
+
+        function loMatPlanRemoveMaterial(btn) {
+            const line = btn.closest('[data-mp-mat-line]');
+            const tr = btn.closest('tr');
+            if (!line || !tr) return;
+            const matsWrap = tr.querySelector('[data-mp-mats]');
+            const qtysWrap = tr.querySelector('[data-mp-qtys]');
+            if (!matsWrap || !qtysWrap) return;
+            const matLines = Array.from(matsWrap.querySelectorAll('[data-mp-mat-line]'));
+            if (matLines.length <= 1) return;
+            const idx = matLines.indexOf(line);
+            const qtyLine = qtysWrap.querySelectorAll('[data-mp-qty-line]')[idx];
+            if (qtyLine) qtyLine.remove();
+            line.remove();
+        }
+
         function renderMaterialPlans() {
             const body = document.getElementById('loMatPlanBody');
             if (!body) return;
             loMatPlanCaptureDrafts();
             loFillCurahList();
+            loMatPlanFillSupplierList();
             loMatPlanFillDriverList();
             const rows = loMatPlanSorted();
             const badge = document.getElementById('loMatPlanCountBadge');
@@ -12266,44 +12470,72 @@
             const editId = MAT_PLAN_STATE.editId;
             const inpCls = 'w-full min-w-0 px-1.5 py-1.5 bg-transparent text-xs font-semibold text-slate-700 outline-none placeholder:text-slate-300 placeholder:font-semibold';
             const enterAttr = fn => `onkeydown="if(event.key==='Enter'){event.preventDefault();${fn}}"`;
+            const btnListCls = 'shrink-0 w-5 h-5 inline-flex items-center justify-center text-indigo-600 hover:text-white hover:bg-indigo-500 bg-indigo-50 border border-indigo-200 rounded transition-colors';
+            const btnAddCls = 'shrink-0 w-5 h-5 inline-flex items-center justify-center text-cyan-600 hover:text-white hover:bg-cyan-500 bg-cyan-50 border border-cyan-200 rounded transition-colors';
+            const btnDelCls = 'shrink-0 w-5 h-5 inline-flex items-center justify-center text-red-500 hover:text-white hover:bg-red-500 bg-red-50 border border-red-200 rounded transition-colors';
+
+            const matLinesHtml = (items, enterFn) => items.map((it, idx) => {
+                const actions = idx === 0
+                    ? `<button type="button" onclick="loMatPlanOpenMaterialPicker(this)" class="${btnListCls}" title="Pilih material dari Master Material"><i class="fas fa-list-ul text-[9px]"></i></button><button type="button" onclick="loMatPlanAddMaterial(this)" class="${btnAddCls}" title="Tambah material lain"><i class="fas fa-plus text-[9px]"></i></button>`
+                    : `<button type="button" onclick="loMatPlanOpenMaterialPicker(this)" class="${btnListCls}" title="Pilih material dari Master Material"><i class="fas fa-list-ul text-[9px]"></i></button><button type="button" onclick="loMatPlanRemoveMaterial(this)" class="${btnDelCls}" title="Hapus material ini"><i class="fas fa-times text-[9px]"></i></button>`;
+                return `<div class="flex items-center gap-0.5" data-mp-mat-line>
+                    <input type="text" data-mp-material list="loMatPlanMaterialList" maxlength="255" value="${escapeHTML(it.materialName || '')}" placeholder="Nama material..." class="${inpCls}" onchange="loMatPlanSyncUnit(this)" ${enterAttr(enterFn)}>
+                    ${actions}
+                </div>`;
+            }).join('');
+
+            const qtyLinesHtml = (items, enterFn) => items.map(it => {
+                const rawQty = (it.qty === '' || it.qty === null || it.qty === undefined) ? '' : String(it.qty);
+                return `<div class="flex items-center gap-0.5" data-mp-qty-line>
+                    <input type="number" step="0.001" min="0" data-mp-qty value="${escapeHTML(rawQty)}" placeholder="Qty" class="${inpCls} text-center font-mono font-bold" ${enterAttr(enterFn)}>
+                    <input type="text" data-mp-unit maxlength="12" value="${escapeHTML(it.qtyUnit || 'L')}" placeholder="L" class="w-10 shrink-0 px-1 py-1.5 bg-transparent text-center text-[11px] font-bold text-slate-600 uppercase outline-none" ${enterAttr(enterFn)}>
+                </div>`;
+            }).join('');
 
             const dataRows = rows.map((r, i) => {
                 const d = String(r.pickupDate || '').slice(0, 10);
-                const qtyNum = Number(r.qty);
-                const qtyVal = (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qtyNum)) ? '' : qtyNum;
+                const items = loMatPlanItems(r);
                 if (editId && r.id === editId) {
+                    const editItems = items.length ? items : [{ materialName: '', qty: '', qtyUnit: 'L' }];
+                    const enterFn = 'loMatPlanSaveEdit()';
                     return `<tr data-mat-plan-edit-row="${escapeHTML(r.id)}" class="bg-amber-50/40 align-top">
                         <td class="text-center text-xs font-bold border border-slate-100 text-slate-500 py-1.5">${i + 1}</td>
-                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-edit-field="materialName" list="loMatPlanMaterialList" maxlength="255" value="${escapeHTML(r.materialName || '')}" placeholder="Nama material..." class="${inpCls}" ${enterAttr('loMatPlanSaveEdit()')}></td>
-                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-edit-field="vehicle" maxlength="32" value="${escapeHTML(r.vehicleNumber || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr('loMatPlanSaveEdit()')}></td>
-                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-edit-field="driver" list="loMatPlanDriverList" maxlength="120" value="${escapeHTML(r.driverName || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr('loMatPlanSaveEdit()')}></td>
-                        <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-mat-plan-edit-field="pickupDate" value="${escapeHTML(/^\d{4}-\d{2}-\d{2}/.test(d) ? d : '')}" class="${inpCls}" ${enterAttr('loMatPlanSaveEdit()')}></td>
-                        <td class="border border-slate-100 px-1 align-top py-1">
-                            <div class="flex items-center gap-0.5">
-                                <input type="number" step="0.001" min="0" data-mat-plan-edit-field="qty" value="${escapeHTML(qtyVal)}" placeholder="Qty" class="${inpCls} text-center font-mono font-bold" ${enterAttr('loMatPlanSaveEdit()')}>
-                                <input type="text" data-mat-plan-edit-field="qtyUnit" maxlength="12" value="${escapeHTML(r.qtyUnit || 'L')}" placeholder="L" class="w-10 shrink-0 px-1 py-1.5 bg-transparent text-center text-[11px] font-bold text-slate-600 uppercase outline-none" ${enterAttr('loMatPlanSaveEdit()')}>
-                            </div>
-                        </td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mp-field="supplier" list="loMatPlanSupplierList" maxlength="255" value="${escapeHTML(r.supplierName || '')}" placeholder="Nama supplier..." class="${inpCls}" ${enterAttr(enterFn)}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><div class="flex flex-col gap-0.5" data-mp-mats>${matLinesHtml(editItems, enterFn)}</div></td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mp-field="vehicle" maxlength="32" value="${escapeHTML(r.vehicleNumber || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr(enterFn)}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mp-field="driver" list="loMatPlanDriverList" maxlength="120" value="${escapeHTML(r.driverName || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr(enterFn)}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-mp-field="pickupDate" value="${escapeHTML(/^\d{4}-\d{2}-\d{2}/.test(d) ? d : '')}" class="${inpCls}" ${enterAttr(enterFn)}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><div class="flex flex-col gap-0.5" data-mp-qtys>${qtyLinesHtml(editItems, enterFn)}</div></td>
                         <td class="text-center border border-slate-100 px-1 align-top py-1 whitespace-nowrap">
                             <button type="button" data-mat-save onclick="loMatPlanSaveEdit()" class="text-emerald-600 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded-lg" title="Simpan perubahan"><i class="fas fa-check"></i></button>
                             <button type="button" onclick="loMatPlanCancelEdit()" class="text-slate-500 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 p-1.5 rounded-lg ml-1" title="Batal"><i class="fas fa-xmark"></i></button>
                         </td>
                     </tr>`;
                 }
-                const qtyTxt = (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qtyNum)) ? '-' : qtyNum.toLocaleString('id-ID', { maximumFractionDigits: 3 });
                 const isPast = !!d && d < today;
                 const isToday = !!d && d === today;
                 const dateCls = isToday ? 'text-amber-700' : (isPast ? 'text-slate-400' : 'text-slate-700');
                 const dateTag = isToday
                     ? ' <span class="ml-1 text-[9px] font-bold uppercase bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full">Hari ini</span>'
                     : (isPast ? ' <span class="ml-1 text-[9px] font-bold uppercase bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full">Lewat</span>' : '');
+                const matHtml = items.length
+                    ? items.map(it => `<div class="flex items-center min-h-[24px] px-1.5 py-0.5 text-xs font-bold text-slate-800 uppercase leading-tight break-words">${escapeHTML(it.materialName || '-')}</div>`).join('')
+                    : '<div class="flex items-center min-h-[24px] px-1.5 py-0.5 text-xs text-slate-400">-</div>';
+                const qtyHtml = items.length
+                    ? items.map(it => {
+                        const qtyNum = Number(it.qty);
+                        const qtyTxt = (it.qty === '' || it.qty === null || it.qty === undefined || !Number.isFinite(qtyNum)) ? '-' : qtyNum.toLocaleString('id-ID', { maximumFractionDigits: 3 });
+                        return `<div class="flex items-center justify-end gap-1 min-h-[24px] px-2 py-0.5 whitespace-nowrap"><span class="font-mono text-xs font-bold text-slate-700">${escapeHTML(qtyTxt)}</span><span class="text-[10px] text-slate-400 font-sans">${escapeHTML(it.qtyUnit || '')}</span></div>`;
+                    }).join('')
+                    : '<div class="flex items-center justify-end min-h-[24px] px-2 py-0.5 text-xs text-slate-400">-</div>';
                 return `<tr class="hover:bg-amber-50/40 align-top">
                     <td class="text-center text-xs font-bold border border-slate-100 text-slate-500 py-1.5">${i + 1}</td>
-                    <td class="min-w-[190px] border border-slate-100 px-2 py-1.5 font-bold text-xs text-slate-800 uppercase">${escapeHTML(r.materialName || '-')}</td>
+                    <td class="min-w-[150px] border border-slate-100 px-2 py-1.5 text-xs font-semibold text-slate-700 uppercase">${escapeHTML(r.supplierName || '-')}</td>
+                    <td class="min-w-[230px] border border-slate-100 py-1 align-top">${matHtml}</td>
                     <td class="min-w-[130px] border border-slate-100 px-2 py-1.5 font-mono text-[11px] font-semibold text-slate-600 uppercase whitespace-nowrap">${escapeHTML(r.vehicleNumber || '-')}</td>
                     <td class="min-w-[130px] border border-slate-100 px-2 py-1.5 text-xs font-semibold text-slate-700 uppercase">${escapeHTML(r.driverName || '-')}</td>
                     <td class="border border-slate-100 px-2 py-1.5 whitespace-nowrap"><span class="font-mono text-xs font-bold ${dateCls}">${escapeHTML(d ? whDateDisp(d) : '-')}</span>${dateTag}</td>
-                    <td class="border border-slate-100 px-2 py-1.5 text-right font-mono text-xs font-bold text-slate-700 whitespace-nowrap">${escapeHTML(qtyTxt)} <span class="text-[10px] text-slate-400 font-sans">${escapeHTML(r.qtyUnit || '')}</span></td>
+                    <td class="border border-slate-100 py-1 align-top">${qtyHtml}</td>
                     <td class="text-center border border-slate-100 px-1 py-1 whitespace-nowrap">
                         <button type="button" onclick="loMatPlanEdit('${jsStr(r.id)}')" class="text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 p-1.5 rounded-lg" title="Edit"><i class="fas fa-pen"></i></button>
                         ${canDel ? `<button type="button" onclick="triggerDelete('wh-mplan', '${jsStr(r.id)}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 p-1.5 rounded-lg ml-1" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
@@ -12316,19 +12548,17 @@
             for (let pos = 0; rows.length + 1 + pos <= total; pos++) {
                 const n = rows.length + 1 + pos;
                 const dft = MAT_PLAN_STATE.drafts[pos] || {};
+                const draftItems = Array.isArray(dft.materials) && dft.materials.length ? dft.materials : [{ materialName: '', qty: '', qtyUnit: 'L' }];
                 const pv = (dft.pickupDate || '').slice(0, 10);
+                const enterFn = `loMatPlanSaveRow(${pos})`;
                 blanks += `<tr data-mat-plan-blank="${pos}" class="hover:bg-amber-50/40 align-top">
                     <td class="text-center text-xs font-bold border border-slate-100 text-slate-400 py-1.5">${n}</td>
-                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-field="materialName" list="loMatPlanMaterialList" maxlength="255" value="${escapeHTML(dft.materialName || '')}" placeholder="Nama material..." class="${inpCls}" ${enterAttr(`loMatPlanSaveRow(${pos})`)}></td>
-                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-field="vehicle" maxlength="32" value="${escapeHTML(dft.vehicle || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr(`loMatPlanSaveRow(${pos})`)}></td>
-                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-field="driver" list="loMatPlanDriverList" maxlength="120" value="${escapeHTML(dft.driver || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr(`loMatPlanSaveRow(${pos})`)}></td>
-                    <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-mat-plan-field="pickupDate" value="${escapeHTML(pv)}" class="${inpCls}" ${enterAttr(`loMatPlanSaveRow(${pos})`)}></td>
-                    <td class="border border-slate-100 px-1 align-top py-1">
-                        <div class="flex items-center gap-0.5">
-                            <input type="number" step="0.001" min="0" data-mat-plan-field="qty" value="${escapeHTML(dft.qty || '')}" placeholder="Qty" class="${inpCls} text-center font-mono font-bold" ${enterAttr(`loMatPlanSaveRow(${pos})`)}>
-                            <input type="text" data-mat-plan-field="qtyUnit" maxlength="12" value="${escapeHTML(dft.qtyUnit || 'L')}" placeholder="L" class="w-10 shrink-0 px-1 py-1.5 bg-transparent text-center text-[11px] font-bold text-slate-600 uppercase outline-none" ${enterAttr(`loMatPlanSaveRow(${pos})`)}>
-                        </div>
-                    </td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mp-field="supplier" list="loMatPlanSupplierList" maxlength="255" value="${escapeHTML(dft.supplier || '')}" placeholder="Nama supplier..." class="${inpCls} uppercase" ${enterAttr(enterFn)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><div class="flex flex-col gap-0.5" data-mp-mats>${matLinesHtml(draftItems, enterFn)}</div></td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mp-field="vehicle" maxlength="32" value="${escapeHTML(dft.vehicle || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr(enterFn)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mp-field="driver" list="loMatPlanDriverList" maxlength="120" value="${escapeHTML(dft.driver || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr(enterFn)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-mp-field="pickupDate" value="${escapeHTML(pv)}" class="${inpCls}" ${enterAttr(enterFn)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><div class="flex flex-col gap-0.5" data-mp-qtys>${qtyLinesHtml(draftItems, enterFn)}</div></td>
                     <td class="text-center border border-slate-100 px-1 align-top py-1 whitespace-nowrap">
                         <button type="button" data-mat-save onclick="loMatPlanSaveRow(${pos})" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-colors" title="Simpan planning ini"><i class="fas fa-plus text-[9px]"></i> Simpan</button>
                     </td>
