@@ -2045,7 +2045,7 @@
                                 <th class="min-w-[230px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Material</th>
                                 <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nomor Mobil</th>
                                 <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Driver</th>
-                                <th class="w-40 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Tanggal Pengambilan</th>
+                                <th class="w-40 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Tanggal</th>
                                 <th class="w-32 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Qty</th>
                                 <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Edit / Hapus</th>
                             </tr>
@@ -2103,7 +2103,7 @@
                                 <th class="min-w-[190px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Curah</th>
                                 <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nomor Mobil</th>
                                 <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Driver</th>
-                                <th class="w-40 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Tanggal Pengambilan</th>
+                                <th class="w-40 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Tanggal</th>
                                 <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Qty</th>
                                 <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Edit / Hapus</th>
                             </tr>
@@ -12225,7 +12225,7 @@
                 if (!it.materialName) { showToast(`Nama Material pada baris material ke-${it.lineNo} wajib diisi.`, 'error'); return false; }
                 if (it.qtyRaw === '' || !Number.isFinite(Number(it.qtyRaw)) || Number(it.qtyRaw) < 0) { showToast(`Qty untuk ${it.materialName} wajib diisi berupa angka 0 atau lebih.`, 'error'); return false; }
             }
-            if (!d.pickupDate || !/^\d{4}-\d{2}-\d{2}$/.test(d.pickupDate)) { showToast('Tanggal Pengambilan wajib diisi dengan format yang valid.', 'error'); return false; }
+            if (!d.pickupDate || !/^\d{4}-\d{2}-\d{2}$/.test(d.pickupDate)) { showToast('Tanggal wajib diisi dengan format yang valid.', 'error'); return false; }
             return true;
         }
 
@@ -12645,7 +12645,7 @@
 
         function loPlanValidFields(d) {
             if (!d.curahName) { showToast('Nama Curah wajib diisi.', 'error'); return false; }
-            if (!d.pickupDate || !/^\d{4}-\d{2}-\d{2}$/.test(d.pickupDate)) { showToast('Tanggal Pengambilan wajib diisi dengan format yang valid.', 'error'); return false; }
+            if (!d.pickupDate || !/^\d{4}-\d{2}-\d{2}$/.test(d.pickupDate)) { showToast('Tanggal wajib diisi dengan format yang valid.', 'error'); return false; }
             if (d.qtyRaw === '' || !Number.isFinite(Number(d.qtyRaw)) || Number(d.qtyRaw) < 0) { showToast('Qty wajib diisi berupa angka 0 atau lebih.', 'error'); return false; }
             return true;
         }
