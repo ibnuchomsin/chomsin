@@ -255,6 +255,48 @@
             position: sticky; top: 0; z-index: 25; background: #fff;
         }
 
+        /* ==== Kolom Tanggal papan Planning Curah & Planning Material ==== */
+        .plan-date-field { position: relative; display: flex; align-items: center; width: 100%; }
+        .plan-date-input {
+            width: 100%; min-width: 0; height: 32px; padding: 0 30px 0 10px;
+            border: 1px solid #fde68a; border-radius: 10px; background: #fffbeb;
+            color: transparent; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px; font-weight: 700; letter-spacing: 0; line-height: 30px;
+            outline: none; cursor: pointer; color-scheme: light;
+            -webkit-appearance: none; appearance: none;
+            transition: border-color .15s, box-shadow .15s, background-color .15s;
+        }
+        .plan-date-input:hover { border-color: #fcd34d; background: #fff; }
+        .plan-date-input:focus { border-color: #f59e0b; background: #fff; color: #334155; box-shadow: 0 0 0 3px rgba(245, 158, 11, .15); }
+        .plan-date-input::-webkit-calendar-picker-indicator { display: none; }
+        .plan-date-input::-webkit-datetime-edit { padding: 0; }
+        .plan-date-input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+        .plan-date-text {
+            position: absolute; left: 10px; right: 30px; top: 50%; transform: translateY(-50%);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px; font-weight: 700; line-height: 1; color: #334155;
+            font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            pointer-events: none; transition: opacity .12s;
+        }
+        .plan-date-field.is-empty .plan-date-text { color: #94a3b8; font-weight: 600; }
+        .plan-date-field.is-editing .plan-date-text { opacity: 0; }
+        .plan-date-icon {
+            position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+            width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+            border: 0; border-radius: 6px; background: transparent; color: #d97706;
+            font-size: 11px; cursor: pointer; transition: background-color .15s, color .15s;
+        }
+        .plan-date-icon:hover { background: #fef3c7; color: #b45309; }
+        .plan-date-display {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 100%; min-width: 112px; height: 32px; padding: 0 10px; border-radius: 10px;
+            border: 1px solid #f1f5f9; background: #f8fafc;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px; font-weight: 700; color: #334155; font-variant-numeric: tabular-nums;
+        }
+        .plan-date-display.is-today { border-color: #fde68a; background: #fffbeb; color: #b45309; }
+        .plan-date-display.is-past { border-color: #e2e8f0; background: #f1f5f9; color: #64748b; }
+
         /* ==== Material Receipt (HP): kolom No menempel saat tabel digeser ====
            border-collapse dipisah karena pada mode collapse Chrome/WebView
            menggambar isi kolom yang tergeser menembus sel lengket. */
@@ -2045,7 +2087,7 @@
                                 <th class="min-w-[230px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Material</th>
                                 <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nomor Mobil</th>
                                 <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Driver</th>
-                                <th class="w-40 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Tanggal</th>
+                                <th class="w-44 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Tanggal</th>
                                 <th class="w-32 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Qty</th>
                                 <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Edit / Hapus</th>
                             </tr>
@@ -2103,7 +2145,7 @@
                                 <th class="min-w-[190px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Curah</th>
                                 <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nomor Mobil</th>
                                 <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Driver</th>
-                                <th class="w-40 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Tanggal</th>
+                                <th class="w-44 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Tanggal</th>
                                 <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Qty</th>
                                 <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Edit / Hapus</th>
                             </tr>
@@ -12075,6 +12117,40 @@
             }).join('') : `<tr><td colspan="8" class="px-3 py-8 text-center text-slate-400 font-semibold">${emptyMsg}</td></tr>`;
         }
 
+        /* Format tanggal ISO (YYYY-MM-DD) menjadi dd/mm/yyyy untuk tampilan kolom Tanggal. */
+        function planDateDisplay(v) {
+            const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+            return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+        }
+
+        /* Sinkronkan teks tanggal kustom dengan nilai input date native. */
+        function planDateSyncText(input) {
+            const wrap = input && input.closest ? input.closest('.plan-date-field') : null;
+            if (!wrap) return;
+            const txt = wrap.querySelector('.plan-date-text');
+            const disp = planDateDisplay(input.value);
+            if (txt) txt.textContent = disp || 'dd/mm/yyyy';
+            wrap.classList.toggle('is-empty', !disp);
+        }
+
+        function planDateFocus(input, focus) {
+            const wrap = input && input.closest ? input.closest('.plan-date-field') : null;
+            if (wrap) wrap.classList.toggle('is-editing', !!focus);
+            if (!focus) planDateSyncText(input);
+        }
+
+        /* Buka pemilih tanggal native dari tombol ikon kalender kustom. */
+        function planOpenDatePicker(btn) {
+            const wrap = btn && btn.closest ? btn.closest('.plan-date-field') : null;
+            const input = wrap ? wrap.querySelector('input[type="date"]') : null;
+            if (!input) return;
+            try {
+                if (typeof input.showPicker === 'function') { input.showPicker(); return; }
+            } catch (e) { /* lanjut ke fokus biasa */ }
+            input.focus();
+            try { input.click(); } catch (e) { /* abaikan */ }
+        }
+
         /* ---------- Planning Pengambilan Material (papan inline ala Material Receipt) ---------- */
         const MAT_PLAN_STATE = { editId: null, saving: false, slots: 5, drafts: [] };
         const MAT_PLAN_MAX_ITEMS = 10;
@@ -12498,13 +12574,14 @@
                 if (editId && r.id === editId) {
                     const editItems = items.length ? items : [{ materialName: '', qty: '', qtyUnit: 'L' }];
                     const enterFn = 'loMatPlanSaveEdit()';
+                    const editDateVal = /^\d{4}-\d{2}-\d{2}/.test(d) ? d : '';
                     return `<tr data-mat-plan-edit-row="${escapeHTML(r.id)}" class="bg-amber-50/40 align-top">
                         <td class="text-center text-xs font-bold border border-slate-100 text-slate-500 py-1.5">${i + 1}</td>
                         <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mp-field="supplier" list="loMatPlanSupplierList" maxlength="255" value="${escapeHTML(r.supplierName || '')}" placeholder="Nama supplier..." class="${inpCls}" ${enterAttr(enterFn)}></td>
                         <td class="border border-slate-100 px-1 align-top py-1"><div class="flex flex-col gap-0.5" data-mp-mats>${matLinesHtml(editItems, enterFn)}</div></td>
                         <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mp-field="vehicle" maxlength="32" value="${escapeHTML(r.vehicleNumber || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr(enterFn)}></td>
                         <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mp-field="driver" list="loMatPlanDriverList" maxlength="120" value="${escapeHTML(r.driverName || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr(enterFn)}></td>
-                        <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-mp-field="pickupDate" value="${escapeHTML(/^\d{4}-\d{2}-\d{2}/.test(d) ? d : '')}" class="${inpCls}" ${enterAttr(enterFn)}></td>
+                        <td class="w-44 border border-slate-100 px-2 align-top py-1"><div class="plan-date-field${editDateVal ? '' : ' is-empty'}"><input type="date" data-mp-field="pickupDate" value="${escapeHTML(editDateVal)}" class="plan-date-input" onfocus="planDateFocus(this, true)" onblur="planDateFocus(this, false)" oninput="planDateSyncText(this)" onchange="planDateSyncText(this)" ${enterAttr(enterFn)}><span class="plan-date-text">${escapeHTML(editDateVal ? planDateDisplay(editDateVal) : 'dd/mm/yyyy')}</span><button type="button" class="plan-date-icon" onclick="planOpenDatePicker(this)" tabindex="-1" title="Pilih tanggal"><i class="fas fa-calendar-days"></i></button></div></td>
                         <td class="border border-slate-100 px-1 align-top py-1"><div class="flex flex-col gap-0.5" data-mp-qtys>${qtyLinesHtml(editItems, enterFn)}</div></td>
                         <td class="text-center border border-slate-100 px-1 align-top py-1 whitespace-nowrap">
                             <button type="button" data-mat-save onclick="loMatPlanSaveEdit()" class="text-emerald-600 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded-lg" title="Simpan perubahan"><i class="fas fa-check"></i></button>
@@ -12514,10 +12591,9 @@
                 }
                 const isPast = !!d && d < today;
                 const isToday = !!d && d === today;
-                const dateCls = isToday ? 'text-amber-700' : (isPast ? 'text-slate-400' : 'text-slate-700');
                 const dateTag = isToday
-                    ? ' <span class="ml-1 text-[9px] font-bold uppercase bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full">Hari ini</span>'
-                    : (isPast ? ' <span class="ml-1 text-[9px] font-bold uppercase bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full">Lewat</span>' : '');
+                    ? '<span class="text-[8px] leading-none font-black uppercase tracking-wider bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full">Hari ini</span>'
+                    : (isPast ? '<span class="text-[8px] leading-none font-black uppercase tracking-wider bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full">Lewat</span>' : '');
                 const matHtml = items.length
                     ? items.map(it => `<div class="flex items-center min-h-[24px] px-1.5 py-0.5 text-xs font-bold text-slate-800 uppercase leading-tight break-words">${escapeHTML(it.materialName || '-')}</div>`).join('')
                     : '<div class="flex items-center min-h-[24px] px-1.5 py-0.5 text-xs text-slate-400">-</div>';
@@ -12534,7 +12610,12 @@
                     <td class="min-w-[230px] border border-slate-100 py-1 align-top">${matHtml}</td>
                     <td class="min-w-[130px] border border-slate-100 px-2 py-1.5 font-mono text-[11px] font-semibold text-slate-600 uppercase whitespace-nowrap">${escapeHTML(r.vehicleNumber || '-')}</td>
                     <td class="min-w-[130px] border border-slate-100 px-2 py-1.5 text-xs font-semibold text-slate-700 uppercase">${escapeHTML(r.driverName || '-')}</td>
-                    <td class="border border-slate-100 px-2 py-1.5 whitespace-nowrap"><span class="font-mono text-xs font-bold ${dateCls}">${escapeHTML(d ? whDateDisp(d) : '-')}</span>${dateTag}</td>
+                    <td class="w-44 border border-slate-100 px-2 py-1.5 align-top text-center whitespace-nowrap">
+                        <div class="flex flex-col items-center gap-1 w-full">
+                            <span class="plan-date-display ${isToday ? 'is-today' : (isPast ? 'is-past' : '')}">${escapeHTML(d ? whDateDisp(d) : '-')}</span>
+                            ${dateTag}
+                        </div>
+                    </td>
                     <td class="border border-slate-100 py-1 align-top">${qtyHtml}</td>
                     <td class="text-center border border-slate-100 px-1 py-1 whitespace-nowrap">
                         <button type="button" onclick="loMatPlanEdit('${jsStr(r.id)}')" class="text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 p-1.5 rounded-lg" title="Edit"><i class="fas fa-pen"></i></button>
@@ -12550,6 +12631,7 @@
                 const dft = MAT_PLAN_STATE.drafts[pos] || {};
                 const draftItems = Array.isArray(dft.materials) && dft.materials.length ? dft.materials : [{ materialName: '', qty: '', qtyUnit: 'L' }];
                 const pv = (dft.pickupDate || '').slice(0, 10);
+                const pvIso = /^\d{4}-\d{2}-\d{2}/.test(pv) ? pv : '';
                 const enterFn = `loMatPlanSaveRow(${pos})`;
                 blanks += `<tr data-mat-plan-blank="${pos}" class="hover:bg-amber-50/40 align-top">
                     <td class="text-center text-xs font-bold border border-slate-100 text-slate-400 py-1.5">${n}</td>
@@ -12557,7 +12639,7 @@
                     <td class="border border-slate-100 px-1 align-top py-1"><div class="flex flex-col gap-0.5" data-mp-mats>${matLinesHtml(draftItems, enterFn)}</div></td>
                     <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mp-field="vehicle" maxlength="32" value="${escapeHTML(dft.vehicle || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr(enterFn)}></td>
                     <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mp-field="driver" list="loMatPlanDriverList" maxlength="120" value="${escapeHTML(dft.driver || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr(enterFn)}></td>
-                    <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-mp-field="pickupDate" value="${escapeHTML(pv)}" class="${inpCls}" ${enterAttr(enterFn)}></td>
+                    <td class="w-44 border border-slate-100 px-2 align-top py-1"><div class="plan-date-field${pvIso ? '' : ' is-empty'}"><input type="date" data-mp-field="pickupDate" value="${escapeHTML(pvIso)}" class="plan-date-input" onfocus="planDateFocus(this, true)" onblur="planDateFocus(this, false)" oninput="planDateSyncText(this)" onchange="planDateSyncText(this)" ${enterAttr(enterFn)}><span class="plan-date-text">${escapeHTML(pvIso ? planDateDisplay(pvIso) : 'dd/mm/yyyy')}</span><button type="button" class="plan-date-icon" onclick="planOpenDatePicker(this)" tabindex="-1" title="Pilih tanggal"><i class="fas fa-calendar-days"></i></button></div></td>
                     <td class="border border-slate-100 px-1 align-top py-1"><div class="flex flex-col gap-0.5" data-mp-qtys>${qtyLinesHtml(draftItems, enterFn)}</div></td>
                     <td class="text-center border border-slate-100 px-1 align-top py-1 whitespace-nowrap">
                         <button type="button" data-mat-save onclick="loMatPlanSaveRow(${pos})" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-colors" title="Simpan planning ini"><i class="fas fa-plus text-[9px]"></i> Simpan</button>
@@ -12774,7 +12856,7 @@
                         <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-edit-field="curahName" list="loPlanCurahList" maxlength="255" value="${escapeHTML(r.curahName || '')}" placeholder="Nama curah..." class="${inpCls}" ${enterAttr('loPlanSaveEdit()')}></td>
                         <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-edit-field="vehicle" maxlength="32" value="${escapeHTML(r.vehicleNumber || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr('loPlanSaveEdit()')}></td>
                         <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-edit-field="driver" list="planDriverList" maxlength="120" value="${escapeHTML(r.driverName || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr('loPlanSaveEdit()')}></td>
-                        <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-plan-edit-field="pickupDate" value="${escapeHTML(/^\d{4}-\d{2}-\d{2}/.test(d) ? d : '')}" class="${inpCls}" ${enterAttr('loPlanSaveEdit()')}></td>
+                        <td class="w-44 border border-slate-100 px-2 align-top py-1"><div class="plan-date-field${planDateDisplay(d) ? '' : ' is-empty'}"><input type="date" data-plan-edit-field="pickupDate" value="${escapeHTML(planDateDisplay(d) ? d : '')}" class="plan-date-input" onfocus="planDateFocus(this, true)" onblur="planDateFocus(this, false)" oninput="planDateSyncText(this)" onchange="planDateSyncText(this)" ${enterAttr('loPlanSaveEdit()')}><span class="plan-date-text">${escapeHTML(planDateDisplay(d) || 'dd/mm/yyyy')}</span><button type="button" class="plan-date-icon" onclick="planOpenDatePicker(this)" tabindex="-1" title="Pilih tanggal"><i class="fas fa-calendar-days"></i></button></div></td>
                         <td class="border border-slate-100 px-1 align-top py-1">
                             <div class="flex items-center gap-0.5">
                                 <input type="number" step="0.001" min="0" data-plan-edit-field="qty" value="${escapeHTML(qtyVal)}" placeholder="Qty" class="${inpCls} text-center font-mono font-bold" ${enterAttr('loPlanSaveEdit()')}>
@@ -12790,16 +12872,20 @@
                 const qtyTxt = (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qtyNum)) ? '-' : qtyNum.toLocaleString('id-ID', { maximumFractionDigits: 3 });
                 const isPast = !!d && d < today;
                 const isToday = !!d && d === today;
-                const dateCls = isToday ? 'text-amber-700' : (isPast ? 'text-slate-400' : 'text-slate-700');
                 const dateTag = isToday
-                    ? ' <span class="ml-1 text-[9px] font-bold uppercase bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full">Hari ini</span>'
-                    : (isPast ? ' <span class="ml-1 text-[9px] font-bold uppercase bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full">Lewat</span>' : '');
+                    ? '<span class="text-[8px] leading-none font-black uppercase tracking-wider bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full">Hari ini</span>'
+                    : (isPast ? '<span class="text-[8px] leading-none font-black uppercase tracking-wider bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full">Lewat</span>' : '');
                 return `<tr class="hover:bg-amber-50/40 align-top">
                     <td class="text-center text-xs font-bold border border-slate-100 text-slate-500 py-1.5">${i + 1}</td>
                     <td class="min-w-[190px] border border-slate-100 px-2 py-1.5 font-bold text-xs text-slate-800 uppercase">${escapeHTML(r.curahName || '-')}</td>
                     <td class="min-w-[130px] border border-slate-100 px-2 py-1.5 font-mono text-[11px] font-semibold text-slate-600 uppercase whitespace-nowrap">${escapeHTML(r.vehicleNumber || '-')}</td>
                     <td class="min-w-[130px] border border-slate-100 px-2 py-1.5 text-xs font-semibold text-slate-700 uppercase">${escapeHTML(r.driverName || '-')}</td>
-                    <td class="border border-slate-100 px-2 py-1.5 whitespace-nowrap"><span class="font-mono text-xs font-bold ${dateCls}">${escapeHTML(d ? whDateDisp(d) : '-')}</span>${dateTag}</td>
+                    <td class="w-44 border border-slate-100 px-2 py-1.5 align-top text-center whitespace-nowrap">
+                        <div class="flex flex-col items-center gap-1 w-full">
+                            <span class="plan-date-display ${isToday ? 'is-today' : (isPast ? 'is-past' : '')}">${escapeHTML(d ? whDateDisp(d) : '-')}</span>
+                            ${dateTag}
+                        </div>
+                    </td>
                     <td class="border border-slate-100 px-2 py-1.5 text-right font-mono text-xs font-bold text-slate-700 whitespace-nowrap">${escapeHTML(qtyTxt)} <span class="text-[10px] text-slate-400 font-sans">${escapeHTML(r.qtyUnit || '')}</span></td>
                     <td class="text-center border border-slate-100 px-1 py-1 whitespace-nowrap">
                         <button type="button" onclick="loPlanEdit('${jsStr(r.id)}')" class="text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 p-1.5 rounded-lg" title="Edit"><i class="fas fa-pen"></i></button>
@@ -12814,12 +12900,13 @@
                 const n = rows.length + 1 + pos;
                 const dft = PLAN_STATE.drafts[pos] || {};
                 const pv = (dft.pickupDate || '').slice(0, 10);
+                const pvIso = /^\d{4}-\d{2}-\d{2}/.test(pv) ? pv : '';
                 blanks += `<tr data-plan-blank="${pos}" class="hover:bg-amber-50/40 align-top">
                     <td class="text-center text-xs font-bold border border-slate-100 text-slate-400 py-1.5">${n}</td>
                     <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-field="curahName" list="loPlanCurahList" maxlength="255" value="${escapeHTML(dft.curahName || '')}" placeholder="Nama curah..." class="${inpCls}" ${enterAttr(`loPlanSaveRow(${pos})`)}></td>
                     <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-field="vehicle" maxlength="32" value="${escapeHTML(dft.vehicle || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr(`loPlanSaveRow(${pos})`)}></td>
                     <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-plan-field="driver" list="planDriverList" maxlength="120" value="${escapeHTML(dft.driver || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr(`loPlanSaveRow(${pos})`)}></td>
-                    <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-plan-field="pickupDate" value="${escapeHTML(pv)}" class="${inpCls}" ${enterAttr(`loPlanSaveRow(${pos})`)}></td>
+                    <td class="w-44 border border-slate-100 px-2 align-top py-1"><div class="plan-date-field${pvIso ? '' : ' is-empty'}"><input type="date" data-plan-field="pickupDate" value="${escapeHTML(pvIso)}" class="plan-date-input" onfocus="planDateFocus(this, true)" onblur="planDateFocus(this, false)" oninput="planDateSyncText(this)" onchange="planDateSyncText(this)" ${enterAttr(`loPlanSaveRow(${pos})`)}><span class="plan-date-text">${escapeHTML(pvIso ? planDateDisplay(pvIso) : 'dd/mm/yyyy')}</span><button type="button" class="plan-date-icon" onclick="planOpenDatePicker(this)" tabindex="-1" title="Pilih tanggal"><i class="fas fa-calendar-days"></i></button></div></td>
                     <td class="border border-slate-100 px-1 align-top py-1">
                         <div class="flex items-center gap-0.5">
                             <input type="number" step="0.001" min="0" data-plan-field="qty" value="${escapeHTML(dft.qty || '')}" placeholder="Qty" class="${inpCls} text-center font-mono font-bold" ${enterAttr(`loPlanSaveRow(${pos})`)}>
