@@ -118,11 +118,13 @@ $MAP = [
     'curahName' => 'curah_name',    'batchNo' => 'batch_no',
     'qtyUnit' => 'qty_unit',        'attachmentPath' => 'attachment_path',
     'ocrText' => 'ocr_text',
+    // Warehouse: Planning Pengambilan Curah
+    'pickupDate' => 'pickup_date',
 ];
 $REVERSE = array_flip($MAP);
 
 $DATETIME_COLS = ['created_at'];
-$DATE_COLS     = ['due_date', 'purchase_date'];
+$DATE_COLS     = ['due_date', 'purchase_date', 'pickup_date'];
 
 // kolom berkas foto/berkas yang otomatis dipindah ke folder uploads/
 $FILE_IMAGE_COLS = ['image','after_image','before_image','photo','sign_dibuat','sign_diperiksa','sign_diketahui','attachment_path'];
@@ -203,6 +205,13 @@ $TABLES = [
     'WhLoading' => [
         'table' => 'wh_loading_orders',
         'cols'  => ['id','date','delivery_note','order_no','driver_name','vehicle_number','filling_point','seal_number','seal_bottom','curah_id','curah_name','batch_no','qty','qty_unit','attachment_path','ocr_text','pic','created_at'],
+        'num'   => ['qty'],
+    ],
+    // Warehouse: Planning Pengambilan Curah (rencana pengambilan per tanggal).
+    // pickupDate -> pickup_date ($MAP + $DATE_COLS), qty numeric.
+    'WhCurahPlan' => [
+        'table' => 'wh_curah_plans',
+        'cols'  => ['id','curah_id','curah_name','vehicle_number','driver_name','pickup_date','qty','qty_unit','pic','created_at'],
         'num'   => ['qty'],
     ],
 ];
