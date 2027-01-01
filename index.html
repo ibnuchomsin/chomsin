@@ -499,6 +499,10 @@
                             <i class="fas fa-chart-simple text-xs w-4 text-center"></i>
                             <span>Stock Report</span>
                         </a>
+                        <a href="?tab=wh-material-plan" onclick="navigateTab(event, 'wh-material-plan')" id="nav-wh-material-plan" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
+                            <i class="fas fa-boxes-stacked text-xs w-4 text-center"></i>
+                            <span>Planning Material</span>
+                        </a>
                         <a href="?tab=wh-curah-plan" onclick="navigateTab(event, 'wh-curah-plan')" id="nav-wh-curah-plan" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
                             <i class="fas fa-truck-ramp-box text-xs w-4 text-center"></i>
                             <span>Planning Curah</span>
@@ -2011,6 +2015,45 @@
                         </table>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- ===== WAREHOUSE: Planning Pengambilan Material (papan inline ala Material Receipt) ===== -->
+        <section id="view-wh-material-plan" class="p-3 md:p-5 space-y-4 hide">
+            <div id="loMatPlanCard" class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col gap-3">
+                <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-amber-50 p-2.5 rounded-xl text-amber-600 border border-amber-100 shrink-0"><i class="fas fa-boxes-stacked"></i></div>
+                        <div>
+                            <h2 class="text-sm font-extrabold text-slate-800">Papan Informasi Planning Pengambilan Material</h2>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Warehouse &ndash; Planning Material <span id="loMatPlanCountBadge" class="ml-1 align-middle inline-flex min-w-[18px] h-4 px-1.5 rounded-full bg-amber-100 text-amber-700 text-[9px] font-black items-center justify-center">0</span></p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[10px] font-semibold text-slate-400 hidden sm:inline">Diurutkan dari tanggal pengambilan terdekat</span>
+                        <button type="button" id="loMatBtnAddPlanRow" onclick="loMatPlanAddRow()" class="shrink-0 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-md shadow-amber-500/20 transition-all flex items-center gap-2 whitespace-nowrap" title="Tambah baris kosong">
+                            <i class="fas fa-plus"></i> Tambah Baris
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table id="loMatPlanTable" class="w-full text-left border-collapse">
+                        <thead class="bg-amber-100">
+                            <tr>
+                                <th class="w-10 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">No</th>
+                                <th class="min-w-[190px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Material</th>
+                                <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nomor Mobil</th>
+                                <th class="min-w-[130px] border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Nama Driver</th>
+                                <th class="w-40 border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Tanggal Pengambilan</th>
+                                <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Qty</th>
+                                <th class="w-28 text-center border border-amber-200 text-[11px] sm:text-[13px] font-black uppercase tracking-wide text-amber-900 py-2.5 whitespace-nowrap px-2">Edit / Hapus</th>
+                            </tr>
+                        </thead>
+                        <tbody id="loMatPlanBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+                <datalist id="loMatPlanMaterialList"></datalist>
+                <datalist id="loMatPlanDriverList"></datalist>
             </div>
         </section>
 
@@ -4257,6 +4300,7 @@
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhLedger" value="wh-ledger" class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500"><span>Report Detail</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhPrintdn" value="wh-printdn" class="w-3.5 h-3.5 rounded text-orange-600 focus:ring-orange-500"><span>Print DN</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhStockreport" value="wh-stockreport" class="w-3.5 h-3.5 rounded text-purple-600 focus:ring-purple-500"><span>Stock Report</span></label>
+                            <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhMaterialPlan" value="wh-material-plan" class="w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500"><span>Planning Material</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhCurahPlan" value="wh-curah-plan" class="w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500"><span>Planning Curah</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhLoadingOrder" value="wh-loading-order" class="w-3.5 h-3.5 rounded text-teal-600 focus:ring-teal-500"><span>Loading Order</span></label>
                             <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer"><input type="checkbox" id="permWhLoadingReport" value="wh-loading-report" class="w-3.5 h-3.5 rounded text-cyan-600 focus:ring-cyan-500"><span>Report Loading Order</span></label>
@@ -5074,6 +5118,7 @@
                 localStorage.setItem('kaizen_wh', JSON.stringify(WH_DATA));
                 localStorage.setItem('kaizen_wh_loading', JSON.stringify(WH_LOADING));
                 localStorage.setItem('kaizen_wh_curah_plans', JSON.stringify(WH_CURAH_PLANS));
+                localStorage.setItem('kaizen_wh_material_plans', JSON.stringify(WH_MATERIAL_PLANS));
                 updateSidebarBadges();
             } catch (e) {
                 console.error("Storage Error:", e);
@@ -5186,6 +5231,7 @@
         let WH_DATA = JSON.parse(localStorage.getItem('kaizen_wh')) || [];   // transaksi gudang (inbound/outbound)
         let WH_LOADING = JSON.parse(localStorage.getItem('kaizen_wh_loading')) || [];   // Loading Order Warehouse (OCR kamera/PDF)
         let WH_CURAH_PLANS = JSON.parse(localStorage.getItem('kaizen_wh_curah_plans')) || [];   // Planning Pengambilan Curah Warehouse
+        let WH_MATERIAL_PLANS = JSON.parse(localStorage.getItem('kaizen_wh_material_plans')) || [];   // Planning Pengambilan Material Warehouse
         function debounce(func, wait) {
             let timeout;
             return function(...args) {
@@ -5457,6 +5503,7 @@
                     if (serverData.WhTx) WH_DATA = serverData.WhTx;
                     if (serverData.WhLoading) WH_LOADING = serverData.WhLoading;
                     if (serverData.WhCurahPlan) WH_CURAH_PLANS = serverData.WhCurahPlan;
+                    if (serverData.WhMaterialPlan) WH_MATERIAL_PLANS = serverData.WhMaterialPlan;
 
                     rcvRefreshMaterialLists();
 
@@ -5839,7 +5886,7 @@
         /* Kunci link "?tab=<modul>" (menu sidebar): hanya nama tab yang sah */
         function tabDariURL() {
             const t = (new URLSearchParams(location.search).get('tab') || '').trim();
-            const TAB_SAHSIH = ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-curah-plan', 'wh-loading-order', 'wh-loading-report', 'documents', 'reports', 'users', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'];
+            const TAB_SAHSIH = ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-material-plan', 'wh-curah-plan', 'wh-loading-order', 'wh-loading-report', 'documents', 'reports', 'users', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'];
             if (!TAB_SAHSIH.includes(t) || t === 'dashboard') return null;   // null = pakai default
             return t;
         }
@@ -6103,7 +6150,7 @@
             }
 
             APP_STATE.activeTab = tabId;
-            ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-curah-plan', 'wh-loading-order', 'wh-loading-report', 'reports', 'documents', 'users', 'master', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].forEach(t => {
+            ['dashboard', 'tickets', 'assets', 'gemba', 'gemba-qc', 'qc-lab', 'qc-patrol', 'qc-outgoing', 'qc-receiving', 'qc-rcv-board', 'qc-gr-report', 'qc-scan', 'report-supplier', 'emp-profile', 'wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-material-plan', 'wh-curah-plan', 'wh-loading-order', 'wh-loading-report', 'reports', 'documents', 'users', 'master', 'master-produk', 'master-customer', 'master-supplier', 'master-curah', 'master-material'].forEach(t => {
                 const el = document.getElementById(`view-${t}`);
                 if (el) el.classList.add('hide');
 
@@ -6134,7 +6181,7 @@
                 activeMobileNav.className = "flex flex-col items-center gap-1 text-[10px] font-semibold text-brand-400";
             }
 
-            const titles = { dashboard: 'Dashboard Analytics', tickets: 'Helpdesk & Tiket IT', assets: 'Pendataan Aset IT', gemba: 'Audit Gemba HSE (5R)', 'gemba-qc': 'Audit Gemba QC', 'qc-lab': 'QC Lab (Laboratory Analysis)', 'qc-patrol': 'QC Patrol (In-Process Inspection)', 'qc-outgoing': 'QC Outgoing (Pre-Delivery)', 'qc-receiving': 'QC Receiving (Incoming Material)', 'qc-rcv-board': 'Material Receipt', 'qc-gr-report': 'Report Material Receipt', 'qc-scan': 'Scan Barcode & QR', 'report-supplier': 'Report Supplier', 'emp-profile': 'Employee Profile', 'wh-transaksi': 'Warehouse — Transaksi', 'wh-ledger': 'Warehouse — Report Detail', 'wh-printdn': 'Warehouse - Print DN', 'wh-stockreport': 'Warehouse - Stock Report', 'wh-curah-plan': 'Warehouse - Planning Pengambilan Curah', 'wh-loading-order': 'Warehouse - Loading Order', 'wh-loading-report': 'Warehouse - Report Loading Order', reports: 'Pusat Laporan & Ekspor', documents: 'Arsip Dokumen', users: 'Manajemen User', 'master-produk': 'Master Data Produk', 'master-customer': 'Master Data Customer', 'master-supplier': 'Master Data Supplier', 'master-curah': 'Master Data Curah', 'master-material': 'Master Data Material' };
+            const titles = { dashboard: 'Dashboard Analytics', tickets: 'Helpdesk & Tiket IT', assets: 'Pendataan Aset IT', gemba: 'Audit Gemba HSE (5R)', 'gemba-qc': 'Audit Gemba QC', 'qc-lab': 'QC Lab (Laboratory Analysis)', 'qc-patrol': 'QC Patrol (In-Process Inspection)', 'qc-outgoing': 'QC Outgoing (Pre-Delivery)', 'qc-receiving': 'QC Receiving (Incoming Material)', 'qc-rcv-board': 'Material Receipt', 'qc-gr-report': 'Report Material Receipt', 'qc-scan': 'Scan Barcode & QR', 'report-supplier': 'Report Supplier', 'emp-profile': 'Employee Profile', 'wh-transaksi': 'Warehouse — Transaksi', 'wh-ledger': 'Warehouse — Report Detail', 'wh-printdn': 'Warehouse - Print DN', 'wh-stockreport': 'Warehouse - Stock Report', 'wh-material-plan': 'Warehouse - Planning Pengambilan Material', 'wh-curah-plan': 'Warehouse - Planning Pengambilan Curah', 'wh-loading-order': 'Warehouse - Loading Order', 'wh-loading-report': 'Warehouse - Report Loading Order', reports: 'Pusat Laporan & Ekspor', documents: 'Arsip Dokumen', users: 'Manajemen User', 'master-produk': 'Master Data Produk', 'master-customer': 'Master Data Customer', 'master-supplier': 'Master Data Supplier', 'master-curah': 'Master Data Curah', 'master-material': 'Master Data Material' };
             document.getElementById('headerTitle').textContent = titles[tabId] || 'Portal';
 
             // Sub-menu QC: auto-buka + sorot parent saat salah satu tab QC aktif
@@ -6186,6 +6233,7 @@
             if (tabId === 'wh-ledger') renderWhLedger();
             if (tabId === 'wh-printdn') renderWhPrintDn();
             if (tabId === 'wh-stockreport') renderWhStockReport();
+            if (tabId === 'wh-material-plan') renderMaterialPlans();
             if (tabId === 'wh-curah-plan') renderCurahPlans();
             if (tabId === 'wh-loading-order') renderLoadingOrders();
             if (tabId === 'wh-loading-report') renderLoadingReport();
@@ -9046,7 +9094,7 @@
         /* ===================== WAREHOUSE (mirror QMS: Transaksi / Ledger / Print DN) =====================
            Transaksi disimpan di tabel wh_transactions (sheet 'WhTx'), produk & customer dari Master Data.
            Stok = Qty Stok di Master Produk (saldo awal) + total Inbound - total Outbound. */
-        const WH_TABS = ['wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-curah-plan', 'wh-loading-order', 'wh-loading-report'];
+        const WH_TABS = ['wh-transaksi', 'wh-ledger', 'wh-printdn', 'wh-stockreport', 'wh-material-plan', 'wh-curah-plan', 'wh-loading-order', 'wh-loading-report'];
 
         // Izin 'warehouse' = saklar induk; tanpa sub-izin sama sekali -> semua sub-menu tampil
         function whChildAllowed(perms, tabId) {
@@ -9069,6 +9117,7 @@
             { tab: 'wh-ledger', icon: 'fa-file-invoice', label: 'Report Detail', color: 'bg-indigo-50 text-indigo-600' },
             { tab: 'wh-printdn', icon: 'fa-print', label: 'Print DN', color: 'bg-blue-50 text-blue-600' },
             { tab: 'wh-stockreport', icon: 'fa-chart-simple', label: 'Stock Report', color: 'bg-purple-50 text-purple-600' },
+            { tab: 'wh-material-plan', icon: 'fa-boxes-stacked', label: 'Planning Material', color: 'bg-amber-50 text-amber-600' },
             { tab: 'wh-curah-plan', icon: 'fa-truck-ramp-box', label: 'Planning Curah', color: 'bg-amber-50 text-amber-600' },
             { tab: 'wh-loading-order', icon: 'fa-clipboard-list', label: 'Loading Order', color: 'bg-teal-50 text-teal-600' },
             { tab: 'wh-loading-report', icon: 'fa-chart-pie', label: 'Report Loading Order', color: 'bg-cyan-50 text-cyan-600' }
@@ -9713,6 +9762,14 @@
                 const dl = document.getElementById(id);
                 if (dl) dl.innerHTML = opts;
             });
+            loMatFillMaterialList();
+        }
+        /* Daftar saran Master Material untuk papan Planning Material */
+        function loMatFillMaterialList() {
+            const dl = document.getElementById('loMatPlanMaterialList');
+            if (!dl) return;
+            dl.innerHTML = (Array.isArray(MMT_DATA) ? MMT_DATA : []).map(m =>
+                `<option value="${escapeHTML(m.name || '')}">${escapeHTML(m.materialId || '')}</option>`).join('');
         }
         function loNormTokens(s) {
             const STOP = new Set(['CURAH', 'BULK', 'NEW', 'FORMULA', 'LOOSE']);
@@ -11998,6 +12055,288 @@
             }).join('') : `<tr><td colspan="8" class="px-3 py-8 text-center text-slate-400 font-semibold">${emptyMsg}</td></tr>`;
         }
 
+        /* ---------- Planning Pengambilan Material (papan inline ala Material Receipt) ---------- */
+        const MAT_PLAN_STATE = { editId: null, saving: false, slots: 5, drafts: [] };
+
+        /* Samakan ejaan nama driver dengan pilihan baku (tanpa beda huruf besar/kecil). */
+        function loMatPlanCanonicalDriver(v) {
+            const s = String(v || '').replace(/\s+/g, ' ').trim();
+            if (!s) return '';
+            const norm = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+            const key = norm(s);
+            const opts = Array.isArray(LO_DRIVER_OPTIONS) ? LO_DRIVER_OPTIONS : [];
+            return opts.find(o => norm(o) === key) || s;
+        }
+
+        function loMatPlanFillDriverList() {
+            const dl = document.getElementById('loMatPlanDriverList');
+            if (!dl) return;
+            const seen = new Set();
+            const names = [];
+            const add = n => {
+                const canon = loMatPlanCanonicalDriver(n);
+                if (!canon) return;
+                const key = canon.toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+                if (!key || seen.has(key)) return;
+                seen.add(key);
+                names.push(canon);
+            };
+            (Array.isArray(LO_DRIVER_OPTIONS) ? LO_DRIVER_OPTIONS : []).forEach(add);
+            (Array.isArray(WH_LOADING) ? WH_LOADING : []).forEach(r => add(r && r.driverName));
+            (Array.isArray(WH_MATERIAL_PLANS) ? WH_MATERIAL_PLANS : []).forEach(r => add(r && r.driverName));
+            (Array.isArray(WH_CURAH_PLANS) ? WH_CURAH_PLANS : []).forEach(r => add(r && r.driverName));
+            dl.innerHTML = names.sort((a, b) => a.localeCompare(b, 'id')).map(n => `<option value="${escapeHTML(n)}"></option>`).join('');
+        }
+
+        /* Cocokkan nama material ke Master Material (materialId/name). */
+        function loMatchMaterial(name) {
+            const raw = String(name || '').trim();
+            if (!raw || !Array.isArray(MMT_DATA) || !MMT_DATA.length) return { master: null };
+            const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+            const key = norm(raw);
+            if (!key) return { master: null };
+            let exact = null, partial = null;
+            MMT_DATA.forEach(m => {
+                if (!m) return;
+                const nk = norm(m.name);
+                const ik = norm(m.materialId);
+                if (nk === key || (ik && ik === key)) { if (!exact) exact = m; return; }
+                if (!partial && ((nk && (nk.indexOf(key) !== -1 || key.indexOf(nk) !== -1)) || (ik && ik === key))) partial = m;
+            });
+            return { master: exact || partial };
+        }
+
+        /* Urutkan dari tanggal pengambilan terdekat; tanggal kosong di akhir. */
+        function loMatPlanSorted() {
+            return (Array.isArray(WH_MATERIAL_PLANS) ? WH_MATERIAL_PLANS : []).slice().sort((a, b) => {
+                const da = String((a && a.pickupDate) || '').slice(0, 10);
+                const db = String((b && b.pickupDate) || '').slice(0, 10);
+                if (da && db && da !== db) return da.localeCompare(db);
+                if (!da && db) return 1;
+                if (da && !db) return -1;
+                return String((b && b.createdAt) || '').localeCompare(String((a && a.createdAt) || ''));
+            });
+        }
+
+        function loMatPlanCaptureDrafts() {
+            const rows = Array.from(document.querySelectorAll('#loMatPlanBody tr[data-mat-plan-blank]'));
+            if (!rows.length) return;
+            MAT_PLAN_STATE.drafts = rows.map(tr => {
+                const val = f => { const el = tr.querySelector(`[data-mat-plan-field="${f}"]`); return el ? String(el.value || '') : ''; };
+                return {
+                    materialName: val('materialName'),
+                    vehicle: val('vehicle'),
+                    driver: val('driver'),
+                    pickupDate: val('pickupDate'),
+                    qty: val('qty'),
+                    qtyUnit: val('qtyUnit') || 'L'
+                };
+            });
+        }
+
+        function loMatPlanReadFields(root, attr) {
+            const get = f => { const el = root.querySelector(`[${attr}="${f}"]`); return el ? String(el.value || '') : ''; };
+            return {
+                materialName: sanitizeInput(get('materialName')).trim(),
+                vehicleNumber: sanitizeInput(get('vehicle')).trim().toUpperCase(),
+                driverName: loMatPlanCanonicalDriver(sanitizeInput(get('driver')).trim()),
+                pickupDate: get('pickupDate').trim(),
+                qtyRaw: get('qty').trim(),
+                qtyUnit: sanitizeInput(get('qtyUnit')).trim().toUpperCase()
+            };
+        }
+
+        function loMatPlanValidFields(d) {
+            if (!d.materialName) { showToast('Nama Material wajib diisi.', 'error'); return false; }
+            if (!d.pickupDate || !/^\d{4}-\d{2}-\d{2}$/.test(d.pickupDate)) { showToast('Tanggal Pengambilan wajib diisi dengan format yang valid.', 'error'); return false; }
+            if (d.qtyRaw === '' || !Number.isFinite(Number(d.qtyRaw)) || Number(d.qtyRaw) < 0) { showToast('Qty wajib diisi berupa angka 0 atau lebih.', 'error'); return false; }
+            return true;
+        }
+
+        async function loMatPlanPersist(d, editId, btn) {
+            if (MAT_PLAN_STATE.saving) return false;
+            const editRec = editId ? (Array.isArray(WH_MATERIAL_PLANS) ? WH_MATERIAL_PLANS : []).find(x => x.id === editId) : null;
+            MAT_PLAN_STATE.saving = true;
+            const oldHtml = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.classList.add('opacity-60', 'cursor-wait'); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; }
+            try {
+                const match = loMatchMaterial(d.materialName);
+                const unit = d.qtyUnit || ((match.master && match.master.unit) ? String(match.master.unit).toUpperCase() : 'L');
+                const rec = {
+                    id: editRec ? editRec.id : `MPLAN-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    materialId: match.master ? (match.master.materialId || '') : '',
+                    materialName: d.materialName,
+                    vehicleNumber: d.vehicleNumber,
+                    driverName: d.driverName,
+                    pickupDate: d.pickupDate,
+                    qty: Number(d.qtyRaw),
+                    qtyUnit: unit,
+                    pic: editRec && editRec.pic ? editRec.pic : ((APP_STATE.currentUser || {}).name || 'User'),
+                    createdAt: editRec && editRec.createdAt ? editRec.createdAt : new Date().toISOString()
+                };
+                const ok = await syncToSheet('WhMaterialPlan', rec);
+                if (!ok) return false;
+                if (editRec) WH_MATERIAL_PLANS = WH_MATERIAL_PLANS.map(x => x.id === rec.id ? rec : x);
+                else WH_MATERIAL_PLANS.unshift(rec);
+                persistData();
+                showToast(editRec ? 'Planning Pengambilan Material berhasil diperbarui.' : 'Planning Pengambilan Material berhasil disimpan.', 'success');
+                return true;
+            } catch (err) {
+                console.error('Simpan Planning Pengambilan Material gagal:', err);
+                if (String(err && err.message) !== 'SESSION_EXPIRED') showToast('Gagal menyimpan Planning Pengambilan Material: ' + ((err && err.message) || 'coba lagi.'), 'error');
+                return false;
+            } finally {
+                MAT_PLAN_STATE.saving = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-60', 'cursor-wait');
+                    btn.innerHTML = oldHtml;
+                }
+            }
+        }
+
+        function loMatPlanResetForm() {
+            MAT_PLAN_STATE.editId = null;
+            MAT_PLAN_STATE.drafts = [];
+            MAT_PLAN_STATE.slots = 5;
+        }
+
+        function loMatPlanAddRow() {
+            loMatPlanCaptureDrafts();
+            const dataCount = (Array.isArray(WH_MATERIAL_PLANS) ? WH_MATERIAL_PLANS : []).length;
+            MAT_PLAN_STATE.slots = Math.max(Number(MAT_PLAN_STATE.slots) || 5, dataCount + 1) + 1;
+            renderMaterialPlans();
+        }
+
+        function loMatPlanEdit(id) {
+            const r = (Array.isArray(WH_MATERIAL_PLANS) ? WH_MATERIAL_PLANS : []).find(x => x.id === id);
+            if (!r) { showToast('Data planning pengambilan material tidak ditemukan.', 'error'); return; }
+            loMatPlanCaptureDrafts();
+            MAT_PLAN_STATE.editId = r.id;
+            renderMaterialPlans();
+            const row = document.querySelector('#loMatPlanBody tr[data-mat-plan-edit-row]');
+            if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+
+        function loMatPlanCancelEdit() {
+            loMatPlanCaptureDrafts();
+            MAT_PLAN_STATE.editId = null;
+            renderMaterialPlans();
+        }
+
+        async function loMatPlanSaveRow(pos) {
+            if (MAT_PLAN_STATE.saving) return;
+            const tr = document.querySelector(`#loMatPlanBody tr[data-mat-plan-blank="${pos}"]`);
+            if (!tr) return;
+            const d = loMatPlanReadFields(tr, 'data-mat-plan-field');
+            if (!loMatPlanValidFields(d)) return;
+            const btn = tr.querySelector('[data-mat-save]');
+            const ok = await loMatPlanPersist(d, null, btn);
+            if (!ok) return;
+            tr.remove();
+            renderMaterialPlans();
+        }
+
+        async function loMatPlanSaveEdit() {
+            if (MAT_PLAN_STATE.saving) return;
+            const id = MAT_PLAN_STATE.editId;
+            const tr = document.querySelector('#loMatPlanBody tr[data-mat-plan-edit-row]');
+            if (!id || !tr) return;
+            const d = loMatPlanReadFields(tr, 'data-mat-plan-edit-field');
+            if (!loMatPlanValidFields(d)) return;
+            const btn = tr.querySelector('[data-mat-save]');
+            const ok = await loMatPlanPersist(d, id, btn);
+            if (!ok) return;
+            loMatPlanCaptureDrafts();
+            MAT_PLAN_STATE.editId = null;
+            renderMaterialPlans();
+        }
+
+        function renderMaterialPlans() {
+            const body = document.getElementById('loMatPlanBody');
+            if (!body) return;
+            loMatPlanCaptureDrafts();
+            loFillCurahList();
+            loMatPlanFillDriverList();
+            const rows = loMatPlanSorted();
+            const badge = document.getElementById('loMatPlanCountBadge');
+            if (badge) badge.textContent = String(rows.length);
+            const today = whToday();
+            const canDel = bolehHapusData();
+            const editId = MAT_PLAN_STATE.editId;
+            const inpCls = 'w-full min-w-0 px-1.5 py-1.5 bg-transparent text-xs font-semibold text-slate-700 outline-none placeholder:text-slate-300 placeholder:font-semibold';
+            const enterAttr = fn => `onkeydown="if(event.key==='Enter'){event.preventDefault();${fn}}"`;
+
+            const dataRows = rows.map((r, i) => {
+                const d = String(r.pickupDate || '').slice(0, 10);
+                const qtyNum = Number(r.qty);
+                const qtyVal = (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qtyNum)) ? '' : qtyNum;
+                if (editId && r.id === editId) {
+                    return `<tr data-mat-plan-edit-row="${escapeHTML(r.id)}" class="bg-amber-50/40 align-top">
+                        <td class="text-center text-xs font-bold border border-slate-100 text-slate-500 py-1.5">${i + 1}</td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-edit-field="materialName" list="loMatPlanMaterialList" maxlength="255" value="${escapeHTML(r.materialName || '')}" placeholder="Nama material..." class="${inpCls}" ${enterAttr('loMatPlanSaveEdit()')}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-edit-field="vehicle" maxlength="32" value="${escapeHTML(r.vehicleNumber || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr('loMatPlanSaveEdit()')}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-edit-field="driver" list="loMatPlanDriverList" maxlength="120" value="${escapeHTML(r.driverName || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr('loMatPlanSaveEdit()')}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-mat-plan-edit-field="pickupDate" value="${escapeHTML(/^\d{4}-\d{2}-\d{2}/.test(d) ? d : '')}" class="${inpCls}" ${enterAttr('loMatPlanSaveEdit()')}></td>
+                        <td class="border border-slate-100 px-1 align-top py-1">
+                            <div class="flex items-center gap-0.5">
+                                <input type="number" step="0.001" min="0" data-mat-plan-edit-field="qty" value="${escapeHTML(qtyVal)}" placeholder="Qty" class="${inpCls} text-center font-mono font-bold" ${enterAttr('loMatPlanSaveEdit()')}>
+                                <input type="text" data-mat-plan-edit-field="qtyUnit" maxlength="12" value="${escapeHTML(r.qtyUnit || 'L')}" placeholder="L" class="w-10 shrink-0 px-1 py-1.5 bg-transparent text-center text-[11px] font-bold text-slate-600 uppercase outline-none" ${enterAttr('loMatPlanSaveEdit()')}>
+                            </div>
+                        </td>
+                        <td class="text-center border border-slate-100 px-1 align-top py-1 whitespace-nowrap">
+                            <button type="button" data-mat-save onclick="loMatPlanSaveEdit()" class="text-emerald-600 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 p-1.5 rounded-lg" title="Simpan perubahan"><i class="fas fa-check"></i></button>
+                            <button type="button" onclick="loMatPlanCancelEdit()" class="text-slate-500 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 p-1.5 rounded-lg ml-1" title="Batal"><i class="fas fa-xmark"></i></button>
+                        </td>
+                    </tr>`;
+                }
+                const qtyTxt = (r.qty === '' || r.qty === null || r.qty === undefined || !Number.isFinite(qtyNum)) ? '-' : qtyNum.toLocaleString('id-ID', { maximumFractionDigits: 3 });
+                const isPast = !!d && d < today;
+                const isToday = !!d && d === today;
+                const dateCls = isToday ? 'text-amber-700' : (isPast ? 'text-slate-400' : 'text-slate-700');
+                const dateTag = isToday
+                    ? ' <span class="ml-1 text-[9px] font-bold uppercase bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full">Hari ini</span>'
+                    : (isPast ? ' <span class="ml-1 text-[9px] font-bold uppercase bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-full">Lewat</span>' : '');
+                return `<tr class="hover:bg-amber-50/40 align-top">
+                    <td class="text-center text-xs font-bold border border-slate-100 text-slate-500 py-1.5">${i + 1}</td>
+                    <td class="min-w-[190px] border border-slate-100 px-2 py-1.5 font-bold text-xs text-slate-800 uppercase">${escapeHTML(r.materialName || '-')}</td>
+                    <td class="min-w-[130px] border border-slate-100 px-2 py-1.5 font-mono text-[11px] font-semibold text-slate-600 uppercase whitespace-nowrap">${escapeHTML(r.vehicleNumber || '-')}</td>
+                    <td class="min-w-[130px] border border-slate-100 px-2 py-1.5 text-xs font-semibold text-slate-700 uppercase">${escapeHTML(r.driverName || '-')}</td>
+                    <td class="border border-slate-100 px-2 py-1.5 whitespace-nowrap"><span class="font-mono text-xs font-bold ${dateCls}">${escapeHTML(d ? whDateDisp(d) : '-')}</span>${dateTag}</td>
+                    <td class="border border-slate-100 px-2 py-1.5 text-right font-mono text-xs font-bold text-slate-700 whitespace-nowrap">${escapeHTML(qtyTxt)} <span class="text-[10px] text-slate-400 font-sans">${escapeHTML(r.qtyUnit || '')}</span></td>
+                    <td class="text-center border border-slate-100 px-1 py-1 whitespace-nowrap">
+                        <button type="button" onclick="loMatPlanEdit('${jsStr(r.id)}')" class="text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 p-1.5 rounded-lg" title="Edit"><i class="fas fa-pen"></i></button>
+                        ${canDel ? `<button type="button" onclick="triggerDelete('wh-mplan', '${jsStr(r.id)}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 p-1.5 rounded-lg ml-1" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
+                    </td>
+                </tr>`;
+            }).join('');
+
+            const total = Math.max(Number(MAT_PLAN_STATE.slots) || 5, rows.length + 1);
+            let blanks = '';
+            for (let pos = 0; rows.length + 1 + pos <= total; pos++) {
+                const n = rows.length + 1 + pos;
+                const dft = MAT_PLAN_STATE.drafts[pos] || {};
+                const pv = (dft.pickupDate || '').slice(0, 10);
+                blanks += `<tr data-mat-plan-blank="${pos}" class="hover:bg-amber-50/40 align-top">
+                    <td class="text-center text-xs font-bold border border-slate-100 text-slate-400 py-1.5">${n}</td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-field="materialName" list="loMatPlanMaterialList" maxlength="255" value="${escapeHTML(dft.materialName || '')}" placeholder="Nama material..." class="${inpCls}" ${enterAttr(`loMatPlanSaveRow(${pos})`)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-field="vehicle" maxlength="32" value="${escapeHTML(dft.vehicle || '')}" placeholder="Nomor mobil..." class="${inpCls} font-mono uppercase" ${enterAttr(`loMatPlanSaveRow(${pos})`)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="text" data-mat-plan-field="driver" list="loMatPlanDriverList" maxlength="120" value="${escapeHTML(dft.driver || '')}" placeholder="Nama driver..." class="${inpCls}" ${enterAttr(`loMatPlanSaveRow(${pos})`)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1"><input type="date" data-mat-plan-field="pickupDate" value="${escapeHTML(pv)}" class="${inpCls}" ${enterAttr(`loMatPlanSaveRow(${pos})`)}></td>
+                    <td class="border border-slate-100 px-1 align-top py-1">
+                        <div class="flex items-center gap-0.5">
+                            <input type="number" step="0.001" min="0" data-mat-plan-field="qty" value="${escapeHTML(dft.qty || '')}" placeholder="Qty" class="${inpCls} text-center font-mono font-bold" ${enterAttr(`loMatPlanSaveRow(${pos})`)}>
+                            <input type="text" data-mat-plan-field="qtyUnit" maxlength="12" value="${escapeHTML(dft.qtyUnit || 'L')}" placeholder="L" class="w-10 shrink-0 px-1 py-1.5 bg-transparent text-center text-[11px] font-bold text-slate-600 uppercase outline-none" ${enterAttr(`loMatPlanSaveRow(${pos})`)}>
+                        </div>
+                    </td>
+                    <td class="text-center border border-slate-100 px-1 align-top py-1 whitespace-nowrap">
+                        <button type="button" data-mat-save onclick="loMatPlanSaveRow(${pos})" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-colors" title="Simpan planning ini"><i class="fas fa-plus text-[9px]"></i> Simpan</button>
+                    </td>
+                </tr>`;
+            }
+            body.innerHTML = dataRows + blanks;
+        }
+
         /* ---------- Planning Pengambilan Curah (papan inline ala Material Receipt) ---------- */
         const PLAN_STATE = { editId: null, saving: false, slots: 5, drafts: [] };
 
@@ -12029,6 +12368,7 @@
             (Array.isArray(LO_DRIVER_OPTIONS) ? LO_DRIVER_OPTIONS : []).forEach(add);
             (Array.isArray(WH_LOADING) ? WH_LOADING : []).forEach(r => add(r && r.driverName));
             (Array.isArray(WH_CURAH_PLANS) ? WH_CURAH_PLANS : []).forEach(r => add(r && r.driverName));
+            (Array.isArray(WH_MATERIAL_PLANS) ? WH_MATERIAL_PLANS : []).forEach(r => add(r && r.driverName));
             dl.innerHTML = names.sort((a, b) => a.localeCompare(b, 'id')).map(n => `<option value="${escapeHTML(n)}"></option>`).join('');
         }
 
@@ -18338,7 +18678,7 @@
             updateProfilePhotoPreview('uPhotoPreview', 'uPhotoFallback', 'uPhotoData', '', 'U');
             setPasswordHidden('uPassword', 'eyeIconUser');
             
-            ['permTicket', 'permAsset', 'permGemba', 'permGembaQc', 'permDocument', 'permQcAudit', 'permQcLab', 'permQcPatrol', 'permQcOutgoing', 'permQcReceiving', 'permQcRcvBoard', 'permQcGrReport', 'permQcScan', 'permRsSupplier', 'permEmpProfile', 'permWarehouse', 'permWhTransaksi', 'permWhLedger', 'permWhPrintdn', 'permWhStockreport', 'permWhCurahPlan', 'permWhLoadingOrder', 'permWhLoadingReport'].forEach(cb => document.getElementById(cb).checked = false);
+            ['permTicket', 'permAsset', 'permGemba', 'permGembaQc', 'permDocument', 'permQcAudit', 'permQcLab', 'permQcPatrol', 'permQcOutgoing', 'permQcReceiving', 'permQcRcvBoard', 'permQcGrReport', 'permQcScan', 'permRsSupplier', 'permEmpProfile', 'permWarehouse', 'permWhTransaksi', 'permWhLedger', 'permWhPrintdn', 'permWhStockreport', 'permWhMaterialPlan', 'permWhCurahPlan', 'permWhLoadingOrder', 'permWhLoadingReport'].forEach(cb => document.getElementById(cb).checked = false);
             document.getElementById('qcSubPermsBox').classList.add('hide');
             document.getElementById('whSubPermsBox').classList.add('hide');
 
@@ -18387,7 +18727,7 @@
                     const adaQcSub = Object.keys(qcSubIds).some(t => perms.includes(t));
                     Object.keys(qcSubIds).forEach(t => document.getElementById(qcSubIds[t]).checked = adaQcSub ? perms.includes(t) : true);
                     if (u.role === 'superadmin' || perms.includes('warehouse')) document.getElementById('permWarehouse').checked = true;
-                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-curah-plan': 'permWhCurahPlan', 'wh-loading-order': 'permWhLoadingOrder', 'wh-loading-report': 'permWhLoadingReport' };
+                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-material-plan': 'permWhMaterialPlan', 'wh-curah-plan': 'permWhCurahPlan', 'wh-loading-order': 'permWhLoadingOrder', 'wh-loading-report': 'permWhLoadingReport' };
                     const adaWhSub = Object.keys(whSubIds).some(t => perms.includes(t));
                     Object.keys(whSubIds).forEach(t => document.getElementById(whSubIds[t]).checked = adaWhSub ? perms.includes(t) : true);
                     loadMfaSettings(u.id);   // muat setting Verifikasi 2 Langkah user ini
@@ -18446,7 +18786,7 @@
                 }
                 if(document.getElementById('permWarehouse').checked) {
                     permissions.push('warehouse');
-                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-curah-plan': 'permWhCurahPlan', 'wh-loading-order': 'permWhLoadingOrder', 'wh-loading-report': 'permWhLoadingReport' };
+                    const whSubIds = { 'wh-transaksi': 'permWhTransaksi', 'wh-ledger': 'permWhLedger', 'wh-printdn': 'permWhPrintdn', 'wh-stockreport': 'permWhStockreport', 'wh-material-plan': 'permWhMaterialPlan', 'wh-curah-plan': 'permWhCurahPlan', 'wh-loading-order': 'permWhLoadingOrder', 'wh-loading-report': 'permWhLoadingReport' };
                     const whIds = Object.keys(whSubIds);
                     const whChecked = whIds.filter(t => document.getElementById(whSubIds[t]).checked);
                     if (whChecked.length > 0 && whChecked.length < whIds.length) whChecked.forEach(t => permissions.push(t));
@@ -19131,7 +19471,7 @@
                 } else if (type === 'material') {
                     for (const tid of ids) await deleteMaterialFromServer(tid);
                 } else {
-                    const peta = { ticket: 'Tickets', asset: 'Assets', gemba: 'Gemba', 'gemba-qc': 'GembaQc', document: 'Documents', user: 'Users', qc: 'Qc', produk: 'Products', customer: 'Customers', supplier: 'Suppliers', curah: 'Curahs', 'wh-tx': 'WhTx', 'wh-loading': 'WhLoading', 'wh-plan': 'WhCurahPlan' };
+                    const peta = { ticket: 'Tickets', asset: 'Assets', gemba: 'Gemba', 'gemba-qc': 'GembaQc', document: 'Documents', user: 'Users', qc: 'Qc', produk: 'Products', customer: 'Customers', supplier: 'Suppliers', curah: 'Curahs', 'wh-tx': 'WhTx', 'wh-loading': 'WhLoading', 'wh-plan': 'WhCurahPlan', 'wh-mplan': 'WhMaterialPlan' };
                     for (const tid of ids) await deleteFromSheet(peta[type], tid);
                 }
             } catch (err) {
@@ -19166,6 +19506,7 @@
             if (type === 'wh-tx') WH_DATA = WH_DATA.filter(x => x.id !== id);
             if (type === 'wh-loading') WH_LOADING = WH_LOADING.filter(x => x.id !== id);
             if (type === 'wh-plan') WH_CURAH_PLANS = WH_CURAH_PLANS.filter(x => x.id !== id);
+            if (type === 'wh-mplan') WH_MATERIAL_PLANS = WH_MATERIAL_PLANS.filter(x => x.id !== id);
             if (type === 'customer') {
                 // Kaskade (mirror QMS): produk yang memakai customer ini -> customerName dikosongkan
                 const c = MC_DATA.find(x => x.id === id);
@@ -19202,6 +19543,7 @@
             if (type === 'wh-tx') { renderWhLedger(); renderWhTransaksi(); renderWhStockReport(); }
             if (type === 'wh-loading') { loResetForm(); renderLoadingOrders(); if (APP_STATE.activeTab === 'wh-loading-report') renderLoadingReport(); }
             if (type === 'wh-plan') { loPlanResetForm(); renderCurahPlans(); }   // reset edit/draft lalu gambar ulang papan
+            if (type === 'wh-mplan') { loMatPlanResetForm(); renderMaterialPlans(); }   // reset edit/draft lalu gambar ulang papan
             renderDashboard();
         }
 

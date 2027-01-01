@@ -118,8 +118,9 @@ $MAP = [
     'curahName' => 'curah_name',    'batchNo' => 'batch_no',
     'qtyUnit' => 'qty_unit',        'attachmentPath' => 'attachment_path',
     'ocrText' => 'ocr_text',
-    // Warehouse: Planning Pengambilan Curah
+    // Warehouse: Planning Pengambilan Curah & Material
     'pickupDate' => 'pickup_date',
+    'materialId' => 'material_id',  'materialName' => 'material_name',
 ];
 $REVERSE = array_flip($MAP);
 
@@ -212,6 +213,13 @@ $TABLES = [
     'WhCurahPlan' => [
         'table' => 'wh_curah_plans',
         'cols'  => ['id','curah_id','curah_name','vehicle_number','driver_name','pickup_date','qty','qty_unit','pic','created_at'],
+        'num'   => ['qty'],
+    ],
+    // Warehouse: Planning Pengambilan Material (rencana pengambilan material per tanggal).
+    // materialId/materialName -> material_id/material_name ($MAP), pickupDate -> pickup_date, qty numeric.
+    'WhMaterialPlan' => [
+        'table' => 'wh_material_plans',
+        'cols'  => ['id','material_id','material_name','vehicle_number','driver_name','pickup_date','qty','qty_unit','pic','created_at'],
         'num'   => ['qty'],
     ],
 ];
