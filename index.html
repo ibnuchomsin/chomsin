@@ -12047,13 +12047,35 @@
         /* ---------- Planning Pengambilan Curah ---------- */
         const PLAN_STATE = { editId: null, saving: false };
 
+        /* Samakan ejaan nama driver dengan pilihan baku (tanpa beda huruf besar/kecil). */
+        function loPlanCanonicalDriver(v) {
+            const s = String(v || '').replace(/\s+/g, ' ').trim();
+            if (!s) return '';
+            const norm = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+            const key = norm(s);
+            const opts = Array.isArray(LO_DRIVER_OPTIONS) ? LO_DRIVER_OPTIONS : [];
+            return opts.find(o => norm(o) === key) || s;
+        }
+
         function loPlanFillDriverList() {
             const dl = document.getElementById('planDriverList');
             if (!dl) return;
-            const names = new Set(Array.isArray(LO_DRIVER_OPTIONS) ? LO_DRIVER_OPTIONS : []);
-            (Array.isArray(WH_LOADING) ? WH_LOADING : []).forEach(r => { const n = String((r && r.driverName) || '').trim(); if (n) names.add(n); });
-            (Array.isArray(WH_CURAH_PLANS) ? WH_CURAH_PLANS : []).forEach(r => { const n = String((r && r.driverName) || '').trim(); if (n) names.add(n); });
-            dl.innerHTML = [...names].sort((a, b) => a.localeCompare(b, 'id')).map(n => `<option value="${escapeHTML(n)}"></option>`).join('');
+            // Gabungkan pilihan baku + riwayat, buang duplikat yang hanya beda huruf besar/kecil
+            // atau spasi (mis. "Fajar", "FAJAR", "fajar" -> satu "Fajar").
+            const seen = new Set();
+            const names = [];
+            const add = n => {
+                const canon = loPlanCanonicalDriver(n);
+                if (!canon) return;
+                const key = canon.toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+                if (!key || seen.has(key)) return;
+                seen.add(key);
+                names.push(canon);
+            };
+            (Array.isArray(LO_DRIVER_OPTIONS) ? LO_DRIVER_OPTIONS : []).forEach(add);
+            (Array.isArray(WH_LOADING) ? WH_LOADING : []).forEach(r => add(r && r.driverName));
+            (Array.isArray(WH_CURAH_PLANS) ? WH_CURAH_PLANS : []).forEach(r => add(r && r.driverName));
+            dl.innerHTML = names.sort((a, b) => a.localeCompare(b, 'id')).map(n => `<option value="${escapeHTML(n)}"></option>`).join('');
         }
 
         /* Urutkan dari tanggal pengambilan terdekat; tanggal kosong di akhir. */
@@ -12155,7 +12177,7 @@
             const editRec = id ? (Array.isArray(WH_CURAH_PLANS) ? WH_CURAH_PLANS : []).find(x => x.id === id) : null;
             const curahName = sanitizeInput(whVal('planCurahName')).trim();
             const vehicleNumber = sanitizeInput(whVal('planVehicle')).trim().toUpperCase();
-            const driverName = sanitizeInput(whVal('planDriver')).trim();
+            const driverName = loPlanCanonicalDriver(sanitizeInput(whVal('planDriver')));
             const pickupDate = whVal('planPickupDate').trim();
             const qtyRaw = whVal('planQty').trim();
             const qtyUnit = (sanitizeInput(whVal('planQtyUnit')).trim() || 'L').toUpperCase();
